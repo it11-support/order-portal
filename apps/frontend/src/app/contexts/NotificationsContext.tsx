@@ -125,20 +125,26 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
   )
 
   const markAllRead = useCallback(async () => {
-    const unread = notifications.filter(
-      (notification) => !notification.read && !notification.dismissed,
-    )
-    if (unread.length === 0) return
-
     try {
-      await Promise.all(
-        unread.map((notification) => api.patch(`/notifications/${notification.id}/read`)),
+      await api.patch('/notifications/read-all')
+
+      await mutate(
+        (current) =>
+          current
+            ? {
+                ...current,
+                data: current.data.map((notification) => ({
+                  ...notification,
+                  read: true,
+                })),
+              }
+            : current,
+        { revalidate: false },
       )
-      await mutate()
     } catch {
       await mutate()
     }
-  }, [notifications, mutate])
+  }, [mutate])
 
   return (
     <NotificationsContext.Provider

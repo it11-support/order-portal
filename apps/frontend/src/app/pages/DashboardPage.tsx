@@ -3,67 +3,49 @@ import { Loader } from '@components'
 import { Shell } from '@layouts'
 import { useAuth } from '@contexts'
 import { swrFetcher } from '@lib'
-import { Customer, ApiResponse } from '@repo/shared'
 import useSWR from 'swr'
-import { useMemo } from 'react'
+
+type CustomerStatsResponse = {
+  data: {
+    total: number
+    active: number
+    inactive: number
+    withLogin: number
+  }
+}
 
 const DashboardPage = () => {
-  const { user: currentUser, isAdmin, isSalesAdmin } = useAuth()
+  const { user: currentUser, isAdmin } = useAuth()
 
   const {
     data: customerData,
     isLoading,
     error,
-  } = useSWR<ApiResponse<Customer>>('/customers/stats', swrFetcher)
+  } = useSWR<CustomerStatsResponse>('/customers/stats', swrFetcher, {
+    revalidateOnFocus: false,
+  })
 
-  const allCustomers: Customer[] = customerData?.data ?? []
-
-  const customers = useMemo(() => {
-    if (isAdmin) return allCustomers
-    if (isSalesAdmin && currentUser?.slpCode) {
-      return allCustomers.filter((c) => c.SlpCode !== null && c.SlpCode === currentUser.slpCode)
-    }
-    return allCustomers
-  }, [allCustomers, isAdmin, isSalesAdmin, currentUser?.slpCode])
-
-  const customersWithLogin = useMemo(() => {
-    if (isAdmin) return allCustomers.filter((c) => c.user !== null && c.user?.encryptedPassword)
-    if (isSalesAdmin && currentUser?.slpCode) {
-      return allCustomers.filter(
-        (c) =>
-          c.SlpCode !== null &&
-          c.SlpCode === currentUser.slpCode &&
-          c.user !== null &&
-          c.user?.encryptedPassword,
-      )
-    }
-    return allCustomers
-  }, [allCustomers, isAdmin, isSalesAdmin, currentUser?.slpCode])
-
-  const total = customers.length
-  const active = customers.filter((c) => c.NonActive !== 'Y').length
-  const inactive = total - active
+  const { total = 0, active = 0, inactive = 0, withLogin = 0 } = customerData?.data ?? {}
 
   const stats = [
     {
       label: 'Total Customer',
-      value: String(total),
+      value: total,
       icon: Users,
     },
     {
       label: 'Customer Dengan Login Aktif',
-      value: String(customersWithLogin.length),
+      value: withLogin,
       icon: LockIcon,
     },
-
     {
       label: 'Aktif',
-      value: String(active),
+      value: active,
       icon: UserCheck,
     },
     {
       label: 'Non-Aktif',
-      value: String(inactive),
+      value: inactive,
       icon: UserX,
     },
   ]
@@ -98,6 +80,7 @@ const DashboardPage = () => {
         ) : (
           <>
             <h3 className="text-lg font-bold text-foreground mb-2">Customer</h3>
+
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {stats.map((s) => (
                 <div
@@ -107,7 +90,9 @@ const DashboardPage = () => {
                   <div className="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center mx-auto mb-2">
                     <s.icon size={20} className="text-muted-foreground" />
                   </div>
+
                   <p className="text-xs text-muted-foreground font-semibold">{s.label}</p>
+
                   <p className="text-2xl font-bold text-foreground mt-0.5">{s.value}</p>
                 </div>
               ))}

@@ -6,6 +6,7 @@ import {
   markNotificationRead,
   dismissNotification,
   unreadCount,
+  markAllNotificationsRead,
 } from '@/controllers/notifications'
 
 const router = Router()
@@ -15,5 +16,6 @@ router.get('/all', listAllNotifications)
 router.get('/unread-count', unreadCount)
 router.patch('/:id/read', markNotificationRead)
 router.patch('/:id/dismiss', dismissNotification)
+router.patch('/read-all', markAllNotificationsRead)
 
 export default router

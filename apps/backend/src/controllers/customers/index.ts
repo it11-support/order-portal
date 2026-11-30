@@ -316,35 +316,65 @@ export const getCustomerStats = async (
 
   const where: CustomersWhereInput = {}
 
+  const empty = {
+    total: 0,
+    active: 0,
+    inactive: 0,
+    withLogin: 0,
+  }
+
   if (role === 'sales_admin') {
     if (slpCode == null) {
-      res.status(200).json({
-        data: { total: 0 },
-      })
+      res.status(200).json({ data: empty })
       return
     }
 
     where.SlpCode = slpCode
-  }
-
-  if (role === 'customer') {
+  } else if (role === 'customer') {
     const ownId = req.user?.customerId
 
     if (ownId == null) {
-      res.status(200).json({
-        data: { total: 0 },
-      })
+      res.status(200).json({ data: empty })
       return
     }
 
     where.id = BigInt(String(ownId))
+  } else if (role !== 'admin') {
+    res.status(403).json({ message: 'Akses ditolak.' })
+    return
   }
 
-  const total = await prisma.customers.count({ where })
+  const [total, inactive, withLogin] = await Promise.all([
+    prisma.customers.count({ where }),
+
+    prisma.customers.count({
+      where: {
+        ...where,
+        NonActive: 'Y',
+      },
+    }),
+
+    prisma.customers.count({
+      where: {
+        ...where,
+        user: {
+          is: {
+            isActive: true,
+            encryptedPassword: {
+              not: null,
+            },
+          },
+        },
+      },
+    }),
+  ])
 
   res.status(200).json({
     data: {
       total,
+      active: total - inactive,
+      inactive,
+      withLogin,
     },
   })
 }

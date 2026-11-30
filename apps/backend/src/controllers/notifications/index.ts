@@ -32,6 +32,35 @@ const getNotificationUserId = async (req: AuthenticatedRequest): Promise<number>
   return customerUser?.id ?? 0
 }
 
+export const markAllNotificationsRead = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  if (!req.user) {
+    return res.status(401).json({
+      message: 'Tidak terautentikasi.',
+    })
+  }
+
+  const userId = await getNotificationUserId(req)
+
+  const result = await prisma.notification.updateMany({
+    where: {
+      userId,
+      read: false,
+      dismissed: false,
+    },
+    data: {
+      read: true,
+    },
+  })
+
+  return res.json({
+    data: { count: result.count },
+  })
+}
+
+
 export const listNotifications = async (req: AuthenticatedRequest, res: Response) => {
   if (!req.user) return res.status(401).json({ message: 'Tidak terautentikasi.' })
   const userId = await getNotificationUserId(req)
