@@ -8,7 +8,13 @@
     "overrides": {
       "@types/react": "^19.3.0",
       "@types/react-dom": "^19.3.0"
-    }
+    },
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "bcrypt",
+      "esbuild",
+      "prisma"
+    ]
   },
   "scripts": {
     "dev": "turbo dev",
