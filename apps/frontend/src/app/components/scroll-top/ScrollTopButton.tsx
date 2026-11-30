@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 
-export const ScrollToTopButton: React.FC = () => {
+const ScrollToTopButton: React.FC = () => {
   const [isVisible, setIsVisible] = useState<boolean>(false)
 
   // Jalankan pemantauan posisi scroll layar

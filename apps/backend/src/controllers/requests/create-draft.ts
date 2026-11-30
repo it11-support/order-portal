@@ -6,6 +6,7 @@ import { generateRequestNumber } from '@/services/order-number'
 import { actorOf, customerSelect } from '@/services/requests/access'
 import { buildRequestSnapshot } from '@/services/requests/request-snapshot'
 import { getRequestPrices } from '@/services/requests/request-pricing'
+import { invalidateRequestStats } from '@/services'
 
 type DraftContext = {
   actor: NonNullable<ReturnType<typeof actorOf>>
@@ -45,7 +46,7 @@ export const createDraftRequest = async ({
 
   const id = await generateRequestNumber('order')
 
-  return prisma.portalRequest.create({
+  const order = await prisma.portalRequest.create({
     data: {
       id,
       customerId,
@@ -62,4 +63,8 @@ export const createDraftRequest = async ({
       createdBy: { select: { name: true } },
     },
   })
+
+  await invalidateRequestStats()
+
+  return order
 }

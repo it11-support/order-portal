@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto'
+import superjson from 'superjson'
+
 const PREFIX = 'order-portal:v1'
 
 export const CACHE_TTL = {
@@ -15,11 +18,16 @@ export const CACHE_TTL = {
   SALESPERSON: 60 * 60,
 
   // Pricing
-  CUSTOMER_PRICING: 5 * 60,
+  CUSTOMER_PRICING: 60,
   PRICE_LIST: 10 * 60,
+  CUSTOMER_PRICE_REFRESH: 60,
 
   // Dashboard
   DASHBOARD: 5 * 60,
+
+  // Requests
+  REQUEST_STATS: 30,
+
 } as const
 
 export const CACHE_KEYS = {
@@ -57,5 +65,19 @@ export const CACHE_KEYS = {
 
     priceList: (priceListId: number) =>
       `${PREFIX}:pricing:pricelist:${priceListId}`,
+
+    refresh: (customerId: bigint | string) =>
+      `${PREFIX}:pricing:refresh:${customerId}`,
+  },
+  request: {
+    version: `${PREFIX}:request:version`,
+
+    stats: (where: unknown, version: string) => {
+      const hash = createHash('sha256')
+        .update(superjson.stringify(where))
+        .digest('hex')
+
+      return `${PREFIX}:request:stats:${version}:${hash}`
+    },
   },
 } as const

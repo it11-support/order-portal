@@ -6,6 +6,7 @@ import { actorOf, customerSelect } from '@/services/requests/access'
 import { settleInquiryOrderability } from '@/services/price-alerts'
 import { getRequestPrices } from '@/services/requests/request-pricing'
 import { buildRequestSnapshot } from '@/services/requests/request-snapshot'
+import { invalidateRequestStats } from '@/services'
 
 type PendingContext = {
   actor: NonNullable<ReturnType<typeof actorOf>>
@@ -104,6 +105,8 @@ export const createPendingRequest = async ({
 
     return created
   })
+
+  await invalidateRequestStats()
 
   // Only pending inquiries need automatic orderability settlement.
   if (kind === 'quote' && (await settleInquiryOrderability(row.id))) {

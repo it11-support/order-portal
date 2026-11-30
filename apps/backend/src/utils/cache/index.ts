@@ -92,4 +92,25 @@ export const cache = {
       pending.delete(key)
     }
   },
+  async increment(key: string): Promise<number | null> {
+    if (redis.status !== 'ready') return null
+
+    try {
+      return await redis.incr(key)
+    } catch (error) {
+      console.error('[Cache] INCR failed:', key, error)
+      return null
+    }
+  },
+
+  async getVersion(key: string): Promise<string | null> {
+    if (redis.status !== 'ready') return null
+
+    try {
+      return (await redis.get(key)) ?? '0'
+    } catch (error) {
+      console.error('[Cache] VERSION failed:', key, error)
+      return null
+    }
+  },
 }

@@ -9,6 +9,7 @@ import { actorOf, deniedMessage, customerSelect } from '@/services/requests/acce
 import type { Actor } from '@/services/requests/access'
 import { serialize } from '@/services/requests/serializer'
 import { settleInquiryOrderability } from '@/services/price-alerts'
+import { getCachedRequestStats } from '@/services'
 
 // Import dari lokasi implementasi sebenarnya.
 // import { settleInquiryOrderability } from '@/services/...'
@@ -162,32 +163,25 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
     return deny(res, 'Pagination tidak valid.', 400)
   }
 
-  const [rows, total, statusCounts] = await prisma.$transaction([
-    prisma.portalRequest.findMany({
-      where,
-      include: requestInclude,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip,
-      take: limit,
-    }),
+  const [[rows, total], stats] = await Promise.all([
+    prisma.$transaction([
+      prisma.portalRequest.findMany({
+        where,
+        include: requestInclude,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip,
+        take: limit,
+      }),
 
-    prisma.portalRequest.count({
-      where,
-    }),
+      prisma.portalRequest.count({
+        where,
+      }),
+    ]),
 
-    prisma.portalRequest.groupBy({
-      by: ['status'],
-      where: statsWhere,
-      _count: {
-        _all: true,
-      },
-    }),
+    getCachedRequestStats(statsWhere),
   ])
 
-  // Tetap gunakan sinkronisasi SAP asli
   const views = await reconcileRequests(rows)
-
-  const stats = Object.fromEntries(statusCounts.map((item) => [item.status, item._count._all]))
 
   res.setHeader('Cache-Control', 'no-store')
 

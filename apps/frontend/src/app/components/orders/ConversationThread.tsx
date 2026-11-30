@@ -51,7 +51,7 @@ export type ConversationThreadProps = {
   className?: string
 }
 
-export const ConversationThread = ({
+const ConversationThread = ({
   notes,
   viewerId,
   emptyLabel = 'Belum ada pesan. Mulai percakapan di bawah.',

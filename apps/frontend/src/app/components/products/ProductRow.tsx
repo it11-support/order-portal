@@ -16,7 +16,7 @@ type ProductPriceInfo = Product & {
   priceIncreased?: boolean
 }
 
-export const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
+const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
   const priceInfo = product as ProductPriceInfo
 
   const currentPrice = priceInfo.currentPrice ?? product.price

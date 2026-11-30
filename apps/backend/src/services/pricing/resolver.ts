@@ -1,9 +1,8 @@
 import { prisma } from '@/utils'
 import { priceableCustomer } from './customer'
-import { observeCustomerPrices } from './price-refresh'
 import { round6, toNumber } from './utils'
 import type { EffectivePrice, PriceableCustomer } from './types'
-import { getCachedPriceList } from '../cache'
+import { getCachedCustomerPrices, getCachedPriceList, observeCachedCustomerPrices } from '../cache'
 
 /**
  * Net price-list prices for a set of items.
@@ -81,10 +80,25 @@ export const resolvePriceListNet = async (
 export const actualPrices = async (
   customerId: bigint | string,
   itemCodes: string[],
+  useCache = false,
 ): Promise<Map<string, EffectivePrice>> => {
   const resolved = new Map<string, EffectivePrice>()
 
   if (!itemCodes.length) return resolved
+
+  if (useCache) {
+    const cached = await getCachedCustomerPrices(customerId)
+
+    for (const itemCode of itemCodes) {
+      const price = cached.get(itemCode)
+
+      if (price) {
+        resolved.set(itemCode, price)
+      }
+    }
+
+    return resolved
+  }
 
   const rows = await prisma.customerItemPrice.findMany({
     where: {
@@ -156,9 +170,13 @@ export const pricesForCatalog = async (
 
   if (!customer) return new Map()
 
-  await observeCustomerPrices(customer, itemCodes)
+  await observeCachedCustomerPrices(customer, itemCodes)
 
-  return resolveEffectivePrices(customer, itemCodes)
+  return resolveEffectivePrices(
+    customer,
+    itemCodes,
+    true,
+  )
 }
 
 /**
@@ -192,6 +210,7 @@ export const resolveEffectivePrices = async (
   const resolved = await actualPrices(
     customer.id,
     itemCodes,
+    useCache
   )
 
   const missing = itemCodes.filter(

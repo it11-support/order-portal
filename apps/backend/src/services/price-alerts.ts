@@ -6,6 +6,7 @@ import type { PriceMovement } from './pricing/types'
 import { hasNegotiatedPrices } from './pricing/resolver'
 import { priceableCustomer } from './pricing/customer'
 import { refreshCustomerPrices } from './pricing/pricing'
+import { invalidateRequestStats } from './cache'
 /**
  * Where a detected price movement becomes visible.
  *
@@ -339,6 +340,8 @@ export const settleInquiryOrderability = async (requestId: string): Promise<bool
     data: { status: 'ready' },
   })
   if (opened.count !== 1) return false
+
+  await invalidateRequestStats()
 
   const message = 'Harga sudah tersedia di sistem. Inquiry ini siap dipesan.'
   await systemNote(inquiry.id, message)

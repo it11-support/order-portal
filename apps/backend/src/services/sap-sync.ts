@@ -1,6 +1,7 @@
 import { prisma } from '@/utils'
 import { ws } from '@/services/websocket'
 import { customerRecipientFor, staffRecipientsFor } from '@/services/audience'
+import { invalidateRequestStats } from './cache'
 /**
  * Portal status versus SAP status.
  *
@@ -245,6 +246,9 @@ export const reconcileRequest = async (
       changed: false,
       status: request.status,
     }
+
+  await invalidateRequestStats()
+
   // What moved, when the source says it moved, and which invoice carries it.
   // The three belong in one sentence: the status alone says the portal reacted,
   // the timestamp says it reacted to a real document change, and the invoice

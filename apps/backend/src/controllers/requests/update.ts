@@ -12,6 +12,7 @@ import type {
   PortalRequestUpdateManyMutationInput,
 } from '@/generated/prisma/models'
 import { hasDuplicateProductIds, isRecord, parseProductId, parseQuantity } from './item-validations'
+import { invalidateRequestStats } from '@/services'
 
 type DraftItemInput = {
   productId: string
@@ -230,7 +231,13 @@ const saveRequestUpdate = async (
     data,
   })
 
-  return result.count === 1
+  if (result.count !== 1) return false
+
+  if (data.status !== undefined) {
+    await invalidateRequestStats()
+  }
+
+  return true
 }
 
 export const updateRequest = async (req: AuthenticatedRequest, res: Response) => {

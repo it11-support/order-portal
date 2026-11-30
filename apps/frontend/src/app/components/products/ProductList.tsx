@@ -7,7 +7,7 @@ type ProductListProps = {
   onContactSales?: (product: Product) => void
 }
 
-export const ProductList = ({ products, cart, onContactSales }: ProductListProps) => {
+const ProductList = ({ products, cart, onContactSales }: ProductListProps) => {
   const selectedIds = new Set(
     cart.filter((item) => (item.qty ?? 0) > 0).map((item) => String(item.product.id)),
   )

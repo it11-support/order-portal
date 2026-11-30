@@ -33,8 +33,6 @@ export const getProducts = async (req: Request, res: Response) => {
         ? req.query.category.trim()
         : ''
 
-    const isActiveParam = req.query.isActive
-
     const sortByParam =
       typeof req.query.sortBy === 'string'
         ? req.query.sortBy
@@ -48,7 +46,9 @@ export const getProducts = async (req: Request, res: Response) => {
       sortByParam as keyof typeof ALLOWED_SORT_FIELDS
       ] || 'itemName'
 
-    const where: ProductWhereInput = {}
+    const where: ProductWhereInput = {
+      isActive: true
+    }
 
     if (search) {
       const searchFilter = {
@@ -70,16 +70,6 @@ export const getProducts = async (req: Request, res: Response) => {
       }
     }
 
-    const isActive =
-      isActiveParam === 'true'
-        ? true
-        : isActiveParam === 'false'
-          ? false
-          : undefined
-
-    if (isActive !== undefined) {
-      where.isActive = isActive
-    }
 
     const skip = (page - 1) * pageSize
 
@@ -99,7 +89,7 @@ export const getProducts = async (req: Request, res: Response) => {
       search
         ? countProducts()
         : cache.remember(
-          CACHE_KEYS.product.count(category, isActive),
+          CACHE_KEYS.product.count(category, true),
           CACHE_TTL.PRODUCT_COUNT,
           countProducts,
         ),

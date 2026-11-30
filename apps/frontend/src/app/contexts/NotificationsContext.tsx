@@ -35,7 +35,7 @@ type NotificationsContextType = {
 
 const NotificationsContext = createContext<NotificationsContextType | null>(null)
 
-export const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
+const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
   const { user } = useAuth()
   const identity = user ? `${user.role.name}:${user.id}` : ''
   const key = identity ? `/notifications?viewer=${encodeURIComponent(identity)}` : null

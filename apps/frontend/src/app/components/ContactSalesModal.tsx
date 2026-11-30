@@ -13,7 +13,7 @@ import { useCategories } from '@/app/contexts/CategoriesContext'
  * It is a request for a price, not a chat: it builds the inquiry message and
  * hands it to the same sendQuote the suggested-items card uses.
  */
-export const ContactSalesModal = () => {
+const ContactSalesModal = () => {
   const { product, close } = useContactSales()
   const { sendQuote, submitting, error } = useOrders()
   const { getCategoryIcon } = useCategories()

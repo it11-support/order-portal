@@ -1,8 +1,8 @@
-import { InfiniteScrollWatcher } from '@/app/components/common/InfiniteScrollWatcher'
 import { useCustomerList } from './hooks/useCustomerList'
 import CustomerTable from './CustomerTable'
 import CustomerCardView from './CustomerCardView'
 import CustomerListHeader from './CustomerListHeader'
+import { InfiniteScrollWatcher } from '../common'
 
 const CustomerList: React.FC = () => {
   const customerList = useCustomerList()

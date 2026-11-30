@@ -5,7 +5,7 @@ type LoaderProps = {
   className?: string
 }
 
-export const Loader = ({ label = 'Memuat...', className }: LoaderProps) => {
+const Loader = ({ label = 'Memuat...', className }: LoaderProps) => {
   return (
     <div className={`flex flex-col items-center justify-center gap-2 ${className ?? ''}`}>
       <LoaderIcon className="w-6 h-6 text-muted-foreground animate-spin" />

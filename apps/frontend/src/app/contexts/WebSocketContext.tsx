@@ -23,7 +23,7 @@ const WebSocketContext = createContext<WebSocketContextType | null>(null)
 const WS_URL =
   import.meta.env.VITE_WS_URL || new URL(api.defaults.baseURL!, window.location.origin).origin
 
-export const WebSocketProvider = ({ children }: { children: React.ReactNode }) => {
+const WebSocketProvider = ({ children }: { children: React.ReactNode }) => {
   const { user, accessToken, loading: authLoading } = useAuth()
   const [socket, setSocket] = useState<Socket | null>(null)
   const [connected, setConnected] = useState(false)

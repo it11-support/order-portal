@@ -1,6 +1,7 @@
 import 'dotenv/config'
 import { prisma } from '@/utils'
 import { exportDtwOrder } from '@/services/dtw-export'
+import { invalidateRequestStats } from '@/services'
 
 process.umask(0o002)
 
@@ -33,37 +34,43 @@ const processPendingOrders = async (): Promise<void> => {
 
   console.log(`[DTW] Found ${orders.length} pending orders`)
 
-  for (const order of orders) {
-    if (stopping) break
+  let changed = false
 
-    try {
-      console.log(`[DTW] Exporting ${order.id}`)
+  try {
+    for (const order of orders) {
+      if (stopping) break
 
-      // Generate ORDR.csv and RDR1.csv
-      await exportDtwOrder(order)
+      try {
+        console.log(`[DTW] Exporting ${order.id}`)
 
-      // Update status after successful export
-      const result = await prisma.portalRequest.updateMany({
-        where: {
-          id: order.id,
-          kind: 'order',
-          status: 'pending',
-          sapDocEntry: null,
-        },
-        data: {
-          status: 'processing',
-        },
-      })
+        await exportDtwOrder(order)
 
-      if (result.count === 1) {
-        console.log(`[DTW] Exported ${order.id}`)
-      } else {
-        console.warn(`[DTW] Status changed: ${order.id}`)
+        const result = await prisma.portalRequest.updateMany({
+          where: {
+            id: order.id,
+            kind: 'order',
+            status: 'pending',
+            sapDocEntry: null,
+          },
+          data: {
+            status: 'processing',
+          },
+        })
+
+        if (result.count === 1) {
+          changed = true
+
+          console.log(`[DTW] Exported ${order.id}`)
+        } else {
+          console.warn(`[DTW] Status changed: ${order.id}`)
+        }
+      } catch (error) {
+        console.error(`[DTW] Failed to export ${order.id}`, error)
       }
-    } catch (error) {
-      console.error(`[DTW] Failed to export ${order.id}`, error)
-
-      // Keep pending for retry.
+    }
+  } finally {
+    if (changed) {
+      await invalidateRequestStats()
     }
   }
 }

@@ -34,7 +34,7 @@ export const useLoadMore = ({
   return { visibleItems, hasMore, loadMore }
 }
 
-export const LoadMoreGrid = ({
+const LoadMoreGrid = ({
   items,
   pageSize = 15,
   renderMore,

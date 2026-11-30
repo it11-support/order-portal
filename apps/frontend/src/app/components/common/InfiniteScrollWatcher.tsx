@@ -1,5 +1,5 @@
 import React from 'react'
-import { Loader } from './Loader'
+import Loader from './Loader'
 
 interface InfiniteScrollWatcherProps {
   isLoading: boolean
@@ -8,7 +8,7 @@ interface InfiniteScrollWatcherProps {
   isEmpty?: boolean
 }
 
-export const InfiniteScrollWatcher = React.forwardRef<HTMLDivElement, InfiniteScrollWatcherProps>(
+const InfiniteScrollWatcher = React.forwardRef<HTMLDivElement, InfiniteScrollWatcherProps>(
   ({ isLoading, isValidating, isReachingEnd }, ref) => {
     return (
       <div className="w-full flex flex-col items-center justify-center py-6">
