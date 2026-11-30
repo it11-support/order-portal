@@ -27,12 +27,47 @@ export default defineConfig({
       filename: 'dist/stats.html',
       template: 'treemap',
       gzipSize: true,
+      brotliSize: true,
       open: false,
     }),
   ],
 
   build: {
     sourcemap: false,
+
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-router',
+              test: /[\\/]node_modules[\\/](react-router|react-router-dom)[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'vendor-icons',
+              test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-radix',
+              test: /[\\/]node_modules[\\/]@radix-ui[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-data',
+              test: /[\\/]node_modules[\\/](axios|swr)[\\/]/,
+              priority: 15,
+            },
+          ],
+        },
+      },
+    },
   },
 
   resolve: {
