@@ -307,21 +307,19 @@ export const getCustomers = async (
   })
 }
 
-export const getCustomerStats = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+export const getCustomerStats = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<void> => {
   const role = req.user?.role.name
   const slpCode = req.user?.slpCode
 
-  const salesAdmin = role === 'sales_admin'
-
   const where: CustomersWhereInput = {}
 
-  if (salesAdmin) {
-    // Sales admin tanpa SalesPerson tidak boleh melihat semua customer
+  if (role === 'sales_admin') {
     if (slpCode == null) {
       res.status(200).json({
-        data: {
-          total: 0,
-        },
+        data: { total: 0 },
       })
       return
     }
@@ -329,31 +327,24 @@ export const getCustomerStats = async (req: AuthenticatedRequest, res: Response)
     where.SlpCode = slpCode
   }
 
-  // A customer account counts nothing but itself, and gets no login relation:
-  // the login row carries the customer's own credential material.
   if (role === 'customer') {
     const ownId = req.user?.customerId
-    const own =
-      ownId != null
-        ? await prisma.customers.findUnique({ where: { id: BigInt(String(ownId)) } })
-        : null
-    res.status(200).json({ data: own ? [own] : [] })
-    return
+
+    if (ownId == null) {
+      res.status(200).json({
+        data: { total: 0 },
+      })
+      return
+    }
+
+    where.id = BigInt(String(ownId))
   }
 
-  const customers = await prisma.customers.findMany({
-    where,
-    include: {
-      user: {
-        select: {
-          id: true,
-          encryptedPassword: true,
-        },
-      },
-    },
-  })
+  const total = await prisma.customers.count({ where })
 
   res.status(200).json({
-    data: customers,
+    data: {
+      total,
+    },
   })
 }
