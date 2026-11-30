@@ -56,7 +56,7 @@ importers:
         specifier: ^2.8.19
         version: 2.8.19
       '@types/react':
-        specifier: ^19.3.3
+        specifier: ^19.3.0
         version: 19.3.3
       '@types/react-dom':
         specifier: ^19.3.0
@@ -5154,7 +5154,7 @@ snapshots:
       '@emotion/cache': 11.14.0
       '@emotion/serialize': 1.3.3
       '@emotion/sheet': 1.4.0
-      csstype: 3.2.3
+      csstype: 3.2.4
       prop-types: 15.8.1
       react: 19.3.1
     optionalDependencies:
@@ -5169,7 +5169,7 @@ snapshots:
       '@mui/types': 7.4.12(@types/react@19.3.0)
       '@mui/utils': 7.3.11(@types/react@19.3.0)(react@19.3.1)
       clsx: 2.1.1
-      csstype: 3.2.3
+      csstype: 3.2.4
       prop-types: 15.8.1
       react: 19.3.1
     optionalDependencies:
@@ -7578,7 +7578,7 @@ snapshots:
   dom-helpers@5.2.1:
     dependencies:
       '@babel/runtime': 7.29.13
-      csstype: 3.2.3
+      csstype: 3.2.4
 
   dotenv@17.4.2: {}
 
