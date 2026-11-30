@@ -55,6 +55,10 @@ export const markAllNotificationsRead = async (
     },
   })
 
+  if (result.count > 0) {
+    ws.emitAllNotificationsRead(userId)
+  }
+
   return res.json({
     data: { count: result.count },
   })

@@ -145,17 +145,29 @@ type CachedPriceRow = {
   itemCode: string
   price: Decimal
   lastInvoicePrice: Decimal | null
+  lastInvoiceDate: Date | null
 }
+
+type PreviousCustomerPrice = {
+  price: number | null
+  lastInvoiceDate: Date | null
+}
+
 const removeStaleCustomerPrices = async (
   customerId: bigint,
   existing: CachedPriceRow[],
   invoice: InvoicePriceMap,
-): Promise<Map<string, number | null>> => {
-  const stale = existing.filter((row) => !invoice.has(row.itemCode)).map((row) => row.itemCode)
+): Promise<Map<string, PreviousCustomerPrice>> => {
+  const stale = existing
+    .filter((row) => !invoice.has(row.itemCode))
+    .map((row) => row.itemCode)
 
   if (stale.length) {
     await prisma.customerItemPrice.deleteMany({
-      where: { customerId, itemCode: { in: stale } },
+      where: {
+        customerId,
+        itemCode: { in: stale },
+      },
     })
   }
 
@@ -164,7 +176,10 @@ const removeStaleCustomerPrices = async (
       .filter((row) => invoice.has(row.itemCode))
       .map((row) => [
         row.itemCode,
-        toNumber(row.lastInvoicePrice ?? row.price),
+        {
+          price: toNumber(row.lastInvoicePrice ?? row.price),
+          lastInvoiceDate: row.lastInvoiceDate,
+        },
       ] as const),
   )
 }
@@ -245,20 +260,37 @@ const refreshOneCustomerPrice = async (
   customerId: bigint,
   itemCode: string,
   row: ResolvedInvoiceRow,
-  previous: Map<string, number | null>,
+  previous: Map<string, PreviousCustomerPrice>,
   names: Map<string, string>,
   now: Date,
 ): Promise<PriceMovement | null> => {
   const value = round6(row.unitPrice)
-  const oldPrice = previous.has(itemCode) ? (previous.get(itemCode) ?? null) : null
+  const cached = previous.get(itemCode)
+  const oldPrice = cached?.price ?? null
 
-  // Unchanged prices must not write on catalog reads.
-  if (oldPrice !== null && oldPrice === value) return null
+  const priceChanged = oldPrice !== value
 
-  await saveCustomerInvoicePrice(customerId, itemCode, row, value, now)
+  const dateChanged =
+    (cached?.lastInvoiceDate?.getTime() ?? null) !==
+    (row.doc_date?.getTime() ?? null)
 
-  // First observation seeds the cache without generating a movement log.
-  if (oldPrice === null) return null
+  // Skip jika harga dan tanggal invoice tidak berubah.
+  if (cached && !priceChanged && !dateChanged) {
+    return null
+  }
+
+  await saveCustomerInvoicePrice(
+    customerId,
+    itemCode,
+    row,
+    value,
+    now,
+  )
+
+  // Produk baru atau hanya perubahan tanggal invoice.
+  if (oldPrice === null || !priceChanged) {
+    return null
+  }
 
   return recordCustomerPriceMovement(
     customerId,
@@ -293,6 +325,7 @@ export const refreshCustomerPrices = async (
         itemCode: true,
         price: true,
         lastInvoicePrice: true,
+        lastInvoiceDate: true,
       },
     }),
   ])
@@ -308,7 +341,7 @@ export const refreshCustomerPrices = async (
   const changedCodes: string[] = []
 
   for (const [itemCode, row] of invoice) {
-    const oldPrice = previous.get(itemCode)
+    const oldPrice = previous.get(itemCode)?.price
 
     if (
       oldPrice != null &&

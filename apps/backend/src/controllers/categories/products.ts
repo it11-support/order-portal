@@ -36,8 +36,11 @@ const parseCatalogQuery = (req: AuthenticatedRequest): CatalogQuery => {
     priceSource,
     customerId,
     shouldPaginate: Boolean(pageParam || pageSizeParam),
-    page: Math.max(Number(pageParam) || 1, 1),
-    pageSize: Math.min(Math.max(Number(pageSizeParam) || 20, 1), 100),
+    page: Math.max(parseInt(pageParam, 10) || 1, 1),
+    pageSize: Math.min(
+      Math.max(parseInt(pageSizeParam, 10) || 20, 1),
+      100,
+    ),
   }
 }
 
@@ -66,10 +69,27 @@ export const getProductsByCategory = async (
     query.priceSource,
   )
   const total = filtered.length
+
+  if (query.priceSource === 'actual') {
+    filtered.sort((a, b) => {
+      const dateA = prices.get(a.itemCode)?.lastInvoiceDate ?? ''
+      const dateB = prices.get(b.itemCode)?.lastInvoiceDate ?? ''
+
+      return dateB.localeCompare(dateA)
+    })
+  }
+
   const products = query.shouldPaginate
-    ? filtered.slice((query.page - 1) * query.pageSize, query.page * query.pageSize)
+    ? filtered.slice(
+      (query.page - 1) * query.pageSize,
+      query.page * query.pageSize,
+    )
     : filtered
-  const changes = await loadPriceChanges(catalog.priceCustomerId, products)
+
+  const changes = await loadPriceChanges(
+    catalog.priceCustomerId,
+    products,
+  )
   const data = serializeCatalogProducts(products, prices, changes)
   res.setHeader('Cache-Control', 'no-store')
   res.status(200).json({

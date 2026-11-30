@@ -111,19 +111,36 @@ class WebSocketService {
     }
   }
 
-  private async emitToAdmins(event: string, payload: WSEventPayload) {
-    if (!this.io) return
+  private async emitToAdmins(
+    event: string,
+    payload: WSEventPayload,
+  ) {
+    if (!this.io || !this.userSockets.size) return
+
     const admins = await prisma.user.findMany({
-      where: { role: { name: { in: ['admin', 'sales_admin'] } }, isActive: true },
-      select: { id: true },
+      where: {
+        id: {
+          in: [...this.userSockets.keys()],
+        },
+        role: {
+          name: {
+            in: ['admin', 'sales_admin'],
+          },
+        },
+        isActive: true,
+      },
+      select: {
+        id: true,
+      },
     })
+
     for (const admin of admins) {
       this.emitToUser(admin.id, event, payload)
     }
   }
 
   private async emitToCustomer(customerId: string, event: string, payload: WSEventPayload) {
-    if (!this.io) return
+    if (!this.io || !this.userSockets.size) return
     const user = await prisma.user.findFirst({
       where: { customerId: BigInt(customerId), isActive: true },
       select: { id: true },
@@ -208,7 +225,7 @@ class WebSocketService {
    * by the requests controller.
    */
   private async emitToCustomerSales(customerId: string, event: string, payload: WSEventPayload) {
-    if (!this.io) return
+    if (!this.io || !this.userSockets.size) return
     const customer = await prisma.customers.findUnique({
       where: { id: BigInt(customerId) },
       select: { SlpCode: true },
@@ -273,6 +290,17 @@ class WebSocketService {
       timestamp: new Date().toISOString(),
       userId,
     }
+    this.emitToUser(userId, 'notification', payload)
+  }
+
+  emitAllNotificationsRead(userId: number) {
+    const payload: WSEventPayload = {
+      type: 'notification.read_all',
+      data: {},
+      timestamp: new Date().toISOString(),
+      userId,
+    }
+
     this.emitToUser(userId, 'notification', payload)
   }
 

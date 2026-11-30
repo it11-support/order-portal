@@ -50,13 +50,9 @@ export const useProductCatalog = (
       revalidateOnFocus: false,
     },
   )
+
   const historyProducts = useMemo(
-    () =>
-      [...(historyData?.data ?? [])].sort((a, b) => {
-        const dateA = a.lastInvoiceDate ? new Date(a.lastInvoiceDate).getTime() : 0
-        const dateB = b.lastInvoiceDate ? new Date(b.lastInvoiceDate).getTime() : 0
-        return dateB - dateA
-      }),
+    () => historyData?.data ?? [],
     [historyData?.data],
   )
 

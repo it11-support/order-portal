@@ -27,6 +27,7 @@ const VALID_STATUSES = new Set([
 
 const DEFAULT_PAGE_SIZE = 20
 const MAX_PAGE_SIZE = 100
+const SAP_RECONCILE_INTERVAL_MS = 60_000
 
 const parsePositiveInt = (value: unknown, fallback: number): number => {
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) {
@@ -181,7 +182,20 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
     getCachedRequestStats(statsWhere),
   ])
 
-  const views = await reconcileRequests(rows)
+  const cutoff = Date.now() - SAP_RECONCILE_INTERVAL_MS
+
+  const staleRows = rows.filter((row) => {
+    if (row.kind !== 'order' || row.status === 'draft') {
+      return false
+    }
+
+    return (
+      !row.sapSyncedAt ||
+      row.sapSyncedAt.getTime() <= cutoff
+    )
+  })
+
+  const views = await reconcileRequests(staleRows)
 
   res.setHeader('Cache-Control', 'no-store')
 

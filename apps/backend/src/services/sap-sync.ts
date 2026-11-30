@@ -14,6 +14,10 @@ import { invalidateRequestStats } from './cache'
  * portal status, a timeline note and a notification. It runs on read, so a
  * portal that is never touched still converges the next time anyone looks.
  */
+type CoverageOrder = Awaited<
+  ReturnType<typeof prisma.salesOrder.findMany>
+>[number]
+
 const sapOrderKey = (companyId: string, docEntry: number): string =>
   JSON.stringify([companyId, docEntry])
 export interface SapOrderRow {
@@ -325,15 +329,31 @@ const linkNote = (row: SapOrderRow, coverage?: DeliveryCoverage | null) => {
  */
 export const deliveryCoverage = async (
   documents: Array<{ companyId: string; docEntry: number }>,
+  prefetchedOrders?: Pick<
+    CoverageOrder,
+    'id' | 'companyId' | 'docEntry'
+  >[],
 ): Promise<Map<string, DeliveryCoverage>> => {
   const coverage = new Map<string, DeliveryCoverage>()
+
   if (!documents.length) return coverage
-  const orders = await prisma.salesOrder.findMany({
-    where: {
-      OR: documents.map(({ companyId, docEntry }) => ({ companyId, docEntry })),
-    },
-    select: { id: true, companyId: true, docEntry: true },
-  })
+
+  const orders =
+    prefetchedOrders ??
+    (await prisma.salesOrder.findMany({
+      where: {
+        OR: documents.map(({ companyId, docEntry }) => ({
+          companyId,
+          docEntry,
+        })),
+      },
+      select: {
+        id: true,
+        companyId: true,
+        docEntry: true,
+      },
+    }))
+
   if (!orders.length) return coverage
   const [ordered, invoiced] = await Promise.all([
     prisma.salesOrderLine.groupBy({
@@ -387,7 +407,7 @@ export const deliveryCoverage = async (
  * documents. The list page calls this on every read, so it must stay cheap and
  * must never throw into the request.
  */
-export const reconcileRequests = async (
+const reconcileRequestsBatch = async (
   requests: RequestRow[],
 ): Promise<Map<string, SapStatusView>> => {
   const views = new Map<string, SapStatusView>()
@@ -411,6 +431,7 @@ export const reconcileRequests = async (
         ],
       },
       select: {
+        id: true,
         companyId: true,
         docEntry: true,
         docNum: true,
@@ -428,12 +449,7 @@ export const reconcileRequests = async (
 
     const byEntry = new Map(documents.map((doc) => [sapOrderKey(doc.companyId, doc.docEntry), doc]))
 
-    const coverage = await deliveryCoverage(
-      documents.map((doc) => ({
-        companyId: doc.companyId,
-        docEntry: doc.docEntry,
-      })),
-    )
+    const coverage = await deliveryCoverage(documents, documents)
 
     for (const request of requests) {
       const linked = request.sapCompanyId !== null && request.sapDocEntry !== null
@@ -449,12 +465,80 @@ export const reconcileRequests = async (
 
       const key = sapOrderKey(doc.companyId, doc.docEntry)
 
-      const result = await reconcileRequest(request, doc, coverage.get(key) ?? null)
+      try {
+        const result = await reconcileRequest(
+          request,
+          doc,
+          coverage.get(key) ?? null,
+        )
 
-      views.set(request.id, result.view)
+        views.set(request.id, result.view)
+      } catch (error) {
+        console.error(
+          `[SAP] Reconciliation failed for ${request.id}:`,
+          error,
+        )
+      }
     }
   } catch (error) {
     console.error('[SAP] Reconciliation failed:', error)
+  }
+
+  return views
+}
+
+const pendingReconciliations = new Map<
+  string,
+  Promise<Map<string, SapStatusView>>
+>()
+
+export const reconcileRequests = async (
+  requests: RequestRow[],
+): Promise<Map<string, SapStatusView>> => {
+  const views = new Map<string, SapStatusView>()
+
+  if (!requests.length) return views
+
+  const waiting = new Set<Promise<Map<string, SapStatusView>>>()
+  const fresh: RequestRow[] = []
+  const seen = new Set<string>()
+
+  for (const request of requests) {
+    if (seen.has(request.id)) continue
+
+    seen.add(request.id)
+
+    const pending = pendingReconciliations.get(request.id)
+
+    if (pending) {
+      waiting.add(pending)
+    } else {
+      fresh.push(request)
+    }
+  }
+
+  if (fresh.length) {
+    const pending = reconcileRequestsBatch(fresh).finally(() => {
+      for (const request of fresh) {
+        pendingReconciliations.delete(request.id)
+      }
+    })
+
+    for (const request of fresh) {
+      pendingReconciliations.set(request.id, pending)
+    }
+
+    waiting.add(pending)
+  }
+
+  const results = await Promise.all(waiting)
+
+  for (const result of results) {
+    for (const [id, status] of result) {
+      if (seen.has(id)) {
+        views.set(id, status)
+      }
+    }
   }
 
   return views
@@ -480,6 +564,7 @@ export const linkSapDocument = async (
     orderBy: { updatedAt: 'desc' },
     take: 2,
     select: {
+      id: true,
       companyId: true,
       docEntry: true,
       docNum: true,
@@ -552,7 +637,7 @@ export const linkSapDocument = async (
     }
     throw new Error('Gagal menautkan dokumen sistem.')
   }
-  const coverage = await deliveryCoverage([{ companyId: row.companyId, docEntry: row.docEntry }])
+  const coverage = await deliveryCoverage([row], [row])
   const result = await reconcileRequest(
     request,
     row,

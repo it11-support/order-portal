@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import useSWRInfinite from 'swr/infinite'
 import { api, swrFetcher } from '@lib'
 import { useAuth } from '@/app/contexts/authHook'
@@ -54,27 +54,59 @@ export const useCustomerList = () => {
     mutate,
   } = useSWRInfinite<ApiResponse<Customer>>(getKey, swrFetcher, {
     revalidateFirstPage: false,
+    revalidateOnFocus: false,
     persistSize: false,
   })
 
-  const customers: Customer[] = pages
-    ? pages.reduce<Customer[]>((acc, page) => acc.concat(page.data), [])
-    : []
+  const customers = useMemo(
+    () => pages?.flatMap((page) => page.data) ?? [],
+    [pages],
+  )
 
-  const setLoginEnabled = async (customer: Customer, enabled: boolean) => {
+  const setLoginEnabled = async (
+    customer: Customer,
+    enabled: boolean,
+  ) => {
     if (!isAdmin || pendingLogin.current || customer.id == null) return
+
     pendingLogin.current = true
     setBusyId(String(customer.id))
     setLoginError('')
+
     try {
+      let username: string | null = null
+      let password: string | null = null
+
       if (enabled) {
-        await api.post(`/customers/${customer.id}/login`)
+        const res = await api.post(`/customers/${customer.id}/login`)
+
+        username = res.data.data.username ?? null
+        password = res.data.data.password ?? null
       } else {
         await api.delete(`/customers/${customer.id}/login`)
       }
-      await mutate()
+
+      await mutate(
+        (current) =>
+          current?.map((page) => ({
+            ...page,
+            data: page.data.map((row) =>
+              String(row.id) === String(customer.id)
+                ? {
+                  ...row,
+                  hasLogin: enabled,
+                  loginUsername: username,
+                  loginPassword: password,
+                }
+                : row,
+            ),
+          })),
+        { revalidate: false },
+      )
     } catch (error: unknown) {
-      setLoginError(getErrorMessage(error) ?? 'Gagal mengubah login pelanggan.')
+      setLoginError(
+        getErrorMessage(error) ?? 'Gagal mengubah login pelanggan.',
+      )
     } finally {
       pendingLogin.current = false
       setBusyId(null)
@@ -97,11 +129,11 @@ export const useCustomerList = () => {
             data: page.data.map((row) =>
               String(row.id) === String(customer.id)
                 ? {
-                    ...row,
-                    loginUsername: username ?? null,
-                    loginPassword: password ?? null,
-                    hasLogin: true,
-                  }
+                  ...row,
+                  loginUsername: username ?? null,
+                  loginPassword: password ?? null,
+                  hasLogin: true,
+                }
                 : row,
             ),
           })),

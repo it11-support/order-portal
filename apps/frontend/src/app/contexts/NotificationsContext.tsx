@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useCallback } from 'react'
 import { api } from '@lib'
 import { swrFetcher } from '@lib'
 import { useAuth } from './authHook'
-import { useWSEvent } from './WebSocketContext'
+import { useWSEvent, useWebSocket } from './WebSocketContext'
 import useSWR from 'swr'
 
 export type Notification = {
@@ -60,13 +60,49 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [identity, mutate])
 
+  const { connected } = useWebSocket()
+
+  useEffect(() => {
+    if (connected) {
+      void refresh()
+    }
+  }, [connected, refresh])
+
   useWSEvent('notification.created', () => {
     void refresh()
   })
-  useWSEvent('notification.read', () => {
-    void refresh()
+
+  useWSEvent('notification.read', ({ data }) => {
+    void mutate(
+      (current) =>
+        current
+          ? {
+              ...current,
+              data: current.data.map((notification) =>
+                notification.id === data.notificationId
+                  ? { ...notification, read: true }
+                  : notification,
+              ),
+            }
+          : current,
+      { revalidate: false },
+    )
   })
-  useWSEvent('notification.dismissed', () => {
+
+  useWSEvent('notification.dismissed', ({ data }) => {
+    void mutate(
+      (current) =>
+        current
+          ? {
+              ...current,
+              data: current.data.filter((notification) => notification.id !== data.notificationId),
+            }
+          : current,
+      { revalidate: false },
+    )
+  })
+
+  useWSEvent('notification.read_all', () => {
     void refresh()
   })
 

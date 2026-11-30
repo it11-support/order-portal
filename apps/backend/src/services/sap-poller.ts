@@ -46,7 +46,7 @@ export const settleOpenInquiryPrices = async (): Promise<{
   let opened = 0
   let cursor: string | undefined
 
-  for (;;) {
+  for (; ;) {
     const inquiries = await prisma.portalRequest.findMany({
       where: {
         kind: 'quote',
@@ -63,8 +63,15 @@ export const settleOpenInquiryPrices = async (): Promise<{
     for (const inquiry of inquiries) {
       scanned += 1
 
-      if (await settleInquiryOrderability(inquiry.id)) {
-        opened += 1
+      try {
+        if (await settleInquiryOrderability(inquiry.id)) {
+          opened += 1
+        }
+      } catch (error) {
+        console.error(
+          `[sap-poll] Gagal memproses inquiry ${inquiry.id}:`,
+          error,
+        )
       }
     }
 
@@ -77,46 +84,64 @@ export const settleOpenInquiryPrices = async (): Promise<{
 }
 
 export const pollSapOrderStatuses = async (): Promise<PollResult> => {
-  const requests = await prisma.portalRequest.findMany({
-    where: {
-      kind: 'order',
-      status: { in: LIVE_STATUSES },
-    },
-    select: {
-      id: true,
-      kind: true,
-      status: true,
-      customerId: true,
-      sapCompanyId: true,
-      sapDocEntry: true,
-      sapSyncedAt: true,
-      customer: {
-        select: {
-          CardCode: true,
-          CardName: true,
-          CntctPrsn: true,
-          SlpCode: true,
+  let scanned = 0
+  let changed = 0
+  let cursor: string | undefined
+
+  for (; ;) {
+    const requests = await prisma.portalRequest.findMany({
+      where: {
+        kind: 'order',
+        status: { in: LIVE_STATUSES },
+      },
+      select: {
+        id: true,
+        kind: true,
+        status: true,
+        customerId: true,
+        sapCompanyId: true,
+        sapDocEntry: true,
+        sapSyncedAt: true,
+        customer: {
+          select: {
+            CardCode: true,
+            CardName: true,
+            CntctPrsn: true,
+            SlpCode: true,
+          },
         },
       },
-    },
-    orderBy: [{ sapSyncedAt: { sort: 'asc', nulls: 'first' } }, { id: 'asc' }],
-    take: 500,
-  })
+      orderBy: { id: 'asc' },
+      take: BATCH_SIZE,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    })
 
-  const before = new Map(requests.map((row) => [row.id, row.status]))
+    if (!requests.length) break
 
-  const views = await reconcileRequests(requests)
+    scanned += requests.length
 
-  let changed = 0
+    const before = new Map(
+      requests.map((row) => [row.id, row.status]),
+    )
 
-  for (const [id, status] of views) {
-    if (before.get(id) !== status.portalStatus) {
-      changed += 1
+    const views = await reconcileRequests(requests)
+
+    for (const [id, status] of views) {
+      if (
+        status.portalStatus !== undefined &&
+        before.get(id) !== status.portalStatus
+      ) {
+        changed += 1
+      }
     }
+
+    cursor = requests[requests.length - 1].id
+
+    if (requests.length < BATCH_SIZE) break
   }
 
   return {
-    scanned: requests.length,
+    scanned,
     changed,
     inquiriesScanned: 0,
     inquiriesOpened: 0,

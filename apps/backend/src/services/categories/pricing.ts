@@ -4,6 +4,11 @@ import type { CatalogProduct } from './catalog'
 
 type CatalogPrices = Awaited<ReturnType<typeof pricesForCatalog>>
 
+const pendingCatalogPrices = new Map<
+  string,
+  Promise<CatalogPrices>
+>()
+
 const pricePriority = (source?: string): number => {
   if (source === 'actual') return 0
   if (source === 'pricelist') return 1
@@ -18,10 +23,29 @@ export const resolveCatalogPrices = (
     return Promise.resolve(new Map())
   }
 
-  return pricesForCatalog(
-    customerId,
+  const itemCodes = [...new Set(
     products.map((product) => product.itemCode),
-  )
+  )].sort()
+
+  const key = JSON.stringify([
+    String(customerId),
+    itemCodes,
+  ])
+
+  const existing = pendingCatalogPrices.get(key)
+
+  if (existing) {
+    return existing
+  }
+
+  const pending = pricesForCatalog(customerId, itemCodes)
+    .finally(() => {
+      pendingCatalogPrices.delete(key)
+    })
+
+  pendingCatalogPrices.set(key, pending)
+
+  return pending
 }
 
 export const filterAndSortProducts = (
