@@ -14,17 +14,17 @@ const CONFIG: Record<
   { label: string; icon: React.JSX.Element; className: string }
 > = {
   open: {
-    label: 'Open di sistem',
+    label: 'Open',
     icon: <CircleDot size={13} />,
     className: 'bg-blue-50 text-blue-700 border-blue-200',
   },
   closed: {
-    label: 'Closed di sistem',
+    label: 'Selesai',
     icon: <CheckCircle2 size={13} />,
     className: 'bg-green-50 text-green-700 border-green-200',
   },
   canceled: {
-    label: 'Dibatalkan di sistem',
+    label: 'Dibatalkan',
     icon: <XCircle size={13} />,
     className: 'bg-red-50 text-red-700 border-red-200',
   },
@@ -44,7 +44,7 @@ export const SapStatusBadge = ({ sap }: { sap?: SapLink | null }) => {
     >
       {config.icon}
       {config.label}
-      {sap.docNum ? ` · ${sap.docNum}` : ''}
+      {sap.docNum ? ` (${sap.docNum})` : ''}
     </span>
   )
 }

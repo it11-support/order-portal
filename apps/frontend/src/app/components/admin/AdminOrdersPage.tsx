@@ -165,7 +165,7 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
         {/* Jumlah data */}
         {!isLoading && rows.length > 0 && pagination && (
           <p className="text-center text-xs text-muted-foreground">
-            Menampilkan {rows.length} dari {pagination.total} permintaan
+            Menampilkan {rows.length} dari {pagination.total} order
           </p>
         )}
 
