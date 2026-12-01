@@ -66,18 +66,11 @@ const resolveProductFilter = async (
   parentInquiry: ParentInquiry | null,
 ): Promise<ProductWhereInput> => {
   if (parentInquiry) {
-    const products = await prisma.product.findMany({
-      where: {
-        isActive: true,
-        itemCode: {
-          in: extractItemCodes(parentInquiry.items),
-        },
-      },
-      select: { id: true },
-    })
-
     return {
-      id: { in: products.map((product) => product.id) },
+      isActive: true,
+      itemCode: {
+        in: extractItemCodes(parentInquiry.items),
+      },
     }
   }
 

@@ -74,10 +74,9 @@ const affectedInquiries = async (
     },
   })
 
-  return rows.filter((row) => {
-    const codes = new Set(extractItemCodes(row))
-    return [...codes].some((code) => wanted.has(code))
-  })
+  return rows.filter((row) =>
+    extractItemCodes(row.items).some((code) => wanted.has(code)),
+  )
 }
 
 /**

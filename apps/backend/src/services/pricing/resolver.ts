@@ -193,10 +193,12 @@ export const hasNegotiatedPrices = async (
   itemCodes: string[],
 ): Promise<boolean> => {
   const wanted = unique(itemCodes)
+
   if (!wanted.length) return false
 
-  const resolved = await effectivePrices(customerId, wanted)
-  return wanted.every((itemCode) => resolved.get(itemCode)?.source === 'actual')
+  const resolved = await actualPrices(customerId, wanted)
+
+  return wanted.every((itemCode) => resolved.has(itemCode))
 }
 
 export const resolveEffectivePrices = async (
