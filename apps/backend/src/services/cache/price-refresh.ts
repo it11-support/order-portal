@@ -2,7 +2,6 @@ import { cache } from '@/utils/cache'
 import { CACHE_KEYS, CACHE_TTL } from './keys'
 import { observeCustomerPrices } from '../pricing/price-refresh'
 import type { PriceableCustomer } from '../pricing/types'
-import { invalidateCustomerPrices } from './customer-pricing'
 import { unique } from '@/utils'
 
 const pending = new Map<string, Promise<void>>()
@@ -46,8 +45,6 @@ export const observeCachedCustomerPrices = async (
     if (!missing.length) return
 
     await observeCustomerPrices(customer, missing)
-
-    await invalidateCustomerPrices(customer.id)
 
     const checkedAt = Date.now()
 
