@@ -27,14 +27,10 @@ export const toNumber = (value: unknown): number | null => {
     return Number.isFinite(result) ? result : null
   }
 
-  throw new TypeError(`Invalid price value: ${Object.prototype.toString.call(value)}`)
+  throw new TypeError(
+    `Invalid numeric value: ${Object.prototype.toString.call(value)}`,
+  )
 }
 
-export const round6 = (value: number) => new Decimal(value).toDecimalPlaces(6).toNumber()
-
-export const formatPrice = (value: number, currency: string | null) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: currency || 'IDR',
-    maximumFractionDigits: 2,
-  }).format(value)
+export const round6 = (value: number): number =>
+  new Decimal(value).toDecimalPlaces(6).toNumber()

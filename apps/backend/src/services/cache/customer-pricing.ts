@@ -1,7 +1,6 @@
-import { prisma } from '@/utils'
+import { prisma, toNumber } from '@/utils'
 import { cache } from '@/utils/cache'
 import { CACHE_KEYS, CACHE_TTL } from './keys'
-import { toNumber } from '../pricing/utils'
 import type { EffectivePrice } from '../pricing/types'
 
 export const getCachedCustomerPrices = async (

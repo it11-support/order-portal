@@ -1,6 +1,6 @@
 import type { Response } from 'express'
 import type { AuthenticatedRequest } from '@auth'
-import { prisma } from '@/utils'
+import { isRecord, prisma } from '@/utils'
 import { currentCustomer } from '@/services/customer-catalog'
 import { actorOf, deniedMessage, customerSelect } from '@/services/requests/access'
 import type { Actor } from '@/services/requests/access'
@@ -11,7 +11,7 @@ import type {
   PortalRequestGetPayload,
   PortalRequestUpdateManyMutationInput,
 } from '@/generated/prisma/models'
-import { hasDuplicateProductIds, isRecord, parseProductId, parseQuantity } from './item-validations'
+import { hasDuplicateProductIds, parseProductId, parseQuantity } from './item-validations'
 import { invalidateRequestStats } from '@/services'
 
 type DraftItemInput = {

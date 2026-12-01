@@ -1,5 +1,4 @@
-import { prisma } from '@utils'
-import { normalizeItemCode } from '@/services/customer-catalog'
+import { normalizeItemCode, prisma, unique } from '@utils'
 import type { CatalogProduct } from './catalog'
 
 type PriceChangeRow = {
@@ -74,7 +73,7 @@ const calculateChange = (row: PriceChangeRow): PriceChange => {
 export const loadPriceChanges = async (customerId: bigint | null, products: CatalogProduct[]) => {
   const changes = new Map<string, PriceChange>()
   if (!customerId || !products.length) return changes
-  const itemCodes = [...new Set(products.map((product) => product.itemCode))]
+  const itemCodes = unique(products.map((product) => product.itemCode))
   const rows = await prisma.$queryRaw<PriceChangeRow[]>`
     SELECT cip.item_code, cip.last_invoice_num, cip.last_invoice_date,
       cip.last_invoice_price, cip.last_invoice_base_price,

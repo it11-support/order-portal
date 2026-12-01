@@ -1,8 +1,7 @@
-import { prisma } from '@/utils'
+import { prisma, round6, toNumber, unique } from '@/utils'
 import { priceableCustomer } from './customer'
 import { observeCustomerPrices } from './price-refresh'
 import { effectivePrices } from './resolver'
-import { round6, toNumber } from './utils'
 import type { PendingPriceIncrease, EffectivePrice } from './types'
 
 export const productsForPriceItems = (
@@ -106,5 +105,5 @@ export const pricesForItems = async (
   const products = await productsForPriceItems(items)
   if (!products.length) return new Map()
 
-  return effectivePrices(cid, [...new Set(products.map((product) => product.itemCode))])
+  return effectivePrices(cid, unique(products.map((product) => product.itemCode)))
 }

@@ -1,4 +1,4 @@
-import { prisma } from '@/utils'
+import { prisma, unique } from '@/utils'
 import { ws } from '@/services/websocket'
 import { customerRecipientFor, staffRecipientsFor } from '@/services/audience'
 import { invalidateRequestStats } from './cache'
@@ -173,7 +173,7 @@ const updatedInSystem = (row: SapOrderRow): string | null => {
  */
 const invoiceClause = (coverage?: DeliveryCoverage | null): string | null => {
   if (!coverage || !coverage.invoices) return null
-  const docs = [...new Set(coverage.invoiceDocs)].sort((a, b) => a - b)
+  const docs = unique(coverage.invoiceDocs).sort((a, b) => a - b)
   if (!docs.length) return null
   const shown = docs.slice(0, 3).join(', ')
   const rest = docs.length - 3

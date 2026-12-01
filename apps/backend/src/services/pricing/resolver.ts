@@ -1,6 +1,5 @@
-import { prisma } from '@/utils'
+import { prisma, round6, toNumber, unique } from '@/utils'
 import { priceableCustomer } from './customer'
-import { round6, toNumber } from './utils'
 import type { EffectivePrice, PriceableCustomer } from './types'
 import { getCachedCustomerPrices, getCachedPriceList, observeCachedCustomerPrices } from '../cache'
 
@@ -193,7 +192,7 @@ export const hasNegotiatedPrices = async (
   customerId: bigint | string,
   itemCodes: string[],
 ): Promise<boolean> => {
-  const wanted = [...new Set(itemCodes)]
+  const wanted = unique(itemCodes)
   if (!wanted.length) return false
 
   const resolved = await effectivePrices(customerId, wanted)

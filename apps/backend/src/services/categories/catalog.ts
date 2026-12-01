@@ -1,11 +1,10 @@
 import type { AuthenticatedRequest } from '@auth'
 import type { ProductWhereInput } from '@/generated/prisma/models'
-import { cache, prisma } from '@utils'
+import { cache, normalizeItemCode, prisma, uniqueBy } from '@utils'
 import {
   currentCustomer,
   customerItemCodes,
   customerPurchasedItemCodes,
-  normalizeItemCode,
 } from '@/services/customer-catalog'
 import { CACHE_KEYS, CACHE_TTL } from '../cache'
 
@@ -89,23 +88,11 @@ const findProducts = (
 const mergeDistinct = (
   first: CatalogProduct[],
   second: CatalogProduct[],
-): CatalogProduct[] => {
-  const seen = new Set<string>()
-  const result: CatalogProduct[] = []
-
-  for (const products of [first, second]) {
-    for (const product of products) {
-      const key = normalizeItemCode(product.itemCode)
-
-      if (seen.has(key)) continue
-
-      seen.add(key)
-      result.push(product)
-    }
-  }
-
-  return result
-}
+): CatalogProduct[] =>
+  uniqueBy(
+    [...first, ...second],
+    (product) => normalizeItemCode(product.itemCode),
+  )
 
 const purchasedFirst = (
   codes: string[],

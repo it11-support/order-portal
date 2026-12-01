@@ -1,5 +1,5 @@
 import type { AuthenticatedRequest } from '@auth'
-import { prisma } from '@/utils'
+import { prisma, unique } from '@/utils'
 import { customerRecipientFor, staffRecipientsFor } from '@/services/audience'
 import { ws } from '@/services/websocket'
 import { RequestStatusRow } from './types'
@@ -26,12 +26,10 @@ export const publishRequestStatusChange = async (
 
   const senderId = Number(req.user?.id)
 
-  const targets = [
-    ...new Set([
-      ...(customerUser ? [customerUser.id] : []),
-      ...staffRecipients.map((user) => user.id),
-    ]),
-  ].filter((userId) => userId !== senderId)
+  const targets = unique([
+    ...(customerUser ? [customerUser.id] : []),
+    ...staffRecipients.map((user) => user.id),
+  ]).filter((userId) => userId !== senderId)
 
   const chatMessage = `${kindLabel} ${row.id} diperbarui. ` + `Status sekarang: ${effectiveStatus}.`
 

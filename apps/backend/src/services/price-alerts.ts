@@ -1,4 +1,4 @@
-import { prisma } from '@/utils'
+import { formatPrice, localDayRange, prisma, unique } from '@/utils'
 import { ws } from '@/services/websocket'
 import { staffRecipientsFor } from '@/services/audience'
 import { PRICE_INCREASE_ALERT_PERCENT } from './pricing/types'
@@ -21,13 +21,6 @@ import { invalidateRequestStats } from './cache'
 
 /** An inquiry is "open" while a price is still being negotiated. */
 const OPEN_INQUIRY_STATUSES = ['pending', 'processing']
-
-const formatPrice = (value: number, currency: string | null) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: currency || 'IDR',
-    maximumFractionDigits: 2,
-  }).format(value)
 
 const itemNames = async (itemCodes: string[]) => {
   if (!itemCodes.length) return new Map<string, string>()
@@ -282,16 +275,6 @@ const inquiryItems = (inquiry: InquiryRow): string[] => {
     .filter((code): code is string => typeof code === 'string')
 }
 
-const localDayRange = (now = new Date()) => {
-  const offset = 8 * 60 * 60 * 1000
-  const dayMs = 24 * 60 * 60 * 1000
-  const start = Math.floor((now.getTime() + offset) / dayMs) * dayMs - offset
-
-  return {
-    gte: new Date(start),
-    lt: new Date(start + dayMs),
-  }
-}
 /**
  * Opens an inquiry for ordering, once every line of it is priced.
  *
@@ -320,7 +303,7 @@ export const settleInquiryOrderability = async (requestId: string): Promise<bool
   if (!inquiry || inquiry.kind !== 'quote') return false
   if (!OPEN_INQUIRY_STATUSES.includes(inquiry.status)) return false
 
-  const itemCodes = [...new Set(inquiryItems(inquiry as InquiryRow))]
+  const itemCodes = unique(inquiryItems(inquiry as InquiryRow))
   if (!itemCodes.length) return false
 
   const cid = BigInt(String(inquiry.customerId))

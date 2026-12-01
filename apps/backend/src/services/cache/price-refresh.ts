@@ -3,6 +3,7 @@ import { CACHE_KEYS, CACHE_TTL } from './keys'
 import { observeCustomerPrices } from '../pricing/price-refresh'
 import type { PriceableCustomer } from '../pricing/types'
 import { invalidateCustomerPrices } from './customer-pricing'
+import { unique } from '@/utils'
 
 const pending = new Map<string, Promise<void>>()
 
@@ -10,7 +11,7 @@ export const observeCachedCustomerPrices = async (
   customer: PriceableCustomer,
   itemCodes: string[],
 ): Promise<void> => {
-  const codes = [...new Set(itemCodes)]
+  const codes = unique(itemCodes)
 
   if (!codes.length) return
 

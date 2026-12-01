@@ -4,6 +4,7 @@ import type { RequestItem } from './types'
 import { priceableCustomer } from '@/services/pricing/customer'
 import { pricesForItems } from '@/services/pricing/order-check'
 import { observeCustomerPrices } from '@/services/pricing/price-refresh'
+import { unique } from '@/utils'
 
 export const getRequestPrices = async (
   customerId: bigint,
@@ -15,7 +16,7 @@ export const getRequestPrices = async (
   if (customer) {
     await observeCustomerPrices(
       customer,
-      [...new Set(products.map((product) => product.itemCode))],
+      unique(products.map((product) => product.itemCode))
     )
   }
 

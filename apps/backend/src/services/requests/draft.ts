@@ -1,11 +1,10 @@
 import type { Response } from 'express'
 import type { AuthenticatedRequest } from '@auth'
 import type { Actor } from './access'
-import { prisma } from '@/utils'
+import { isRecord, prisma, round6, toJsonValue, unique } from '@/utils'
 import { customerPurchasedProductFilter } from '@/services/customer-catalog'
 
 import { priceableCustomer } from '@/services/pricing/customer'
-import { round6 } from '@/services/pricing/utils'
 import {
   priceIncreaseCheck,
   pricesForItems,
@@ -13,11 +12,9 @@ import {
 
 import type { PortalRequest, Product } from '@/generated/prisma/client'
 import type { PortalRequestUpdateInput } from '@/generated/prisma/models'
-import type { InputJsonValue } from '@prisma/client/runtime/client'
 
 import {
   hasDuplicateProductIds,
-  isRecord,
   parseProductId,
   parseQuantity,
 } from '@/controllers/requests'
@@ -38,13 +35,6 @@ const fail = (res: Response, status: number, message: string): false => {
   res.status(status).json({ message })
   return false
 }
-
-const toJsonValue = (value: unknown): InputJsonValue =>
-  JSON.parse(
-    JSON.stringify(value, (_, current: unknown) =>
-      typeof current === 'bigint' ? current.toString() : current,
-    ),
-  ) as InputJsonValue
 
 
 const parsePrice = (value: unknown): number | null => {
@@ -115,7 +105,7 @@ const refreshPrices = async (
 
   await observeCachedCustomerPrices(
     customer,
-    [...new Set(products.map((p) => p.itemCode))],
+    unique(products.map((p) => p.itemCode)),
   )
 }
 

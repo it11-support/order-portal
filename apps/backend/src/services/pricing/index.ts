@@ -9,8 +9,6 @@ export type {
   PriceableCustomer,
 } from './types'
 
-export { toNumber, round6, formatPrice } from './utils'
-
 export { priceableCustomer } from './customer'
 
 export { resolveInvoicePrices } from './invoice'

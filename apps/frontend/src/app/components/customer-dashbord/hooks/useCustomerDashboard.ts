@@ -4,7 +4,6 @@ import {
   Package,
   ShoppingCart,
   ClipboardList,
-  Clock,
   MessageSquareQuote,
   Snowflake,
 } from 'lucide-react'
@@ -60,9 +59,8 @@ export const useCustomerDashboard = () => {
         tone: 'danger',
         icon: Snowflake,
         title: 'Akun Anda sedang dibekukan',
-        body: `Pesanan baru tidak dapat diproses selama akun dibekukan.${
-          frozenWindow ? ` Periode pembekuan: ${frozenWindow}.` : ''
-        } Hubungi sales Anda untuk informasi lebih lanjut.`,
+        body: `Pesanan baru tidak dapat diproses selama akun dibekukan.${frozenWindow ? ` Periode pembekuan: ${frozenWindow}.` : ''
+          } Hubungi sales Anda untuk informasi lebih lanjut.`,
       })
     }
 
@@ -106,14 +104,14 @@ export const useCustomerDashboard = () => {
   const stats = useMemo<DashboardStat[]>(
     () => [
       {
-        label: 'Pesanan Portal',
+        label: 'Pesanan',
         value: String(orders.filter((order) => order.kind !== 'quote').length),
-        icon: Clock,
+        icon: Package,
       },
       {
         label: 'Permintaan',
         value: String(orders.filter((order) => order.kind === 'quote').length),
-        icon: Package,
+        icon: MessageSquareQuote,
       },
     ],
     [orders],

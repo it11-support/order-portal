@@ -3,10 +3,6 @@ import { cache, prisma } from '@/utils'
 import type { AuthenticatedRequest } from '@auth'
 import { CACHE_KEYS, CACHE_TTL } from './cache'
 
-
-export const normalizeItemCode = (value: string): string =>
-  value.trim().toUpperCase()
-
 const emptyProductFilter = (): ProductWhereInput => ({
   isActive: true,
   itemCode: { in: [] },

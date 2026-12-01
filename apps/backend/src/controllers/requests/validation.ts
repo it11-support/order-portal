@@ -1,4 +1,5 @@
-import { isRecord, parseProductId, parseQuantity } from "./item-validations"
+import { isRecord } from "@/utils"
+import { parseProductId, parseQuantity } from "./item-validations"
 
 type RequestKind = 'order' | 'quote'
 type RequestStatus = 'draft' | 'pending'

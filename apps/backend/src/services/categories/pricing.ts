@@ -1,6 +1,7 @@
 
 import { pricesForCatalog } from '@/services/pricing/resolver'
 import type { CatalogProduct } from './catalog'
+import { unique } from '@/utils'
 
 type CatalogPrices = Awaited<ReturnType<typeof pricesForCatalog>>
 
@@ -23,9 +24,7 @@ export const resolveCatalogPrices = (
     return Promise.resolve(new Map())
   }
 
-  const itemCodes = [...new Set(
-    products.map((product) => product.itemCode),
-  )].sort()
+  const itemCodes = unique(products.map((product) => product.itemCode)).sort()
 
   const key = JSON.stringify([
     String(customerId),

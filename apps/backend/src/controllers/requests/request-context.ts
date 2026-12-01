@@ -1,5 +1,5 @@
 import type { ProductWhereInput } from '@/generated/prisma/models'
-import { prisma } from '@/utils'
+import { isRecord, prisma, unique } from '@/utils'
 
 import { AuthenticatedRequest } from '@/auth'
 import { CreateRequestInput } from './validation'
@@ -51,28 +51,19 @@ const resolveParentInquiry = async (inquiryId: string | undefined, customerId: b
 const inquiryItemCodes = (items: unknown): string[] => {
   if (!Array.isArray(items)) return []
 
-  return [
-    ...new Set(
-      items.flatMap((item: unknown): string[] => {
-        if (!item || typeof item !== 'object' || !('product' in item)) {
-          return []
-        }
+  return unique(
+    items.flatMap((item: unknown): string[] => {
+      if (!isRecord(item)) return []
 
-        const product = item.product
+      const product = item.product
 
-        if (
-          !product ||
-          typeof product !== 'object' ||
-          !('itemCode' in product) ||
-          typeof product.itemCode !== 'string'
-        ) {
-          return []
-        }
+      if (!isRecord(product)) return []
 
-        return [product.itemCode]
-      }),
-    ),
-  ]
+      return typeof product.itemCode === 'string'
+        ? [product.itemCode]
+        : []
+    }),
+  )
 }
 
 type ParentInquiry = NonNullable<
