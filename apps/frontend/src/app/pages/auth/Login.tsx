@@ -51,9 +51,9 @@ const Login = () => {
           <div className="w-16 h-16 bg-accent rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg lg:hidden">
             <Package size={30} className="text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-white lg:text-foreground">TSM</h1>
-          <p className="text-white/50 lg:text-muted-foreground text-[11px] mt-1 font-semibold uppercase tracking-wider">
-            Order Portal
+          <h1 className="text-2xl font-bold text-white lg:text-foreground/60">LOGIN</h1>
+          <p className="text-white/50 lg:text-muted-foreground text-[10px] mt-1 font-semibold uppercase tracking-wider">
+            Silakan masuk untuk mengakses akun Anda.
           </p>
         </div>
 
