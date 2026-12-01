@@ -1,24 +1,25 @@
 import type { Product } from '@/generated/prisma/client'
-import type { RequestItem } from './types'
 
 import { priceableCustomer } from '@/services/pricing/customer'
-import { pricesForItems } from '@/services/pricing/order-check'
+import { resolveEffectivePrices } from '@/services/pricing/resolver'
 import { observeCustomerPrices } from '@/services/pricing/price-refresh'
 import { unique } from '@/utils'
 
 export const getRequestPrices = async (
   customerId: bigint,
   products: Product[],
-  items: RequestItem[],
 ) => {
+  if (!products.length) return new Map()
+
   const customer = await priceableCustomer(customerId)
 
-  if (customer) {
-    await observeCustomerPrices(
-      customer,
-      unique(products.map((product) => product.itemCode))
-    )
-  }
+  if (!customer) return new Map()
 
-  return pricesForItems(customerId, items)
+  const itemCodes = unique(
+    products.map((product) => product.itemCode),
+  )
+
+  await observeCustomerPrices(customer, itemCodes)
+
+  return resolveEffectivePrices(customer, itemCodes)
 }

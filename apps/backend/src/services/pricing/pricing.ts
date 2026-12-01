@@ -2,23 +2,8 @@ import { Decimal } from '@/generated/prisma/internal/prismaNamespace'
 import { prisma, round6, toNumber } from '@/utils'
 import { resolveInvoicePrices } from './invoice'
 import { productNames } from './product'
-import type { InvoicePriceRow, PriceableCustomer, PriceMovement } from './types'
+import type { InvoicePriceRow, PriceMovement } from './types'
 
-export const priceableCustomer = async (
-  customerId: bigint | string,
-): Promise<PriceableCustomer | null> => {
-  const row = await prisma.customers.findUnique({
-    where: { id: BigInt(String(customerId)) },
-    select: { id: true, CardCode: true, priceListNum: true, discountLevel: true },
-  })
-  if (!row) return null
-  return {
-    id: BigInt(String(row.id)),
-    CardCode: row.CardCode,
-    priceListNum: row.priceListNum,
-    discountLevel: row.discountLevel,
-  }
-}
 
 type InvoicePriceMap = Awaited<ReturnType<typeof resolveInvoicePrices>>
 type ResolvedInvoiceRow = InvoicePriceRow & { unitPrice: number }

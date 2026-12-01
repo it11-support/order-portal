@@ -1,7 +1,7 @@
 import { prisma, round6, toNumber, unique } from '@/utils'
 import { priceableCustomer } from './customer'
 import { observeCustomerPrices } from './price-refresh'
-import { effectivePrices } from './resolver'
+import { effectivePrices, resolveEffectivePrices } from './resolver'
 import type { PendingPriceIncrease, EffectivePrice } from './types'
 
 export const productsForPriceItems = (
@@ -47,17 +47,15 @@ export const priceIncreaseCheck = async (
   // a price rise still receives the price-change notification.
   const customer = await priceableCustomer(cid)
 
-  if (customer) {
-    await observeCustomerPrices(
-      customer,
-      products.map((product) => product.itemCode),
-    )
-  }
+  if (!customer) return []
 
-  const net = await effectivePrices(
-    cid,
+  const itemCodes = unique(
     products.map((product) => product.itemCode),
   )
+
+  await observeCustomerPrices(customer, itemCodes)
+
+  const net = await resolveEffectivePrices(customer, itemCodes)
 
   const byProductId = new Map(products.map((product) => [String(product.id), product]))
   const pending: PendingPriceIncrease[] = []

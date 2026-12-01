@@ -269,8 +269,7 @@ export const prepareDraftSubmission = async (
 
   const prices = await getRequestPrices(
     row.customerId,
-    products,
-    normalized,
+    products
   )
 
   const { snapshot, priceBasis } = buildRequestSnapshot({

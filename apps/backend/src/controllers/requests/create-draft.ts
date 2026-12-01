@@ -31,11 +31,7 @@ export const createDraftRequest = async ({
     throw new Error('Draft hanya tersedia untuk order.')
   }
 
-  const prices = await getRequestPrices(
-    customerId,
-    products,
-    input.items,
-  )
+  const prices = await getRequestPrices(customerId, products)
 
   const { snapshot } = buildRequestSnapshot({
     products,

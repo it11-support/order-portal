@@ -35,7 +35,7 @@ export const createPendingRequest = async ({
     throw new Error('Status request harus pending.')
   }
 
-  const prices = await getRequestPrices(customerId, products, items)
+  const prices = await getRequestPrices(customerId, products)
 
   const { snapshot, priceBasis } = buildRequestSnapshot({
     products,
