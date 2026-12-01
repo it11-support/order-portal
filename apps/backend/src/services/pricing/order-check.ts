@@ -57,35 +57,7 @@ export const priceIncreaseCheck = async (
 
   const net = await resolveEffectivePrices(customer, itemCodes)
 
-  const byProductId = new Map(products.map((product) => [String(product.id), product]))
-  const pending: PendingPriceIncrease[] = []
-
-  for (const item of items) {
-    const product = byProductId.get(String(item.productId))
-    if (!product) continue
-
-    const current = net.get(product.itemCode)
-    if (!current) continue
-
-    const quoted = toNumber(item.price)
-    if (quoted === null) continue
-
-    // Never block on a price that went down; execute at the better price.
-    if (current.price <= quoted) continue
-
-    const changePct = quoted === 0 ? 100 : round6(((current.price - quoted) / quoted) * 100)
-    pending.push({
-      productId: String(product.id),
-      itemCode: product.itemCode,
-      itemName: product.itemName,
-      oldPrice: quoted,
-      newPrice: current.price,
-      changePct,
-      currency: current.currency,
-    })
-  }
-
-  return pending
+  return comparePriceIncreases(products, items, net)
 }
 
 /**
@@ -104,4 +76,53 @@ export const pricesForItems = async (
   if (!products.length) return new Map()
 
   return effectivePrices(cid, unique(products.map((product) => product.itemCode)))
+}
+
+export const comparePriceIncreases = (
+  products: Array<{
+    id: bigint
+    itemCode: string
+    itemName: string
+  }>,
+  items: Array<{
+    productId: string
+    price?: unknown
+  }>,
+  net: Map<string, EffectivePrice>,
+): PendingPriceIncrease[] => {
+  const byProductId = new Map(
+    products.map((product) => [String(product.id), product]),
+  )
+
+  const pending: PendingPriceIncrease[] = []
+
+  for (const item of items) {
+    const product = byProductId.get(String(item.productId))
+    if (!product) continue
+
+    const current = net.get(product.itemCode)
+    if (!current) continue
+
+    const quoted = toNumber(item.price)
+    if (quoted === null) continue
+
+    if (current.price <= quoted) continue
+
+    const changePct =
+      quoted === 0
+        ? 100
+        : round6(((current.price - quoted) / quoted) * 100)
+
+    pending.push({
+      productId: String(product.id),
+      itemCode: product.itemCode,
+      itemName: product.itemName,
+      oldPrice: quoted,
+      newPrice: current.price,
+      changePct,
+      currency: current.currency,
+    })
+  }
+
+  return pending
 }

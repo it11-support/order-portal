@@ -5,10 +5,9 @@ import { isRecord, prisma, round6, toJsonValue, unique } from '@/utils'
 import { customerPurchasedProductFilter } from '@/services/customer-catalog'
 
 import { priceableCustomer } from '@/services/pricing/customer'
-import {
-  priceIncreaseCheck,
-  pricesForItems,
-} from '@/services/pricing/order-check'
+import { comparePriceIncreases } from '@/services/pricing/order-check'
+import { resolveEffectivePrices } from '@/services/pricing/resolver'
+import type { EffectivePrice } from '@/services/pricing/types'
 
 import type { PortalRequest, Product } from '@/generated/prisma/client'
 import type { PortalRequestUpdateInput } from '@/generated/prisma/models'
@@ -93,17 +92,21 @@ const normalizeDraftItems = (value: unknown): NormalizedItem[] | null => {
 const refreshPrices = async (
   customerId: bigint,
   products: Product[],
-): Promise<void> => {
+): Promise<Map<string, EffectivePrice>> => {
+  if (!products.length) return new Map()
+
   const customer = await priceableCustomer(customerId)
 
-  if (!customer) return
+  if (!customer) return new Map()
 
-  await observeCachedCustomerPrices(
-    customer,
-    unique(products.map((p) => p.itemCode)),
+  const itemCodes = unique(
+    products.map((product) => product.itemCode),
   )
-}
 
+  await observeCachedCustomerPrices(customer, itemCodes)
+
+  return resolveEffectivePrices(customer, itemCodes)
+}
 // Preserve original reference prices when editing a draft.
 export const prepareDraftItems = async (
   row: PortalRequest,
@@ -147,9 +150,10 @@ export const prepareDraftItems = async (
 
   const oldById = new Map(previousItems.map((item) => [String(item.productId), item]))
 
-  await refreshPrices(row.customerId, products)
-
-  const currentPrices = await pricesForItems(row.customerId, normalized)
+  const currentPrices = await refreshPrices(
+    row.customerId,
+    products,
+  )
 
   const nextItems: DraftItemSnapshot[] = normalized.map((item) => {
     const product = productMap.get(item.productId)!
@@ -183,9 +187,7 @@ export const prepareDraftItems = async (
 const validateCustomerSubmission = async (
   req: AuthenticatedRequest,
   res: Response,
-  customerId: bigint,
   items: NormalizedItem[],
-  priceAccepted: boolean,
 ): Promise<boolean> => {
   const ids = items.map((item) => BigInt(item.productId))
 
@@ -200,23 +202,15 @@ const validateCustomerSubmission = async (
   })
 
   if (allowedProducts.length !== ids.length) {
-    return fail(res, 403, 'Draft berisi produk yang tidak dapat dipesan customer. Hubungi sales.')
-  }
-
-  const changes = await priceIncreaseCheck(customerId, items)
-
-  if (changes.length && !priceAccepted) {
-    res.status(409).json({
-      code: 'PRICE_INCREASED',
-      priceChanges: changes,
-      message: 'Harga produk naik.',
-    })
-    return false
+    return fail(
+      res,
+      403,
+      'Draft berisi produk yang tidak dapat dipesan customer. Hubungi sales.',
+    )
   }
 
   return true
 }
-
 // Revalidate all products and prices before submission.
 export const prepareDraftSubmission = async (
   req: AuthenticatedRequest,
@@ -259,9 +253,7 @@ export const prepareDraftSubmission = async (
     const valid = await validateCustomerSubmission(
       req,
       res,
-      row.customerId,
       normalized,
-      priceAccepted,
     )
 
     if (!valid) return false
@@ -269,8 +261,26 @@ export const prepareDraftSubmission = async (
 
   const prices = await getRequestPrices(
     row.customerId,
-    products
+    products,
   )
+
+  if (actor.role === 'customer') {
+    const changes = comparePriceIncreases(
+      products,
+      normalized,
+      prices,
+    )
+
+    if (changes.length && !priceAccepted) {
+      res.status(409).json({
+        code: 'PRICE_INCREASED',
+        priceChanges: changes,
+        message: 'Harga produk naik.',
+      })
+
+      return false
+    }
+  }
 
   const { snapshot, priceBasis } = buildRequestSnapshot({
     products,

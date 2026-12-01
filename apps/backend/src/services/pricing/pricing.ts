@@ -2,7 +2,7 @@ import { Decimal } from '@/generated/prisma/internal/prismaNamespace'
 import { prisma, round6, toNumber } from '@/utils'
 import { resolveInvoicePrices } from './invoice'
 import { productNames } from './product'
-import type { InvoicePriceRow, PriceMovement } from './types'
+import type { InvoicePriceRow, PriceMovement, PriceRefreshResult } from './types'
 
 
 type InvoicePriceMap = Awaited<ReturnType<typeof resolveInvoicePrices>>
@@ -23,21 +23,28 @@ const removeStaleCustomerPrices = async (
   customerId: bigint,
   existing: CachedPriceRow[],
   invoice: InvoicePriceMap,
-): Promise<Map<string, PreviousCustomerPrice>> => {
+): Promise<{
+  previous: Map<string, PreviousCustomerPrice>
+  changed: boolean
+}> => {
   const stale = existing
     .filter((row) => !invoice.has(row.itemCode))
     .map((row) => row.itemCode)
 
+  let changed = false
+
   if (stale.length) {
-    await prisma.customerItemPrice.deleteMany({
+    const result = await prisma.customerItemPrice.deleteMany({
       where: {
         customerId,
         itemCode: { in: stale },
       },
     })
+
+    changed = result.count > 0
   }
 
-  return new Map(
+  const previous = new Map(
     existing
       .filter((row) => invoice.has(row.itemCode))
       .map((row) => [
@@ -48,6 +55,8 @@ const removeStaleCustomerPrices = async (
         },
       ] as const),
   )
+
+  return { previous, changed }
 }
 
 const saveCustomerInvoicePrice = async (
@@ -129,7 +138,10 @@ const refreshOneCustomerPrice = async (
   previous: Map<string, PreviousCustomerPrice>,
   names: Map<string, string>,
   now: Date,
-): Promise<PriceMovement | null> => {
+): Promise<{
+  changed: boolean
+  movement: PriceMovement | null
+}> => {
   const value = round6(row.unitPrice)
   const cached = previous.get(itemCode)
   const oldPrice = cached?.price ?? null
@@ -140,9 +152,8 @@ const refreshOneCustomerPrice = async (
     (cached?.lastInvoiceDate?.getTime() ?? null) !==
     (row.doc_date?.getTime() ?? null)
 
-  // Skip jika harga dan tanggal invoice tidak berubah.
   if (cached && !priceChanged && !dateChanged) {
-    return null
+    return { changed: false, movement: null }
   }
 
   await saveCustomerInvoicePrice(
@@ -153,12 +164,11 @@ const refreshOneCustomerPrice = async (
     now,
   )
 
-  // Produk baru atau hanya perubahan tanggal invoice.
   if (oldPrice === null || !priceChanged) {
-    return null
+    return { changed: true, movement: null }
   }
 
-  return recordCustomerPriceMovement(
+  const movement = await recordCustomerPriceMovement(
     customerId,
     itemCode,
     row,
@@ -166,6 +176,8 @@ const refreshOneCustomerPrice = async (
     value,
     names.get(itemCode),
   )
+
+  return { changed: true, movement }
 }
 
 export const refreshCustomerPrices = async (
@@ -174,9 +186,9 @@ export const refreshCustomerPrices = async (
     CardCode: string | null
   },
   itemCodes: string[],
-): Promise<PriceMovement[]> => {
+): Promise<PriceRefreshResult> => {
   if (!customer.CardCode || !itemCodes.length) {
-    return []
+    return { changed: false, movements: [] }
   }
 
   const [invoice, existing] = await Promise.all([
@@ -196,13 +208,18 @@ export const refreshCustomerPrices = async (
     }),
   ])
 
-  const previous = await removeStaleCustomerPrices(
+  const staleResult = await removeStaleCustomerPrices(
     customer.id,
     existing,
     invoice,
   )
 
-  if (!invoice.size) return []
+  const { previous } = staleResult
+  let changed = staleResult.changed
+
+  if (!invoice.size) {
+    return { changed, movements: [] }
+  }
 
   const changedCodes: string[] = []
 
@@ -225,7 +242,7 @@ export const refreshCustomerPrices = async (
   const movements: PriceMovement[] = []
 
   for (const [itemCode, row] of invoice) {
-    const movement = await refreshOneCustomerPrice(
+    const result = await refreshOneCustomerPrice(
       customer.id,
       itemCode,
       row,
@@ -234,12 +251,16 @@ export const refreshCustomerPrices = async (
       now,
     )
 
-    if (movement) {
-      movements.push(movement)
+    if (result.changed) {
+      changed = true
+    }
+
+    if (result.movement) {
+      movements.push(result.movement)
     }
   }
 
-  return movements
+  return { changed, movements }
 }
 
 const invoiceRef = (row: InvoicePriceRow) =>

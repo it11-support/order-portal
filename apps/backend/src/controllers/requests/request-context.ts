@@ -1,5 +1,5 @@
 import type { ProductWhereInput } from '@/generated/prisma/models'
-import { isRecord, prisma, unique } from '@/utils'
+import { prisma } from '@/utils'
 
 import { AuthenticatedRequest } from '@/auth'
 import { CreateRequestInput } from './validation'
@@ -8,7 +8,12 @@ import {
   customerUnpurchasedProductFilter,
 } from '@/services/customer-catalog'
 import { actorOf } from '@/services/requests/access'
-import { priceIncreaseCheck } from '@/services/pricing'
+
+import type { Product } from '@/generated/prisma/client'
+import type { EffectivePrice } from '@/services/pricing/types'
+import { comparePriceIncreases } from '@/services/pricing/order-check'
+import { getRequestPrices } from '@/services/requests/request-pricing'
+import { extractItemCodes } from '@/services/requests/item-codes'
 
 type Actor = NonNullable<ReturnType<typeof actorOf>>
 
@@ -48,24 +53,6 @@ const resolveParentInquiry = async (inquiryId: string | undefined, customerId: b
   return { ok: true, data: inquiry } as const
 }
 
-const inquiryItemCodes = (items: unknown): string[] => {
-  if (!Array.isArray(items)) return []
-
-  return unique(
-    items.flatMap((item: unknown): string[] => {
-      if (!isRecord(item)) return []
-
-      const product = item.product
-
-      if (!isRecord(product)) return []
-
-      return typeof product.itemCode === 'string'
-        ? [product.itemCode]
-        : []
-    }),
-  )
-}
-
 type ParentInquiry = NonNullable<
   Awaited<ReturnType<typeof resolveParentInquiry>> extends never
   ? never
@@ -83,7 +70,7 @@ const resolveProductFilter = async (
       where: {
         isActive: true,
         itemCode: {
-          in: inquiryItemCodes(parentInquiry.items),
+          in: extractItemCodes(parentInquiry.items),
         },
       },
       select: { id: true },
@@ -103,16 +90,25 @@ const resolveProductFilter = async (
     : customerUnpurchasedProductFilter(req)
 }
 
-const validateRequestPrices = async (
+const validateRequestPrices = (
   actor: Actor,
-  customerId: bigint,
   input: CreateRequestInput,
+  products: Product[],
+  prices: Map<string, EffectivePrice>,
 ) => {
-  if (input.status === 'draft' || input.kind !== 'order' || actor.role !== 'customer') {
+  if (
+    input.status === 'draft' ||
+    input.kind !== 'order' ||
+    actor.role !== 'customer'
+  ) {
     return { ok: true } as const
   }
 
-  const priceChanges = await priceIncreaseCheck(customerId, input.items)
+  const priceChanges = comparePriceIncreases(
+    products,
+    input.items,
+    prices,
+  )
 
   if (!priceChanges.length || input.priceAccepted) {
     return { ok: true } as const
@@ -186,7 +182,14 @@ export const prepareRequestContext = async (
     } as const
   }
 
-  const pricing = await validateRequestPrices(actor, customerId, input)
+  const prices = await getRequestPrices(customerId, products)
+
+  const pricing = validateRequestPrices(
+    actor,
+    input,
+    products,
+    prices,
+  )
 
   if (!pricing.ok) return pricing
 
@@ -197,6 +200,7 @@ export const prepareRequestContext = async (
       customerId,
       input,
       products,
+      prices,
       parentInquiry,
     },
   } as const

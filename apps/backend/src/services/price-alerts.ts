@@ -6,7 +6,7 @@ import type { PriceMovement } from './pricing/types'
 import { hasNegotiatedPrices } from './pricing/resolver'
 import { priceableCustomer } from './pricing/customer'
 import { refreshCustomerPrices } from './pricing/pricing'
-import { invalidateRequestStats } from './cache'
+import { invalidateCustomerPrices, invalidateRequestStats } from './cache'
 import { extractItemCodes } from './requests'
 /**
  * Where a detected price movement becomes visible.
@@ -294,10 +294,14 @@ export const settleInquiryOrderability = async (requestId: string): Promise<bool
 
   // Ask the system what it holds now, before judging the inquiry against it. Any
   // movement is published first so the conversation never lags the price.
-  const movements = await refreshCustomerPrices(
+  const { changed, movements } = await refreshCustomerPrices(
     customer,
     itemCodes,
   )
+
+  if (changed) {
+    await invalidateCustomerPrices(customer.id)
+  }
 
   if (movements.length) {
     await announcePriceChanges(customer.id, movements)

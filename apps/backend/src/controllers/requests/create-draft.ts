@@ -5,14 +5,15 @@ import type { Product } from '@/generated/prisma/client'
 import { generateRequestNumber } from '@/services/order-number'
 import { actorOf, customerSelect } from '@/services/requests/access'
 import { buildRequestSnapshot } from '@/services/requests/request-snapshot'
-import { getRequestPrices } from '@/services/requests/request-pricing'
 import { invalidateRequestStats } from '@/services'
+import type { EffectivePrice } from '@/services/pricing/types'
 
 type DraftContext = {
   actor: NonNullable<ReturnType<typeof actorOf>>
   customerId: bigint
   input: CreateRequestInput
   products: Product[]
+  prices: Map<string, EffectivePrice>
   parentInquiry: {
     id: string
   } | null
@@ -24,14 +25,13 @@ export const createDraftRequest = async ({
   customerId,
   input,
   products,
+  prices,
   parentInquiry,
   createdById,
 }: DraftContext) => {
   if (input.kind !== 'order' || input.status !== 'draft') {
     throw new Error('Draft hanya tersedia untuk order.')
   }
-
-  const prices = await getRequestPrices(customerId, products)
 
   const { snapshot } = buildRequestSnapshot({
     products,

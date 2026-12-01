@@ -9,12 +9,14 @@ export const observeCustomerPrices = async (
 ): Promise<void> => {
   if (!customer.CardCode || !itemCodes.length) return
 
-  const movements = await refreshCustomerPrices(
+  const { changed, movements } = await refreshCustomerPrices(
     customer,
     itemCodes,
   )
 
-  await invalidateCustomerPrices(customer.id)
+  if (changed) {
+    await invalidateCustomerPrices(customer.id)
+  }
 
   if (movements.length) {
     await announcePriceChanges(customer.id, movements)

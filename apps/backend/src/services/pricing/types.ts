@@ -17,6 +17,11 @@
  * price-list figure is always computed live because nothing is committed to it.
  */
 
+export type PriceRefreshResult = {
+  changed: boolean
+  movements: PriceMovement[]
+}
+
 export const PRICE_INCREASE_ALERT_PERCENT = 3
 
 export type PriceSource = 'actual' | 'pricelist'

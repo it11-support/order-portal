@@ -4,21 +4,23 @@ import type { CreateRequestInput } from './validation'
 import { generateRequestNumber } from '@/services/order-number'
 import { actorOf, customerSelect } from '@/services/requests/access'
 import { settleInquiryOrderability } from '@/services/price-alerts'
-import { getRequestPrices } from '@/services/requests/request-pricing'
 import { buildRequestSnapshot } from '@/services/requests/request-snapshot'
 import { invalidateRequestStats } from '@/services'
+import type { EffectivePrice } from '@/services/pricing/types'
 
 type PendingContext = {
   actor: NonNullable<ReturnType<typeof actorOf>>
   customerId: bigint
   input: CreateRequestInput
   products: Product[]
+  prices: Map<string, EffectivePrice>
   parentInquiry: {
     id: string
     customerId: bigint
     status: string
   } | null
   createdById: number
+
 }
 
 export const createPendingRequest = async ({
@@ -26,6 +28,7 @@ export const createPendingRequest = async ({
   customerId,
   input,
   products,
+  prices,
   parentInquiry,
   createdById,
 }: PendingContext) => {
@@ -34,8 +37,6 @@ export const createPendingRequest = async ({
   if (input.status !== 'pending') {
     throw new Error('Status request harus pending.')
   }
-
-  const prices = await getRequestPrices(customerId, products)
 
   const { snapshot, priceBasis } = buildRequestSnapshot({
     products,
