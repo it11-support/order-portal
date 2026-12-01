@@ -152,10 +152,7 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
                 )}
 
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {order.items.length} produk{' '}
-                  {kind === 'quote'
-                    ? ''
-                    : `${order.items.reduce((sum, item) => sum + (item.qty ?? 0), 0)} qty`}
+                  {order.items.length} produk                  
                 </p>
               </button>
             ))}
