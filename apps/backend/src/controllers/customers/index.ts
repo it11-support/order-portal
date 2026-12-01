@@ -1,7 +1,7 @@
 import { CustomersWhereInput } from '@/generated/prisma/models'
-import { prisma } from '@utils'
+import { parsePagination, prisma } from '@utils'
 import { Request, Response } from 'express'
-import { DEFAULT_LIMIT, DEFAULT_PAGE } from '@repo/shared'
+import { DEFAULT_LIMIT } from '@repo/shared'
 import { AuthenticatedRequest } from '@auth'
 import {
   decryptCustomerPassword,
@@ -132,20 +132,12 @@ export const getCustomers = async (
   req: AuthenticatedRequest,
   res: Response,
 ): Promise<void> => {
-  const page = Math.max(
-    parseInt(req.query.page as string, 10) || DEFAULT_PAGE,
-    DEFAULT_PAGE,
-  )
-
-  const limit = Math.min(
-    Math.max(
-      parseInt(req.query.limit as string, 10) || DEFAULT_LIMIT,
-      1,
-    ),
+  const { page, pageSize: limit, skip } = parsePagination(
+    req.query.page,
+    req.query.limit,
+    DEFAULT_LIMIT,
     DEFAULT_LIMIT,
   )
-
-  const skip = (page - 1) * limit
 
   const search =
     typeof req.query.search === 'string'

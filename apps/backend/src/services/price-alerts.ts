@@ -1,4 +1,4 @@
-import { formatPrice, localDayRange, prisma, unique } from '@/utils'
+import { formatPrice, localDayRange, prisma } from '@/utils'
 import { ws } from '@/services/websocket'
 import { staffRecipientsFor } from '@/services/audience'
 import { PRICE_INCREASE_ALERT_PERCENT } from './pricing/types'
@@ -7,6 +7,7 @@ import { hasNegotiatedPrices } from './pricing/resolver'
 import { priceableCustomer } from './pricing/customer'
 import { refreshCustomerPrices } from './pricing/pricing'
 import { invalidateRequestStats } from './cache'
+import { extractItemCodes } from './requests'
 /**
  * Where a detected price movement becomes visible.
  *
@@ -74,7 +75,7 @@ const affectedInquiries = async (
   })
 
   return rows.filter((row) => {
-    const codes = new Set(inquiryItems(row))
+    const codes = new Set(extractItemCodes(row))
     return [...codes].some((code) => wanted.has(code))
   })
 }
@@ -141,7 +142,7 @@ export const announcePriceChanges = async (
     formattedOld: formatPrice(movement.oldPrice!, movement.currency),
     formattedNew: formatPrice(movement.newPrice, movement.currency),
     inquiryIds: inquiries
-      .filter((inquiry) => inquiryItems(inquiry).includes(movement.itemCode))
+      .filter((inquiry) => extractItemCodes(inquiry).includes(movement.itemCode))
       .map((inquiry) => inquiry.id),
   }))
 
@@ -255,25 +256,6 @@ export const announcePriceChanges = async (
   return announcements
 }
 
-const inquiryItems = (inquiry: InquiryRow): string[] => {
-  const items = Array.isArray(inquiry.items) ? inquiry.items : []
-
-  return items
-    .map((item) => {
-      if (item === null || typeof item !== 'object' || Array.isArray(item)) {
-        return null
-      }
-
-      const product = item.product
-
-      if (product === null || typeof product !== 'object' || Array.isArray(product)) {
-        return null
-      }
-
-      return product.itemCode
-    })
-    .filter((code): code is string => typeof code === 'string')
-}
 
 /**
  * Opens an inquiry for ordering, once every line of it is priced.
@@ -303,7 +285,7 @@ export const settleInquiryOrderability = async (requestId: string): Promise<bool
   if (!inquiry || inquiry.kind !== 'quote') return false
   if (!OPEN_INQUIRY_STATUSES.includes(inquiry.status)) return false
 
-  const itemCodes = unique(inquiryItems(inquiry as InquiryRow))
+  const itemCodes = extractItemCodes(inquiry.items)
   if (!itemCodes.length) return false
 
   const cid = BigInt(String(inquiry.customerId))

@@ -13,12 +13,6 @@ import {
 import type { PortalRequest, Product } from '@/generated/prisma/client'
 import type { PortalRequestUpdateInput } from '@/generated/prisma/models'
 
-import {
-  hasDuplicateProductIds,
-  parseProductId,
-  parseQuantity,
-} from '@/controllers/requests'
-
 import type {
   DraftItemInput,
   DraftItemSnapshot,
@@ -30,6 +24,7 @@ import type {
 import { getRequestPrices } from './request-pricing'
 import { buildRequestSnapshot } from './request-snapshot'
 import { observeCachedCustomerPrices } from '@/services/cache/price-refresh'
+import { hasDuplicateProductIds, parseProductId, parseQuantity } from './item-validations'
 
 const fail = (res: Response, status: number, message: string): false => {
   res.status(status).json({ message })

@@ -11,8 +11,7 @@ import type {
   PortalRequestGetPayload,
   PortalRequestUpdateManyMutationInput,
 } from '@/generated/prisma/models'
-import { hasDuplicateProductIds, parseProductId, parseQuantity } from './item-validations'
-import { invalidateRequestStats } from '@/services'
+import { hasDuplicateProductIds, invalidateRequestStats, parseProductId, parseQuantity } from '@/services'
 
 type DraftItemInput = {
   productId: string

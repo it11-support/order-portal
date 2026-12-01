@@ -1,4 +1,4 @@
-import { prisma } from '@utils'
+import { parsePagination, prisma } from '@utils'
 import { Request, Response } from 'express'
 import * as bcrypt from 'bcrypt'
 import { RoleType, User } from '@repo/shared'
@@ -23,14 +23,17 @@ export interface UserListResponse {
 }
 
 export const getUsers = async (req: Request, res: Response): Promise<void> => {
-  const page = Math.max(parseInt(req.query.page as string) || 1, 1)
-  const limit = Math.min(Math.max(parseInt(req.query.limit as string) || 20, 1), 100)
+
+  const { page, pageSize: limit, skip } = parsePagination(
+    req.query.page,
+    req.query.limit,
+  )
+
   const search = typeof req.query.search === 'string' ? req.query.search : ''
   const roleFilter = Array.isArray(req.query.role)
     ? req.query.role[0] || ''
     : (req.query.role as string) || ''
 
-  const skip = (page - 1) * limit
 
   const where: UserWhereInput = {
     role: {

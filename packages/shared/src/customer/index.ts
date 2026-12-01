@@ -1,11 +1,5 @@
 import type { User } from '../user'
 
-export interface Subgroup {
-  indCode: number
-  indName: string
-  indDesc: string
-}
-
 export interface Customer {
   id: number | bigint | null
   CardCode: string | null

@@ -1,7 +1,7 @@
 
-import { prisma } from '@/utils'
+import { prisma, toJsonValue } from '@/utils'
 import type { CreateRequestInput } from './validation'
-import type { Prisma, Product } from '@/generated/prisma/client'
+import type { Product } from '@/generated/prisma/client'
 import { generateRequestNumber } from '@/services/order-number'
 import { actorOf, customerSelect } from '@/services/requests/access'
 import { buildRequestSnapshot } from '@/services/requests/request-snapshot'
@@ -52,7 +52,7 @@ export const createDraftRequest = async ({
       customerId,
       kind: 'order',
       notes: input.notes,
-      items: JSON.parse(JSON.stringify(snapshot)) as Prisma.InputJsonValue,
+      items: toJsonValue(snapshot),
       status: 'draft',
       source: actor.role === 'customer' ? 'customer' : 'sales',
       createdById,

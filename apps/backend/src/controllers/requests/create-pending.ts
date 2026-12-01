@@ -1,4 +1,4 @@
-import { prisma } from '@/utils'
+import { prisma, toJsonValue } from '@/utils'
 import type { Prisma, Product } from '@/generated/prisma/client'
 import type { CreateRequestInput } from './validation'
 import { generateRequestNumber } from '@/services/order-number'
@@ -60,7 +60,7 @@ export const createPendingRequest = async ({
         customerId,
         kind,
         notes,
-        items: JSON.parse(JSON.stringify(snapshot)) as Prisma.InputJsonValue,
+        items: toJsonValue(snapshot),
         status: 'pending',
         source: actor.role === 'customer' ? 'customer' : 'sales',
         createdById,

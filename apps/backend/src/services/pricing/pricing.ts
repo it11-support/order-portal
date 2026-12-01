@@ -1,67 +1,9 @@
 import { Decimal } from '@/generated/prisma/internal/prismaNamespace'
-import { prisma, round6, toNumber, unique } from '@/utils'
-import { announcePriceChanges } from '@/services/price-alerts'
-import { effectivePrices, resolveEffectivePrices } from './resolver'
+import { prisma, round6, toNumber } from '@/utils'
 import { resolveInvoicePrices } from './invoice'
 import { productNames } from './product'
+import type { InvoicePriceRow, PriceableCustomer, PriceMovement } from './types'
 
-/**
- * Two prices exist for every item, and which one applies depends on whether the
- * customer has ever bought it.
- *
- *   * "harga aktual" — the net unit price on their most recent invoice line.
- *     It already carries whatever discount was negotiated, so a repeat order is
- *     simply ordered at this price and needs no gate.
- *   * "harga price list" — ITM1 price for the customer's price list after
- *     OCRD.Discount. This is what a customer who has never bought the item
- *     sees, and what an inquiry is quoted at.
- *
- * The two meet in CustomerItemPrice: a row exists only for an item the customer
- * has actually purchased, so its presence is what makes an item a repeat item.
- * Price movement is therefore observed against the actual price, and the
- * price-list figure is always computed live because nothing is committed to it.
- */
-
-export const PRICE_INCREASE_ALERT_PERCENT = 3
-
-export type PriceSource = 'actual' | 'pricelist'
-
-export interface EffectivePrice {
-  itemCode: string
-  price: number
-  currency: string | null
-  source: PriceSource
-  discountApplied: number
-}
-
-export interface InvoicePriceRow {
-  item_code: string
-  line_total: string | null
-  price_bef_disc: string | null
-  disc_line: string | null
-  quantity: string | null
-  currency: string | null
-  doc_date: Date | null
-  doc_entry: number | null
-  line_num: number | null
-}
-
-
-interface PriceableCustomer {
-  id: bigint
-  CardCode: string | null
-  priceListNum: number | null
-  discountLevel: unknown
-}
-
-/**
- * Reads the customer master fields the price resolver depends on. Kept
- * separate from currentCustomer() so the catalog and the order gate share one
- * definition of "which price list does this customer buy at".
- *
- * The Prisma client extension stringifies BigInt on every read, so the id is
- * normalised back to BigInt here. Callers may pass a string or a BigInt.
- */
 export const priceableCustomer = async (
   customerId: bigint | string,
 ): Promise<PriceableCustomer | null> => {
@@ -78,29 +20,6 @@ export const priceableCustomer = async (
   }
 }
 
-export interface PriceMovement {
-  itemCode: string
-  itemName?: string
-  oldPrice: number | null
-  newPrice: number
-  changePct: number
-  direction: 'up' | 'down'
-  currency: string | null
-  sourceDoc: string | null
-}
-
-/**
- * Refreshes the CustomerItemPrice cache from the synced invoices and records any
- * movement it observes.
- *
- * The first observation of an item only seeds the cache. Every later change
- * appends a PriceChangeLog row so increases are auditable and can be surfaced
- * to the customer and to the inquiries waiting on a price. A cached row whose
- * invoice is no longer there is removed, so a row only ever exists for an item
- * this customer has actually bought.
- *
- * Returns the movements detected during this call.
- */
 type InvoicePriceMap = Awaited<ReturnType<typeof resolveInvoicePrices>>
 type ResolvedInvoiceRow = InvoicePriceRow & { unitPrice: number }
 type CachedPriceRow = {
@@ -340,73 +259,3 @@ export const refreshCustomerPrices = async (
 
 const invoiceRef = (row: InvoicePriceRow) =>
   row.doc_entry === null ? null : `INV ${row.doc_entry}/${row.line_num ?? 0}`
-
-
-
-
-const observeCustomerPrices = async (
-  customer: PriceableCustomer,
-  itemCodes: string[],
-): Promise<void> => {
-  const movements = await refreshCustomerPrices(customer, itemCodes)
-
-  if (movements.length) {
-    await announcePriceChanges(customer.id, movements)
-  }
-}
-
-/**
- * Resolves prices for a customer's catalog page and observes movement.
- *
- * Called on read because the catalog is the earliest point where a stale
- * customer would act on an old price. Detection is idempotent: an unchanged
- * price writes nothing and produces no notification.
- *
- * Returns a map keyed by item code. Items without any price are absent, and the
- * caller renders them as "Harga tersedia upon request".
- */
-export const pricesForCatalog = async (
-  customerId: bigint | string,
-  itemCodes: string[],
-): Promise<Map<string, EffectivePrice>> => {
-  if (!itemCodes.length) return new Map()
-
-  const customer = await priceableCustomer(customerId)
-
-  if (!customer) return new Map()
-
-  await observeCustomerPrices(customer, itemCodes)
-
-  return resolveEffectivePrices(customer, itemCodes, true)
-}
-
-/**
- * Whether every item of an inquiry now carries a price of its own.
- *
- * The price list is the figure anybody can read; a price beyond it exists only
- * once the item has been priced for this customer. That is exactly what an
- * inquiry is waiting for. Until every line resolves to an actual price, the
- * number on screen is still the generic one and must not be sold, so an
- * incomplete set of items keeps the whole inquiry closed: half a price list and
- * half a negotiated price is not a quote.
- */
-export const hasNegotiatedPrices = async (
-  customerId: bigint | string,
-  itemCodes: string[],
-): Promise<boolean> => {
-  const wanted = unique(itemCodes)
-  if (!wanted.length) return false
-
-  const resolved = await effectivePrices(customerId, wanted)
-  return wanted.every((itemCode) => resolved.get(itemCode)?.source === 'actual')
-}
-
-export interface PendingPriceIncrease {
-  productId: string
-  itemCode: string
-  itemName: string
-  oldPrice: number
-  newPrice: number
-  changePct: number
-  currency: string | null
-}
