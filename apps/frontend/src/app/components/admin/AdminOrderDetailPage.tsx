@@ -1,7 +1,6 @@
 import { Shell } from '@layouts'
 import { Loader, StatusBadge, StatusSteps, SapStatusBadge, ChatComposer } from '@components'
 import { fmtDate } from '@lib'
-import { AlertCircle } from 'lucide-react'
 import type { RequestKind } from '@repo/shared'
 import OrderKindMismatch from '../orders/OrderKindMismatch'
 import FollowUpThread from '../orders/FollowUpThread'
@@ -18,7 +17,6 @@ const AdminOrderDetailPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
     user,
     notes,
     isQuote,
-    isAdmin,
     noteInput,
     setNoteInput,
     internalNote,
@@ -80,9 +78,11 @@ const AdminOrderDetailPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
             </p>
             <p className="text-sm font-medium mt-1">{fmtDate(order.createdAt)}</p>
           </div>
-          <div className="pt-3 border-t border-border space-y-2">
-            <StatusSteps status={order.status} kind={order.kind} />
-          </div>
+          {order.status !== 'cancelled' && (
+            <div className="pt-3 border-t border-border space-y-2">
+              <StatusSteps status={order.status} kind={order.kind} />
+            </div>
+          )}
           {!isQuote && (
             <div className="pt-3 border-t border-border space-y-2">
               <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
@@ -182,18 +182,6 @@ const AdminOrderDetailPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
             }
           />
         </FollowUpThread>
-
-        {/* Info note */}
-        <div className="-mt-3 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex gap-3">
-          <AlertCircle size={15} className="text-amber-600 shrink-0 mt-0.5" />
-          <p className="text-xs text-amber-800 leading-relaxed">
-            {isQuote
-              ? 'Pesan "Untuk customer" terlihat oleh customer secara real-time, pesan "Internal saja" hanya untuk tim. Alur inquiry: Negosiasi sales → admin memperbarui harga di sistem → inquiry otomatis siap dipesan.'
-              : isAdmin
-                ? 'Admin mengelola pesanan ini. Pembuatan dokumen di sistem internal dilakukan oleh tim sales setelah konfirmasi.'
-                : 'Sales dapat membuat pesanan untuk pelanggannya dari menu Input Order, dan hanya mengelola status inquiry (penawaran), bukan order.'}
-          </p>
-        </div>
       </div>
     </Shell>
   )
