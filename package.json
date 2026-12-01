@@ -32,7 +32,7 @@
   "devDependencies": {
     "@iconify/react": "^6.0.4",
     "@types/cors": "^2.8.19",
-    "@types/react": "^19.3.3",
+    "@types/react": "19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint-config-prettier": "^10.1.9",
     "prettier": "^3.10.1",
