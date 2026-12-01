@@ -329,7 +329,11 @@ export const settleInquiryOrderability = async (requestId: string): Promise<bool
 
   // Ask the system what it holds now, before judging the inquiry against it. Any
   // movement is published first so the conversation never lags the price.
-  await refreshCustomerPrices(customer, itemCodes)
+  const movements = await refreshCustomerPrices(customer, itemCodes)
+
+  if (movements.length) {
+    await announcePriceChanges(customer.id, movements)
+  }
 
   if (!(await hasNegotiatedPrices(cid, itemCodes))) return false
 

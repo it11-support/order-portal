@@ -5,7 +5,6 @@ import { prisma } from '@/utils'
 import { customerPurchasedProductFilter } from '@/services/customer-catalog'
 
 import { priceableCustomer } from '@/services/pricing/customer'
-import { refreshCustomerPrices } from '@/services/pricing/pricing'
 import { round6 } from '@/services/pricing/utils'
 import {
   priceIncreaseCheck,
@@ -33,7 +32,7 @@ import type {
 
 import { getRequestPrices } from './request-pricing'
 import { buildRequestSnapshot } from './request-snapshot'
-
+import { observeCachedCustomerPrices } from '@/services/cache/price-refresh'
 
 const fail = (res: Response, status: number, message: string): false => {
   res.status(status).json({ message })
@@ -106,12 +105,18 @@ const normalizeDraftItems = (value: unknown): NormalizedItem[] | null => {
   return result
 }
 
-const refreshPrices = async (customerId: bigint, products: Product[]): Promise<void> => {
+const refreshPrices = async (
+  customerId: bigint,
+  products: Product[],
+): Promise<void> => {
   const customer = await priceableCustomer(customerId)
 
   if (!customer) return
 
-  await refreshCustomerPrices(customer, [...new Set(products.map((p) => p.itemCode))])
+  await observeCachedCustomerPrices(
+    customer,
+    [...new Set(products.map((p) => p.itemCode))],
+  )
 }
 
 // Preserve original reference prices when editing a draft.
