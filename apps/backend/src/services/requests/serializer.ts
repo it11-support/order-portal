@@ -1,3 +1,4 @@
+import { isRecord } from '@/utils'
 import type { Actor } from './access'
 import { RequestRow, RequestViews, SapView, SapViewData } from './types'
 
@@ -50,5 +51,38 @@ export const serialize = (row: RequestRow, views?: RequestViews, viewer?: Actor 
     updatedAt: row.updatedAt,
     notes: row.notes,
     ...(forCustomer ? {} : { salesNotes: row.salesNotes ?? null }),
+  }
+}
+
+const summarizeItems = (items: unknown) => {
+  if (!Array.isArray(items)) return []
+
+  return items.filter(isRecord).map((item) => {
+    const product = isRecord(item.product) ? item.product : {}
+
+    return {
+      qty: item.qty ?? 0,
+      product: {
+        id: product.id,
+        itemName: product.itemName,
+        salesUnit: product.salesUnit,
+      },
+    }
+  })
+}
+
+export const serializeList = (
+  row: RequestRow,
+  views?: RequestViews,
+  viewer?: Actor | null,
+) => {
+  const data = serialize(row, views, viewer)
+
+  return {
+    ...data,
+    items:
+      row.status === 'draft'
+        ? row.items
+        : summarizeItems(row.items),
   }
 }

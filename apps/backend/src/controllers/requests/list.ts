@@ -7,7 +7,7 @@ import { currentCustomer } from '@/services/customer-catalog'
 import { reconcileRequests } from '@/services/sap-sync'
 import { actorOf, deniedMessage, customerSelect } from '@/services/requests/access'
 import type { Actor } from '@/services/requests/access'
-import { serialize } from '@/services/requests/serializer'
+import { serialize, serializeList } from '@/services/requests/serializer'
 import { settleInquiryOrderability } from '@/services/price-alerts'
 import { getCachedRequestStats } from '@/services'
 
@@ -27,7 +27,7 @@ const VALID_STATUSES = new Set([
 
 const DEFAULT_PAGE_SIZE = 20
 const MAX_PAGE_SIZE = 100
-const SAP_RECONCILE_INTERVAL_MS = 60_000
+const SAP_RECONCILE_INTERVAL_MS = 10 * 60_000
 
 const parsePositiveInt = (value: unknown, fallback: number): number => {
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) {
@@ -195,12 +195,14 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
     )
   })
 
-  const views = await reconcileRequests(staleRows)
+  const views = staleRows.length
+    ? await reconcileRequests(staleRows)
+    : undefined
 
   res.setHeader('Cache-Control', 'no-store')
 
   return res.json({
-    data: rows.map((row) => serialize(row, views, actor)),
+    data: rows.map((row) => serializeList(row, views, actor)),
     pagination: {
       page,
       limit,

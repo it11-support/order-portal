@@ -156,9 +156,9 @@ export const pollSapOrderStatuses = async (): Promise<PollResult> => {
  * catch up, never to be the reason the API is down.
  */
 export const startSapStatusPoller = (
-  intervalMinutes = Number(process.env.SAP_POLL_INTERVAL_MINUTES ?? 15),
+  intervalMinutes = Number(process.env.SAP_POLL_INTERVAL_MINUTES ?? 10),
 ) => {
-  const minutes = Number.isFinite(intervalMinutes) && intervalMinutes > 0 ? intervalMinutes : 15
+  const minutes = Number.isFinite(intervalMinutes) && intervalMinutes > 0 ? intervalMinutes : 10
   const periodMs = minutes * 60_000
   let running = false
 
@@ -187,8 +187,9 @@ export const startSapStatusPoller = (
 
   const timer = setInterval(() => void tick(), periodMs)
   timer.unref?.()
-  // The first pass waits out one interval: at boot there is nothing the sync has
-  // not already written, and the read path has just answered any request.
+
+  void tick()
+
   console.log(`Pemantau status sistem aktif setiap ${minutes} menit`)
 
   return { stop: () => clearInterval(timer), tick }
