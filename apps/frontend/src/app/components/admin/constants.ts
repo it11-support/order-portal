@@ -16,10 +16,10 @@ export const COPY: Record<
     eyebrow: 'Pesanan',
   },
   quote: {
-    title: 'Admin — Permintaan Penawaran',
-    empty: 'Tidak ada permintaan penawaran',
+    title: 'Admin — Permintaan',
+    empty: 'Tidak ada permintaan',
     list: 'inquiries',
-    eyebrow: 'Permintaan Penawaran Harga',
+    eyebrow: 'Permintaan',
   },
 }
 

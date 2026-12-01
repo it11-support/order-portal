@@ -17,7 +17,7 @@ export const publishRequestStatusChange = async (
   }
 
   const kind: RequestKind = row.kind
-  const kindLabel = kind === 'quote' ? 'Permintaan Penawaran' : 'Pesanan'
+  const kindLabel = kind === 'quote' ? 'Permintaan' : 'Pesanan'
 
   const [customerUser, staffRecipients] = await Promise.all([
     customerRecipientFor(row.customerId),

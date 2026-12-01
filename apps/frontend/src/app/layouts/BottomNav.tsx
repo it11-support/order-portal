@@ -2,7 +2,6 @@ import {
   ClipboardList,
   Home,
   LayoutDashboard,
-  Package,
   Search,
   ShoppingCart,
   Users,
@@ -65,31 +64,32 @@ const BottomNav = () => {
       path: '/search',
     },
     {
-      label: 'Customers',
+      label: 'Pelanggan',
       icon: Users,
       path: '/admin/customers',
     },
   ]
 
   const adminTabs: BottomNavTab[] = [
-    { label: 'Permintaan', icon: ClipboardList, path: '/admin/orders' },
     {
-      label: 'Users',
-      icon: Users,
-      path: '/users',
+      label: 'Dashboard',
+      icon: LayoutDashboard,
+      path: '/dashboard',
     },
     {
       label: 'Input Order',
       icon: PlusSquare,
       path: '/admin/sales-order',
     },
+    { label: 'Order', icon: ClipboardList, path: '/admin/orders' },
     {
-      label: 'Kategori',
-      icon: Package,
-      path: '/admin/categories',
+      label: 'User',
+      icon: Users,
+      path: '/users',
     },
+
     {
-      label: 'Customers',
+      label: 'Pelanggan',
       icon: Users,
       path: '/admin/customers',
     },

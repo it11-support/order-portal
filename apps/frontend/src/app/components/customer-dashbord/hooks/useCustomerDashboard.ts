@@ -94,7 +94,7 @@ export const useCustomerDashboard = () => {
       },
       {
         label: 'Penawaran Harga',
-        description: 'Permintaan penawaran',
+        description: 'Permintaan',
         icon: MessageSquareQuote,
         onClick: () => navigate('/inquiries'),
         color: 'bg-amber-50 text-amber-600',
@@ -111,7 +111,7 @@ export const useCustomerDashboard = () => {
         icon: Clock,
       },
       {
-        label: 'Permintaan Penawaran',
+        label: 'Permintaan',
         value: String(orders.filter((order) => order.kind === 'quote').length),
         icon: Package,
       },

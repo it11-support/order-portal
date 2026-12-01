@@ -16,7 +16,7 @@ const COPY: Record<RequestKind, { title: string; empty: string; emptyHint: strin
     },
     quote: {
       title: 'Penawaran Harga',
-      empty: 'Belum ada permintaan penawaran',
+      empty: 'Belum ada permintaan',
       emptyHint: 'Ajukan penawaran untuk produk yang belum pernah Anda beli',
       list: 'inquiries',
     },
@@ -65,7 +65,7 @@ const OrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
               )}
               <p className="text-xs text-muted-foreground mb-2">{fmtDate(order.createdAt)}</p>
               <p className="text-sm font-semibold mb-2">
-                {kind === 'quote' ? 'Permintaan Penawaran Harga' : 'Pesanan'}
+                {kind === 'quote' ? 'Permintaan' : 'Pesanan'}
               </p>
               {order.source === 'sales' && (
                 <p className="text-xs text-muted-foreground mb-2">

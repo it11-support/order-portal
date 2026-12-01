@@ -1,24 +1,26 @@
 import type { User } from '@repo/shared'
 import { useState, type ReactNode } from 'react'
-import useSWR from 'swr'
+import useSWR, { useSWRConfig } from 'swr'
 import { api, swrFetcher } from '@lib'
 import { AuthContext, type AuthContextType } from './authHook'
 
 const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const { mutate } = useSWRConfig()
+
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'))
 
   const [loginError, setLoginError] = useState<AuthContextType['loginError']>({})
 
-  const {
-    data: user,
-    isLoading,
-    mutate,
-  } = useSWR<User>(token ? (['/me', token] as const) : null, ([url]) => swrFetcher<User>(url), {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: false,
-    shouldRetryOnError: false,
-    keepPreviousData: false,
-  })
+  const { data: user, isLoading } = useSWR<User>(
+    token ? (['/me', token] as const) : null,
+    ([url]) => swrFetcher<User>(url),
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      shouldRetryOnError: false,
+      keepPreviousData: false,
+    },
+  )
 
   const login = async (username: string, password: string) => {
     try {
@@ -34,12 +36,18 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       const { token: newToken, user: loggedInUser } = response.data
 
+      // Bersihkan seluruh cache sesi sebelumnya.
+      await mutate(() => true, undefined, {
+        revalidate: false,
+      })
+
+      // Isi cache menggunakan key token yang baru.
+      await mutate(['/me', newToken], loggedInUser, {
+        revalidate: false,
+      })
+
       localStorage.setItem('token', newToken)
       setToken(newToken)
-
-      // Isi cache langsung dari respons login.
-      // Tidak perlu memanggil /me lagi.
-      await mutate(loggedInUser, { revalidate: false })
     } catch (err: unknown) {
       const error = err as {
         response?: {
@@ -58,6 +66,11 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     localStorage.removeItem('token')
     setToken(null)
     setLoginError({})
+
+    // Bersihkan seluruh data SWR.
+    void mutate(() => true, undefined, {
+      revalidate: false,
+    })
   }
 
   const currentUser = token ? (user ?? null) : null

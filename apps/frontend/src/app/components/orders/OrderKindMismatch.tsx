@@ -9,7 +9,7 @@ type Props = {
   admin?: boolean
 }
 
-const kindLabel = (kind: RequestKind) => (kind === 'quote' ? 'permintaan penawaran' : 'pesanan')
+const kindLabel = (kind: RequestKind) => (kind === 'quote' ? 'permintaan' : 'pesanan')
 
 const OrderKindMismatch = ({ orderId, actualKind, expectedKind, admin = false }: Props) => {
   const navigate = useNavigate()
@@ -19,7 +19,7 @@ const OrderKindMismatch = ({ orderId, actualKind, expectedKind, admin = false }:
 
   return (
     <Shell
-      title={actualKind === 'quote' ? 'Permintaan penawaran' : 'Pesanan'}
+      title={actualKind === 'quote' ? 'Permintaan' : 'Pesanan'}
       showBack
       backTo={listPath}
     >
@@ -33,7 +33,7 @@ const OrderKindMismatch = ({ orderId, actualKind, expectedKind, admin = false }:
           onClick={() => navigate(`${listPath}/${orderId}`)}
           className="rounded-xl bg-accent px-4 py-2 text-sm font-bold text-white"
         >
-          Buka {actualKind === 'quote' ? 'Permintaan Penawaran' : 'Pesanan'}
+          Buka {actualKind === 'quote' ? 'Permintaan' : 'Pesanan'}
         </button>
       </div>
     </Shell>

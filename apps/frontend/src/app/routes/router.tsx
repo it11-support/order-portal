@@ -27,7 +27,13 @@ const CartPage = lazy(() => import('@components/cart/CartPage'))
 const CategoryPage = lazy(() => import('@components/categories/CategoryPage'))
 const NotificationsPage = lazy(() => import('@components/notifications/NotificationsPage'))
 
+const NotFoundPage = lazy(() => import('@pages/NotFoundPage'))
+
 export const router = createBrowserRouter([
+  {
+    path: '*',
+    element: <NotFoundPage />,
+  },
   {
     path: '/login',
     element: <Login />,

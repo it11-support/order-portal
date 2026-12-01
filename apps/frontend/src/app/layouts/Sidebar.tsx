@@ -83,7 +83,7 @@ const Sidebar = () => {
     },
     {
       id: 'admin-inquiries',
-      label: 'Permintaan Penawaran',
+      label: 'Permintaan',
       icon: <MessageSquareQuote size={18} />,
       path: '/admin/inquiries',
     },
@@ -95,35 +95,52 @@ const Sidebar = () => {
     },
     {
       id: 'admin-users',
-      label: 'Users',
+      label: 'User',
       icon: <Users size={18} />,
       path: '/users',
     },
     {
       id: 'admin-products',
-      label: 'Products',
+      label: 'Produk',
       icon: <Package size={18} />,
       children: [
         {
           id: 'admin-product-list',
-          label: 'Product List',
+          label: 'Daftar Produk',
           path: '/admin/products',
         },
         {
           id: 'admin-categories',
-          label: 'Category',
+          label: 'Kategori',
           path: '/admin/categories',
         },
       ],
     },
     {
       id: 'admin-customers',
-      label: 'Customers',
+      label: 'Pelanggan',
       icon: <Users size={18} />,
       path: '/admin/customers',
     },
   ]
-  const navItems = isAdmin || currentUser?.role.name === 'sales_admin' ? adminNav : customerNav
+
+  const isSalesAdmin = currentUser?.role.name === 'sales_admin'
+
+  const navItems = isSalesAdmin
+    ? adminNav
+        .filter((item) => item.id !== 'admin-users')
+        .map((item) =>
+          item.id === 'admin-products'
+            ? {
+                ...item,
+                path: '/admin/products',
+                children: undefined,
+              }
+            : item,
+        )
+    : isAdmin
+      ? adminNav
+      : customerNav
 
   const isActive = (item: NavItem) => {
     if (item.path) {

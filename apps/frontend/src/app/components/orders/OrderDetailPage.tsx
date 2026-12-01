@@ -129,7 +129,7 @@ const OrderDetailPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
             {error}
           </p>
         )}
-        <h2 className="font-bold">{isQuote ? 'Permintaan Penawaran Harga' : 'Pesanan'}</h2>
+        <h2 className="font-bold">{isQuote ? 'Permintaan' : 'Pesanan'}</h2>
 
         {/* Status & details */}
         <div className="bg-white rounded-2xl border border-border p-4 space-y-3">

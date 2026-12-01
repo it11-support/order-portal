@@ -3,7 +3,7 @@ import { Shell } from '@layouts'
 
 const CustomersPage = () => {
   return (
-    <Shell title={'Customers'} showBack>
+    <Shell title={'Pelanggan'} showBack>
       <CustomerList />
     </Shell>
   )

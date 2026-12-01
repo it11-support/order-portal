@@ -23,7 +23,7 @@ export const notifyRequestCreated = async (
   actor: Actor,
   req: AuthenticatedRequest,
 ): Promise<void> => {
-  const kindLabel = row.kind === 'quote' ? 'Permintaan Penawaran' : 'Pesanan'
+  const kindLabel = row.kind === 'quote' ? 'Permintaan' : 'Pesanan'
 
   const customerLabel = row.customer.CardName || row.customer.CntctPrsn || 'pelanggan'
 
