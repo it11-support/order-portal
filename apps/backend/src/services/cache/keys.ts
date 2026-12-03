@@ -5,7 +5,7 @@ const PREFIX = 'order-portal:v1'
 
 export const CACHE_TTL = {
   // Customer
-  CUSTOMER_ACTIVITY: 30 * 60,
+  CUSTOMER_ACTIVITY: 5 * 60,
   CUSTOMER_PURCHASED: 15 * 60,
   CUSTOMER_SUGGESTED: 15 * 60,
 
