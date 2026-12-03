@@ -231,11 +231,9 @@ export const getCustomers = async (
   rankedCustomers.sort(
     (a, b) =>
       b.lastDate - a.lastDate ||
-      b.count - a.count ||
       a.name.localeCompare(b.name) ||
       (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   )
-
   const paginatedIds = rankedCustomers
     .slice(skip, skip + limit)
     .map(({ id }) => id)
