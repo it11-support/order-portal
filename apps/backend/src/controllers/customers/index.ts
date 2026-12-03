@@ -166,26 +166,31 @@ export const getCustomers = async (
 
     ...(role === 'customer'
       ? {
-          id: BigInt(String(req.user?.customerId ?? -1)),
-        }
+        id: BigInt(String(req.user?.customerId ?? -1)),
+      }
       : {}),
   }
 
   const where: CustomersWhereInput = {
     ...accessWhere,
-
+    NOT: {
+      CardCode: {
+        startsWith: 'K',
+        mode: 'insensitive'
+      }
+    },
     ...(search
       ? {
-          OR: [
-            { CardCode: { contains: search, mode: 'insensitive' } },
-            { CardName: { contains: search, mode: 'insensitive' } },
-            { CntctPrsn: { contains: search, mode: 'insensitive' } },
-            { Phone1: { contains: search, mode: 'insensitive' } },
-            { Cellular: { contains: search, mode: 'insensitive' } },
-            { Address: { contains: search, mode: 'insensitive' } },
-            { City: { contains: search, mode: 'insensitive' } },
-          ],
-        }
+        OR: [
+          { CardCode: { contains: search, mode: 'insensitive' } },
+          { CardName: { contains: search, mode: 'insensitive' } },
+          { CntctPrsn: { contains: search, mode: 'insensitive' } },
+          { Phone1: { contains: search, mode: 'insensitive' } },
+          { Cellular: { contains: search, mode: 'insensitive' } },
+          { Address: { contains: search, mode: 'insensitive' } },
+          { City: { contains: search, mode: 'insensitive' } },
+        ],
+      }
       : {}),
   }
 
@@ -283,12 +288,12 @@ export const getCustomers = async (
 
         ...(isAdmin
           ? {
-              loginUsername: user?.username ?? null,
-              loginPassword:
-                hasLogin && user?.encryptedPassword
-                  ? decryptCustomerPassword(user.encryptedPassword)
-                  : null,
-            }
+            loginUsername: user?.username ?? null,
+            loginPassword:
+              hasLogin && user?.encryptedPassword
+                ? decryptCustomerPassword(user.encryptedPassword)
+                : null,
+          }
           : {}),
       },
     ]
