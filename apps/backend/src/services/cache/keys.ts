@@ -32,7 +32,7 @@ export const CACHE_TTL = {
 
 export const CACHE_KEYS = {
   customer: {
-    activity: `${PREFIX}:customer:activity:3months`,
+    activity: `${PREFIX}:customer:activity:last-invoice`,
 
     purchased: (cardCode: string) =>
       `${PREFIX}:customer:purchased:${encodeURIComponent(cardCode.trim())}`,
