@@ -49,60 +49,100 @@ export const getProductsByCategory = async (
   res: Response,
 ): Promise<void> => {
   const query = parseCatalogQuery(req)
-  if (query.priceSource && query.priceSource !== 'actual' && query.priceSource !== 'pricelist') {
-    res.status(400).json({ message: 'Invalid priceSource. Use actual or pricelist.' })
+
+  if (
+    query.priceSource &&
+    query.priceSource !== 'actual' &&
+    query.priceSource !== 'pricelist'
+  ) {
+    res.status(400).json({
+      message: 'Invalid priceSource. Use actual or pricelist.',
+    })
     return
   }
+
   let catalog: Awaited<ReturnType<typeof loadCatalog>>
+
   try {
     catalog = await loadCatalog(req, query)
   } catch (error) {
     if (!(error instanceof CatalogAccessError)) throw error
-    res.status(403).json({ message: error.message })
+
+    res.status(403).json({
+      message: error.message,
+    })
     return
   }
-  const prices = await resolveCatalogPrices(catalog.priceCustomerId, catalog.products)
+
+  res.setHeader('Cache-Control', 'no-store')
+
+  if (!catalog.products.length) {
+    res.status(200).json({
+      data: [],
+      meta: {
+        current_page: query.page,
+        total_pages: 0,
+        total_records: 0,
+        limit: query.shouldPaginate ? query.pageSize : 0,
+      },
+    })
+    return
+  }
+
+  const prices = await resolveCatalogPrices(
+    catalog.priceCustomerId,
+    catalog.products,
+  )
+
   const filtered = filterAndSortProducts(
     catalog.products,
     prices,
     catalog.priceCustomerId !== null,
     query.priceSource,
   )
-  const total = filtered.length
 
   if (query.priceSource === 'actual') {
     filtered.sort((a, b) => {
-      const dateA = prices.get(a.itemCode)?.lastInvoiceDate ?? ''
-      const dateB = prices.get(b.itemCode)?.lastInvoiceDate ?? ''
+      const dateA =
+        prices.get(a.itemCode)?.lastInvoiceDate ?? ''
+
+      const dateB =
+        prices.get(b.itemCode)?.lastInvoiceDate ?? ''
 
       return dateB.localeCompare(dateA)
     })
   }
 
+  const total = filtered.length
+
+  const offset = (query.page - 1) * query.pageSize
+
   const products = query.shouldPaginate
-    ? filtered.slice(
-      (query.page - 1) * query.pageSize,
-      query.page * query.pageSize,
-    )
+    ? filtered.slice(offset, offset + query.pageSize)
     : filtered
 
-  const changes = await loadPriceChanges(
-    catalog.priceCustomerId,
-    products,
-  )
-  const data = serializeCatalogProducts(products, prices, changes)
-  res.setHeader('Cache-Control', 'no-store')
+  const data = products.length
+    ? serializeCatalogProducts(
+        products,
+        prices,
+        await loadPriceChanges(
+          catalog.priceCustomerId,
+          products,
+        ),
+      )
+    : []
+
   res.status(200).json({
     data,
     meta: {
       current_page: query.page,
       total_pages: query.shouldPaginate
-        ? Math.ceil(total / query.pageSize) || 0
-        : total > 0
-          ? 1
-          : 0,
+        ? Math.ceil(total / query.pageSize)
+        : Number(total > 0),
       total_records: total,
-      limit: query.shouldPaginate ? query.pageSize : products.length,
+      limit: query.shouldPaginate
+        ? query.pageSize
+        : products.length,
     },
   })
 }

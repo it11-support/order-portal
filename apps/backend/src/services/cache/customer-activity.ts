@@ -1,8 +1,7 @@
 import { prisma, cache } from '@/utils'
 import { CACHE_KEYS, CACHE_TTL } from './keys'
 
-type CustomerActivity = {
-  count: number
+type CustomerActivity = { 
   lastDate: number
 }
 
@@ -18,9 +17,6 @@ export const getCustomerActivity = async (): Promise<
         where: {
           canceled: 'N',
         },
-        _count: {
-          _all: true,
-        },
         _max: {
           createdAt: true,
         },
@@ -32,7 +28,6 @@ export const getCustomerActivity = async (): Promise<
         if (invoice.cardCode == null) continue
 
         activityMap.set(invoice.cardCode, {
-          count: invoice._count._all,
           lastDate: invoice._max.createdAt?.getTime() ?? 0,
         })
       }

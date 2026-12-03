@@ -16,6 +16,7 @@ export const observeCachedCustomerPrices = async (
 
   const key = CACHE_KEYS.pricing.refresh(customer.id)
   const ttl = CACHE_TTL.CUSTOMER_PRICE_REFRESH
+  const ttlMs = ttl * 1000
 
   const previous = pending.get(key)
 
@@ -24,29 +25,33 @@ export const observeCachedCustomerPrices = async (
       await previous.catch(() => undefined)
     }
 
-    const now = Date.now()
-
     const cached =
       (await cache.get<Map<string, number>>(key)) ??
       new Map<string, number>()
 
-    // Remove expired item timestamps.
-    for (const [itemCode, checkedAt] of cached) {
-      if (now - checkedAt >= ttl * 1000) {
-        cached.delete(itemCode)
-      }
-    }
+    const now = Date.now()
+    const cutoff = now - ttlMs
 
-    // Only refresh items that have not been checked.
-    const missing = codes.filter(
-      (itemCode) => !cached.has(itemCode),
-    )
+    const missing = codes.filter((itemCode) => {
+      const checkedAt = cached.get(itemCode)
 
+      return checkedAt == null || checkedAt <= cutoff
+    })
+
+    // Cache hit: tidak perlu cleanup atau menulis Redis.
     if (!missing.length) return
 
     await observeCustomerPrices(customer, missing)
 
     const checkedAt = Date.now()
+    const expiredBefore = checkedAt - ttlMs
+
+    // Cleanup hanya ketika cache akan ditulis ulang.
+    for (const [itemCode, timestamp] of cached) {
+      if (timestamp <= expiredBefore) {
+        cached.delete(itemCode)
+      }
+    }
 
     for (const itemCode of missing) {
       cached.set(itemCode, checkedAt)

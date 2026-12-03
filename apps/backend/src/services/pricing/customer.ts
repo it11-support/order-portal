@@ -12,15 +12,15 @@ import type { PriceableCustomer } from './types'
 export const priceableCustomer = async (
   customerId: bigint | string,
 ): Promise<PriceableCustomer | null> => {
-  const row = await prisma.customers.findUnique({
-    where: { id: BigInt(String(customerId)) },
-    select: { id: true, CardCode: true, priceListNum: true, discountLevel: true },
+  return prisma.customers.findUnique({
+    where: {
+      id: BigInt(customerId),
+    },
+    select: {
+      id: true,
+      CardCode: true,
+      priceListNum: true,
+      discountLevel: true,
+    },
   })
-  if (!row) return null
-  return {
-    id: BigInt(String(row.id)),
-    CardCode: row.CardCode,
-    priceListNum: row.priceListNum,
-    discountLevel: row.discountLevel,
-  }
 }

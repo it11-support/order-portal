@@ -14,16 +14,18 @@ const itemCodeFilter = (itemCodes: string[]): ProductWhereInput => ({
 })
 
 
-export const currentCustomer = async (req: AuthenticatedRequest) => {
-  if (req.user?.role.name !== 'customer' || req.user.customerId == null) {
+export const currentCustomer = async (
+  req: AuthenticatedRequest,
+) => {
+  const user = req.user
+
+  if (user?.role.name !== 'customer' || user.customerId == null) {
     return null
   }
 
-  const id = String(req.user.customerId)
+  const id = String(user.customerId)
 
-  if (!/^\d+$/.test(id)) {
-    return null
-  }
+  if (!/^\d+$/.test(id)) return null
 
   const customer = await prisma.customers.findUnique({
     where: {

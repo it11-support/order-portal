@@ -148,6 +148,8 @@ export const getCustomers = async (
   const slpCode = req.user?.slpCode
   const isAdmin = role === 'admin'
 
+  res.setHeader('Cache-Control', 'no-store')
+
   if (role === 'sales_admin' && slpCode == null) {
     res.status(403).json({
       message: 'Akun sales belum memiliki SlpCode. Hubungi admin.',
@@ -155,7 +157,7 @@ export const getCustomers = async (
     return
   }
 
-  const where: CustomersWhereInput = {
+  const accessWhere: CustomersWhereInput = {
     NonActive: { not: 'Y' },
 
     ...(role === 'sales_admin'
@@ -164,22 +166,26 @@ export const getCustomers = async (
 
     ...(role === 'customer'
       ? {
-        id: BigInt(String(req.user?.customerId ?? -1)),
-      }
+          id: BigInt(String(req.user?.customerId ?? -1)),
+        }
       : {}),
+  }
+
+  const where: CustomersWhereInput = {
+    ...accessWhere,
 
     ...(search
       ? {
-        OR: [
-          { CardCode: { contains: search, mode: 'insensitive' } },
-          { CardName: { contains: search, mode: 'insensitive' } },
-          { CntctPrsn: { contains: search, mode: 'insensitive' } },
-          { Phone1: { contains: search, mode: 'insensitive' } },
-          { Cellular: { contains: search, mode: 'insensitive' } },
-          { Address: { contains: search, mode: 'insensitive' } },
-          { City: { contains: search, mode: 'insensitive' } },
-        ],
-      }
+          OR: [
+            { CardCode: { contains: search, mode: 'insensitive' } },
+            { CardName: { contains: search, mode: 'insensitive' } },
+            { CntctPrsn: { contains: search, mode: 'insensitive' } },
+            { Phone1: { contains: search, mode: 'insensitive' } },
+            { Cellular: { contains: search, mode: 'insensitive' } },
+            { Address: { contains: search, mode: 'insensitive' } },
+            { City: { contains: search, mode: 'insensitive' } },
+          ],
+        }
       : {}),
   }
 
@@ -201,9 +207,6 @@ export const getCustomers = async (
     totalPages: Math.ceil(total / limit),
   }
 
-  res.setHeader('Cache-Control', 'no-store')
-
-  // Tidak perlu query invoice jika halaman tidak tersedia.
   if (skip >= total) {
     res.status(200).json({
       data: [],
@@ -212,39 +215,38 @@ export const getCustomers = async (
     return
   }
 
-  const activityMap = await getCustomerActivity()
+  let paginatedIds: bigint[]
 
-  // Hitung aktivitas sekali untuk setiap customer.
-  const rankedCustomers = customerKeys.map((customer) => {
-    const activity = customer.CardCode
-      ? activityMap.get(customer.CardCode)
-      : undefined
+  if (total === 1) {
+    paginatedIds = customerKeys.map(({ id }) => id)
+  } else {
+    const activityMap = await getCustomerActivity()
 
-    return {
+    const rankedCustomers = customerKeys.map((customer) => ({
       id: customer.id,
       name: customer.CardName ?? '',
-      count: activity?.count ?? 0,
-      lastDate: activity?.lastDate ?? 0,
-    }
-  })
+      lastDate: customer.CardCode
+        ? activityMap.get(customer.CardCode)?.lastDate ?? 0
+        : 0,
+    }))
 
-  rankedCustomers.sort(
-    (a, b) =>
-      b.lastDate - a.lastDate ||
-      a.name.localeCompare(b.name) ||
-      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-  )
-  const paginatedIds = rankedCustomers
-    .slice(skip, skip + limit)
-    .map(({ id }) => id)
+    rankedCustomers.sort(
+      (a, b) =>
+        b.lastDate - a.lastDate ||
+        a.name.localeCompare(b.name) ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    )
+
+    paginatedIds = rankedCustomers
+      .slice(skip, skip + limit)
+      .map(({ id }) => id)
+  }
 
   const customers = await prisma.customers.findMany({
     where: {
       AND: [
-        where,
-        {
-          id: { in: paginatedIds },
-        },
+        accessWhere,
+        { id: { in: paginatedIds } },
       ],
     },
     include: {
@@ -252,7 +254,7 @@ export const getCustomers = async (
       user: {
         select: {
           isActive: true,
-          username: true,
+          username: isAdmin,
           encryptedPassword: true,
         },
       },
@@ -263,7 +265,6 @@ export const getCustomers = async (
     customers.map((customer) => [customer.id, customer]),
   )
 
-  // Susun response sesuai urutan pagination tanpa sorting ulang.
   const data = paginatedIds.flatMap((id) => {
     const record = customerMap.get(id)
 
@@ -271,21 +272,23 @@ export const getCustomers = async (
 
     const { user, ...customer } = record
 
+    const hasLogin = Boolean(
+      user?.isActive && user.encryptedPassword,
+    )
+
     return [
       {
         ...customer,
-        hasLogin: Boolean(
-          user?.isActive && user.encryptedPassword,
-        ),
+        hasLogin,
 
         ...(isAdmin
           ? {
-            loginUsername: user?.username ?? null,
-            loginPassword:
-              user?.isActive && user.encryptedPassword
-                ? decryptCustomerPassword(user.encryptedPassword)
-                : null,
-          }
+              loginUsername: user?.username ?? null,
+              loginPassword:
+                hasLogin && user?.encryptedPassword
+                  ? decryptCustomerPassword(user.encryptedPassword)
+                  : null,
+            }
           : {}),
       },
     ]

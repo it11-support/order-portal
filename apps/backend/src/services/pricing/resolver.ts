@@ -211,23 +211,23 @@ export const resolveEffectivePrices = async (
   const resolved = await actualPrices(
     customer.id,
     itemCodes,
-    useCache
+    useCache,
   )
 
   const missing = itemCodes.filter(
     (itemCode) => !resolved.has(itemCode),
   )
 
-  if (missing.length) {
-    const list = await resolvePriceListNet(
-      customer,
-      missing,
-      useCache,
-    )
+  if (!missing.length) return resolved
 
-    for (const [itemCode, value] of list) {
-      resolved.set(itemCode, value)
-    }
+  const list = await resolvePriceListNet(
+    customer,
+    missing,
+    useCache,
+  )
+
+  for (const [itemCode, value] of list) {
+    resolved.set(itemCode, value)
   }
 
   return resolved

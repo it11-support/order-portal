@@ -16,6 +16,7 @@ type CachedPriceRow = {
 
 type PreviousCustomerPrice = {
   price: number | null
+  lastInvoicePrice: number | null
   lastInvoiceDate: Date | null
 }
 
@@ -27,36 +28,37 @@ const removeStaleCustomerPrices = async (
   previous: Map<string, PreviousCustomerPrice>
   changed: boolean
 }> => {
-  const stale = existing
-    .filter((row) => !invoice.has(row.itemCode))
-    .map((row) => row.itemCode)
+  const stale: string[] = []
+  const previous = new Map<string, PreviousCustomerPrice>()
 
-  let changed = false
+  for (const row of existing) {
+    if (!invoice.has(row.itemCode)) {
+      stale.push(row.itemCode)
+      continue
+    }
 
-  if (stale.length) {
-    const result = await prisma.customerItemPrice.deleteMany({
-      where: {
-        customerId,
-        itemCode: { in: stale },
-      },
+    previous.set(row.itemCode, {
+      price: toNumber(row.lastInvoicePrice ?? row.price),
+      lastInvoicePrice: toNumber(row.lastInvoicePrice),
+      lastInvoiceDate: row.lastInvoiceDate,
     })
-
-    changed = result.count > 0
   }
 
-  const previous = new Map(
-    existing
-      .filter((row) => invoice.has(row.itemCode))
-      .map((row) => [
-        row.itemCode,
-        {
-          price: toNumber(row.lastInvoicePrice ?? row.price),
-          lastInvoiceDate: row.lastInvoiceDate,
-        },
-      ] as const),
-  )
+  if (!stale.length) {
+    return { previous, changed: false }
+  }
 
-  return { previous, changed }
+  const result = await prisma.customerItemPrice.deleteMany({
+    where: {
+      customerId,
+      itemCode: { in: stale },
+    },
+  })
+
+  return {
+    previous,
+    changed: result.count > 0,
+  }
 }
 
 const saveCustomerInvoicePrice = async (
@@ -144,15 +146,18 @@ const refreshOneCustomerPrice = async (
 }> => {
   const value = round6(row.unitPrice)
   const cached = previous.get(itemCode)
+
   const oldPrice = cached?.price ?? null
+  const lastInvoicePrice = cached?.lastInvoicePrice ?? null
 
   const priceChanged = oldPrice !== value
+  const invoicePriceChanged = lastInvoicePrice !== value
 
   const dateChanged =
     (cached?.lastInvoiceDate?.getTime() ?? null) !==
     (row.doc_date?.getTime() ?? null)
 
-  if (cached && !priceChanged && !dateChanged) {
+  if (cached && !invoicePriceChanged && !dateChanged) {
     return { changed: false, movement: null }
   }
 
