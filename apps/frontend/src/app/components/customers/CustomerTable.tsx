@@ -7,8 +7,15 @@ type CustomerTableProps = {
 }
 
 const CustomerTable = ({ customerList }: CustomerTableProps) => {
-  const { isAdmin, busyId, customers, isFetching, isEmpty, setLoginEnabled, handleReset } =
-    customerList
+  const {
+    canSetCustomerLogin,
+    busyId,
+    customers,
+    isFetching,
+    isEmpty,
+    setLoginEnabled,
+    handleReset,
+  } = customerList
   return (
     <div className="hidden md:block">
       <div className="overflow-x-auto">
@@ -20,7 +27,7 @@ const CustomerTable = ({ customerList }: CustomerTableProps) => {
               <th className="p-4 w-44">SubGroub</th>
               <th className="p-4">Area</th>
               <th className="p-4 w-28 text-center">Status</th>
-              {isAdmin && <th className="p-4">Login pelanggan</th>}
+              {canSetCustomerLogin && <th className="p-4">Login pelanggan</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 text-sm text-gray-700">
@@ -65,7 +72,7 @@ const CustomerTable = ({ customerList }: CustomerTableProps) => {
                       </span>
                     )}
                   </td>
-                  {isAdmin && (
+                  {canSetCustomerLogin && (
                     <td className="p-4">
                       <div className="flex items-center gap-2 text-xs font-medium">
                         <Switch
@@ -107,7 +114,10 @@ const CustomerTable = ({ customerList }: CustomerTableProps) => {
 
             {isEmpty && !isFetching && (
               <tr>
-                <td colSpan={isAdmin ? 6 : 5} className="p-12 text-center text-sm text-gray-400">
+                <td
+                  colSpan={canSetCustomerLogin ? 6 : 5}
+                  className="p-12 text-center text-sm text-gray-400"
+                >
                   Tidak ada data yang ditemukan.
                 </td>
               </tr>

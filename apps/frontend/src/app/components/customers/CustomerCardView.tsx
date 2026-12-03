@@ -10,7 +10,7 @@ type CustomerCardViewProps = {
 const CustomerCardView = (props: CustomerCardViewProps) => {
   const { customerList } = props
   const {
-    isAdmin,
+    canSetCustomerLogin,
     busyId,
     customers,
     isLoading,
@@ -67,7 +67,7 @@ const CustomerCardView = (props: CustomerCardViewProps) => {
                 <p className="text-xs text-muted-foreground line-clamp-1">{customer.Address}</p>
               )}
 
-              {isAdmin && (
+              {canSetCustomerLogin && (
                 <div className="pt-2 border-t border-border space-y-2">
                   <div className="flex items-center gap-2 text-xs font-medium">
                     <Switch

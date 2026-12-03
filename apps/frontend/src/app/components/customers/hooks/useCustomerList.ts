@@ -16,13 +16,15 @@ const getErrorMessage = (error: unknown): string | undefined => {
 }
 
 export const useCustomerList = () => {
-  const { isAdmin } = useAuth()
+  const { isAdmin, isSalesAdmin } = useAuth()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [loginError, setLoginError] = useState('')
   const pendingLogin = useRef(false)
   const [search, setSearch] = useState('')
   const limit = DEFAULT_LIMIT
   const [debouncedSearch, setDebouncedSearch] = useState('')
+
+  const canSetCustomerLogin = isAdmin || isSalesAdmin
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -67,7 +69,7 @@ export const useCustomerList = () => {
     customer: Customer,
     enabled: boolean,
   ) => {
-    if (!isAdmin || pendingLogin.current || customer.id == null) return
+    if (!canSetCustomerLogin || pendingLogin.current || customer.id == null) return
 
     pendingLogin.current = true
     setBusyId(String(customer.id))
@@ -114,7 +116,7 @@ export const useCustomerList = () => {
   }
 
   const handleReset = async (customer: Customer) => {
-    if (!isAdmin || pendingLogin.current || customer.id == null) return
+    if (!canSetCustomerLogin || pendingLogin.current || customer.id == null) return
     if (!confirm('Reset password pelanggan ini? Password baru akan dibuat.')) return
     pendingLogin.current = true
     setBusyId(String(customer.id))
@@ -161,7 +163,7 @@ export const useCustomerList = () => {
     threshold: 0,
   })
   return {
-    isAdmin,
+    canSetCustomerLogin,
     busyId,
     loginError,
     search,
