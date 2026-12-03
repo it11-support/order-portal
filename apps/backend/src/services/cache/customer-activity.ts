@@ -13,21 +13,16 @@ export const getCustomerActivity = async (): Promise<
     CACHE_KEYS.customer.activity,
     CACHE_TTL.CUSTOMER_ACTIVITY,
     async () => {
-      const since = new Date()
-      since.setMonth(since.getMonth() - 3)
-
       const invoices = await prisma.salesInvoice.groupBy({
         by: ['cardCode'],
         where: {
-          docDate: {
-            gte: since,
-          },
+          canceled: 'N',
         },
         _count: {
           _all: true,
         },
         _max: {
-          docDate: true,
+          createdAt: true,
         },
       })
 
@@ -38,7 +33,7 @@ export const getCustomerActivity = async (): Promise<
 
         activityMap.set(invoice.cardCode, {
           count: invoice._count._all,
-          lastDate: invoice._max.docDate?.getTime() ?? 0,
+          lastDate: invoice._max.createdAt?.getTime() ?? 0,
         })
       }
 
