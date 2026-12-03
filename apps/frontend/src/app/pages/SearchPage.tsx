@@ -1,5 +1,5 @@
-import { Search, X, Package, ArrowLeft, ChevronDown } from 'lucide-react'
-import { ProductList } from '@components'
+import { Search, X, Package, ArrowLeft, ChevronDown, LogOut } from 'lucide-react'
+import { NotificationPanel, ProductList } from '@components'
 import { BottomNav } from '@layouts'
 import { memo, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -14,7 +14,7 @@ import { useCatalogDrafts } from '../components/catalog/hooks/useCatalogDrafts'
 const MemoProductList = memo(ProductList)
 
 const SearchPage = () => {
-  const { isCustomer } = useAuth()
+  const { isCustomer, logout } = useAuth()
 
   const navigate = useNavigate()
   const productSearchRef = useRef<HTMLInputElement | null>(null)
@@ -69,7 +69,7 @@ const SearchPage = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-20 bg-white border-b border-border flex items-center gap-2 px-4 h-14">
+      <header className="sticky top-0 z-50 bg-white border-b border-border flex items-center gap-3 px-4 h-16 lg:h-16">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -117,6 +117,13 @@ const SearchPage = () => {
             </button>
           )}
         </div>
+        <NotificationPanel />
+        <button
+          onClick={logout}
+          className="lg:hidden w-9 h-9 flex items-center justify-center rounded-full hover:bg-secondary transition-colors text-muted-foreground"
+        >
+          <LogOut size={17} />
+        </button>
       </header>
       <main
         className={`flex-1 overflow-y-auto ${isCustomer && cart.length ? 'pb-44' : 'pb-20'} lg:pb-24`}

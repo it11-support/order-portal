@@ -51,25 +51,6 @@ const BottomNav = () => {
     },
   ]
 
-  const salesAdminTabs: BottomNavTab[] = [
-    { label: 'Permintaan', icon: ClipboardList, path: '/admin/orders' },
-    {
-      label: 'Home',
-      icon: Home,
-      path: '/',
-    },
-    {
-      label: 'Cari',
-      icon: Search,
-      path: '/search',
-    },
-    {
-      label: 'Pelanggan',
-      icon: Users,
-      path: '/admin/customers',
-    },
-  ]
-
   const adminTabs: BottomNavTab[] = [
     {
       label: 'Dashboard',
@@ -82,11 +63,15 @@ const BottomNav = () => {
       path: '/admin/sales-order',
     },
     { label: 'Order', icon: ClipboardList, path: '/admin/orders' },
-    {
-      label: 'User',
-      icon: Users,
-      path: '/users',
-    },
+    ...(isAdmin
+      ? [
+          {
+            label: 'User',
+            icon: Users,
+            path: '/users',
+          },
+        ]
+      : []),
 
     {
       label: 'Pelanggan',
@@ -95,7 +80,7 @@ const BottomNav = () => {
     },
   ]
 
-  const tabs = isAdmin ? adminTabs : isSalesAdmin ? salesAdminTabs : customerTabs
+  const tabs = isAdmin || isSalesAdmin ? adminTabs : customerTabs
   return (
     <nav
       data-bottom-nav
