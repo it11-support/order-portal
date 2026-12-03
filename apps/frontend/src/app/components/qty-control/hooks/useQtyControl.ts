@@ -51,7 +51,7 @@ export const useQtyControl = ({
   const balance = Number(customer?.balance ?? 0)
   const remainingCredit = creditLimit - balance
 
-  const isOverCredit = creditLimit > 0 && remainingCredit < 0
+  // const isOverCredit = creditLimit > 0 && remainingCredit < 0
 
   const salesUnit = product.salesUnit || 'PCS'
   const purchaseUnit = product.purchaseUnit
@@ -194,10 +194,10 @@ export const useQtyControl = ({
   }
 
   const handleAdd = useCallback(() => {
-    if (isOverCredit) {
-      setShowCreditModal(true)
-      return
-    }
+    // if (isOverCredit) {
+    //   setShowCreditModal(true)
+    //   return
+    // }
 
     if (isActualPrice && hasPrice) {
       setDialogQty('1')
@@ -207,14 +207,14 @@ export const useQtyControl = ({
     }
 
     setShowPriceConfirm(true)
-  }, [isOverCredit, isActualPrice, hasPrice])
+  }, [isActualPrice, hasPrice])
 
   const handleAcceptPrice = () => {
-    if (isOverCredit) {
-      setShowPriceConfirm(false)
-      setShowCreditModal(true)
-      return
-    }
+    // if (isOverCredit) {
+    //   setShowPriceConfirm(false)
+    //   setShowCreditModal(true)
+    //   return
+    // }
 
     if (!hasPrice && !targetCardCode) return
 
@@ -235,11 +235,11 @@ export const useQtyControl = ({
       return
     }
 
-    if (isOverCredit) {
-      closeDialog()
-      setShowCreditModal(true)
-      return
-    }
+    // if (isOverCredit) {
+    //   closeDialog()
+    //   setShowCreditModal(true)
+    //   return
+    // }
 
     const pricedProduct = {
       ...product,
@@ -275,11 +275,11 @@ export const useQtyControl = ({
   }
 
   const handleBlur = () => {
-    if (isOverCredit) {
-      setLocalIsEditing(false)
-      setInputValue(String(qty))
-      return
-    }
+    // if (isOverCredit) {
+    //   setLocalIsEditing(false)
+    //   setInputValue(String(qty))
+    //   return
+    // }
 
     setLocalIsEditing(false)
 
@@ -294,19 +294,19 @@ export const useQtyControl = ({
   }
 
   const handleDecrease = () => {
-    if (isOverCredit) {
-      setShowCreditModal(true)
-      return
-    }
+    // if (isOverCredit) {
+    //   setShowCreditModal(true)
+    //   return
+    // }
 
     onDecrease(product)
   }
 
   const handleIncrease = () => {
-    if (isOverCredit) {
-      setShowCreditModal(true)
-      return
-    }
+    // if (isOverCredit) {
+    //   setShowCreditModal(true)
+    //   return
+    // }
 
     onIncrease(product)
   }
@@ -377,7 +377,7 @@ export const useQtyControl = ({
     creditLimit,
     balance,
     remainingCredit,
-    isOverCredit,
+    // isOverCredit,
     showCreditModal,
     setShowCreditModal,
 
