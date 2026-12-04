@@ -33,13 +33,15 @@ export const buildRequestSnapshot = ({
       qty,
       ...(price
         ? {
-          price: price.price,
-          currency: price.currency,
-          priceSource: price.source,
-          lineTotal: kind === 'order'
-            ? round6(qty * price.price)
-            : null,
-        }
+            price: price.price,
+            currency: price.currency,
+            priceSource: price.source,
+            discountApplied: price.discountApplied ?? null,
+            discountSource: price.discountSource ?? null,
+            lineTotal: kind === 'order'
+              ? round6(qty * price.price)
+              : null,
+          }
         : {}),
     }
   })

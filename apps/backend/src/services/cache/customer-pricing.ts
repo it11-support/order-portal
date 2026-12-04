@@ -22,6 +22,7 @@ export const getCachedCustomerPrices = async (
           currency: true,
           discountApplied: true,
           lastInvoiceDate: true,
+          discountSource: true,
         },
       })
 
@@ -39,6 +40,7 @@ export const getCachedCustomerPrices = async (
           source: 'actual',
           discountApplied: toNumber(row.discountApplied) ?? 0,
           lastInvoiceDate: row.lastInvoiceDate?.toISOString() ?? null,
+          discountSource: row.discountSource ?? null,
         })
       }
 

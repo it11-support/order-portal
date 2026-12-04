@@ -8,6 +8,8 @@ const DTW_DIR = process.env.DTW_DIR ?? '/home/dtw'
 type DtwItem = {
   qty: number
   price: number
+  discountSource?: string | null
+  discountApplied?: number | null
   product: {
     itemCode: string
     salesUnit?: string | null
@@ -34,11 +36,15 @@ const csvValue = (value: unknown): string => {
 
 const isMissing = (value: unknown): boolean => value == null || value === ''
 
-const createCsv = (columns: string[], rows: unknown[][]): string => {
+const createCsv = (
+  columns: string[],
+  rows: unknown[][],
+  fields: string[] = columns,
+): string => {
   return (
     [
       columns.map(csvValue).join(','),
-      columns.map(csvValue).join(','),
+      fields.map(csvValue).join(','),
       ...rows.map((row) => row.map(csvValue).join(',')),
     ].join('\r\n') + '\r\n'
   )
@@ -72,9 +78,23 @@ const parseItems = (value: unknown): DtwItem[] => {
       throw new Error(`Invalid item at index ${index}`)
     }
 
+    const discountSource = row.discountSource ?? null
+
+    const discountApplied =
+      typeof row.discountApplied === 'number' &&
+        Number.isFinite(row.discountApplied)
+        ? row.discountApplied
+        : null
+
+    if (discountSource === 'invoice' && discountApplied === null) {
+      throw new Error(`Invalid invoice discount at index ${index}`)
+    }
+
     return {
       qty,
       price,
+      discountSource,
+      discountApplied,
       product: {
         itemCode,
         salesUnit: row.product?.salesUnit,
@@ -150,10 +170,33 @@ export const exportDtwOrder = async (order: DtwOrder): Promise<string> => {
   // Template RDR1 ini masih perlu diverifikasi terhadap
   // export template DTW SAP B1 yang digunakan.
   const detailCsv = createCsv(
-    ['ParentKey', 'LineNum', 'ItemCode', 'Quantity', 'VatGroup'],
-    items.map((item, index) => [docNum, index, item.product.itemCode, item.qty, item.product.vatGroup?.trim() ?? '']),
+    [
+      'ParentKey',
+      'LineNum',
+      'ItemCode',
+      'Quantity',
+      'VatGroup',
+      'DiscountPercent',
+    ],
+    items.map((item, index) => [
+      docNum,
+      index,
+      item.product.itemCode,
+      item.qty,
+      item.product.vatGroup?.trim() ?? '',
+      item.discountSource === 'invoice'
+        ? (item.discountApplied ?? '')
+        : '',
+    ]),
+    [
+      'DocNum',
+      'LineNum',
+      'ItemCode',
+      'Quantity',
+      'VatGroup',
+      'DiscPrcnt',
+    ],
   )
-
   const pendingDir = path.join(DTW_DIR, 'pending')
   const finalDir = path.join(pendingDir, orderId)
   const tempDir = path.join(DTW_DIR, '.staging', `${orderId}-${randomUUID()}`)

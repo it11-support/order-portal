@@ -67,6 +67,7 @@ export const resolvePriceListNet = async (
       currency: row.currency ?? null,
       source: 'pricelist',
       discountApplied: discount,
+      discountSource: 'pricelist',
     })
   }
 
@@ -109,6 +110,7 @@ export const actualPrices = async (
       price: true,
       currency: true,
       discountApplied: true,
+      discountSource: true,
     },
   })
 
@@ -123,6 +125,7 @@ export const actualPrices = async (
       currency: row.currency ?? null,
       source: 'actual',
       discountApplied: toNumber(row.discountApplied) ?? 0,
+      discountSource: row.discountSource ?? null,
     })
   }
 

@@ -1,5 +1,6 @@
 import { PortalRequest, Product } from "@/generated/prisma/client"
 import { PortalRequestGetPayload } from "@/generated/prisma/models"
+import { EffectivePrice } from "../pricing"
 
 export type DraftItemInput = {
   productId: string
@@ -12,6 +13,8 @@ export type DraftItemSnapshot = {
   price?: number
   currency?: string | null
   priceSource?: string | null
+  discountApplied?: number | null
+  discountSource?: string | null
   lineTotal?: number
 }
 
@@ -21,6 +24,8 @@ export type PreviousDraftItem = {
   price?: number | null
   acceptedPrice?: number | null
   currency?: string | null
+  discountApplied?: number | null
+  discountSource?: string | null
   priceSource?: string | null
 }
 
@@ -85,11 +90,14 @@ export type RequestItem = {
   qty?: number
 }
 
-export type LinePrice = {
-  price: number
-  currency: string | null
-  source: string
-}
+export type LinePrice = Pick<
+  EffectivePrice,
+  | 'price'
+  | 'currency'
+  | 'source'
+  | 'discountApplied'
+  | 'discountSource'
+>
 
 export type RequestSnapshotItem = {
   product: Product
@@ -98,6 +106,8 @@ export type RequestSnapshotItem = {
   currency?: string | null
   priceSource?: string | null
   lineTotal?: number | null
+  discountApplied?: number | null
+  discountSource?: string | null
 }
 
 export type SnapshotOptions = {

@@ -54,6 +54,15 @@ const parsePreviousItems = (value: unknown): PreviousDraftItem[] => {
         price: parsePrice(item.price),
         currency: typeof item.currency === 'string' ? item.currency : null,
         priceSource: typeof item.priceSource === 'string' ? item.priceSource : null,
+        discountApplied:
+          typeof item.discountApplied === 'number' &&
+            Number.isFinite(item.discountApplied)
+            ? item.discountApplied
+            : null,
+        discountSource:
+          typeof item.discountSource === 'string'
+            ? item.discountSource
+            : null,
       },
     ]
   })
@@ -165,6 +174,16 @@ export const prepareDraftItems = async (
     const currency = previous?.currency ?? current?.currency ?? null
     const priceSource = previous?.priceSource ?? current?.source ?? null
 
+    const hasPreviousPrice = previous?.price != null
+
+    const discountApplied = hasPreviousPrice
+      ? previous.discountApplied ?? null
+      : current?.discountApplied ?? null
+
+    const discountSource = hasPreviousPrice
+      ? previous.discountSource ?? null
+      : current?.discountSource ?? null
+
     return {
       product,
       qty: item.qty,
@@ -173,6 +192,8 @@ export const prepareDraftItems = async (
           price,
           currency,
           priceSource,
+          discountApplied,
+          discountSource,
           lineTotal: round6(item.qty * price),
         }
         : {}),

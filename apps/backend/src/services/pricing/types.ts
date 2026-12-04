@@ -31,8 +31,9 @@ export interface EffectivePrice {
   price: number
   currency: string | null
   source: PriceSource
-  discountApplied: number
   lastInvoiceDate?: string | null
+  discountApplied?: number | null
+  discountSource?: string | null
 }
 
 export interface InvoicePriceRow {
