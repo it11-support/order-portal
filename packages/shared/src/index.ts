@@ -82,6 +82,8 @@ export interface Product {
   salesPackUnit?: string
   launchDate?: Date | string
   lastInvoiceDate?: Date | string
+  lastInvoicePrice?: number | null
+  discountApplied?: number | null
   isActive: boolean
   priceIncreased?: boolean
   priceDifference?: number | null
@@ -94,6 +96,8 @@ export interface Product {
   priceSource?: 'actual' | 'pricelist' | null
   createdAt: Date | string
   updatedAt: Date | string
+  vatGroup?: string
+  vatRate?: string
 }
 
 /** One item whose price rose after the customer last saw it. */

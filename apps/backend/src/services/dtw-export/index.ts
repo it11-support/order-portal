@@ -150,8 +150,8 @@ export const exportDtwOrder = async (order: DtwOrder): Promise<string> => {
   // Template RDR1 ini masih perlu diverifikasi terhadap
   // export template DTW SAP B1 yang digunakan.
   const detailCsv = createCsv(
-    ['ParentKey', 'LineNum', 'ItemCode', 'Quantity'],
-    items.map((item, index) => [docNum, index, item.product.itemCode, item.qty]),
+    ['ParentKey', 'LineNum', 'ItemCode', 'Quantity', 'VatGroup'],
+    items.map((item, index) => [docNum, index, item.product.itemCode, item.qty, item.product.vatGroup?.trim() ?? '']),
   )
 
   const pendingDir = path.join(DTW_DIR, 'pending')

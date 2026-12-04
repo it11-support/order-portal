@@ -32,6 +32,25 @@ const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
     oldPrice > 0 &&
     currentPrice > oldPrice
 
+  const lastInvoicePrice = priceInfo.lastInvoicePrice
+  const discountPercent = Number(priceInfo.discountApplied ?? 0)
+
+  const discounted = !increased && hasPrice && discountPercent > 0 && discountPercent < 100
+
+  const basePrice = hasPrice
+    ? discounted
+      ? currentPrice / (1 - discountPercent / 100)
+      : currentPrice
+    : null
+
+  const showLastInvoicePrice =
+    hasPrice &&
+    lastInvoicePrice != null &&
+    lastInvoicePrice > 0 &&
+    Math.round(lastInvoicePrice) !== Math.round(currentPrice)
+
+  const vatRate = Number(product.vatRate ?? 0)
+
   const lastInvoiceDate = priceInfo.lastInvoiceDate ? new Date(priceInfo.lastInvoiceDate) : null
 
   const formattedLastInvoiceDate =
@@ -53,22 +72,53 @@ const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
 
         {hasPrice && (
           <div className="mt-1">
-            {increased && (
+            {increased && oldPrice != null && (
               <p className="text-xs text-muted-foreground line-through">{formatRupiah(oldPrice)}</p>
             )}
 
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-semibold text-muted-foreground">
-                {formatRupiah(currentPrice)}
+            {basePrice !== null && (
+              <p
+                className={`text-xs font-semibold text-muted-foreground ${
+                  discounted ? 'line-through' : ''
+                }`}
+              >
+                {formatRupiah(basePrice)}
                 {product.salesUnit ? ` / ${product.salesUnit}` : ''}
-              </span>
+              </p>
+            )}
 
-              {increased && increasePercent !== null && (
-                <span className="text-xs font-medium text-destructive">
-                  +{increasePercent.toFixed(2)}%
+            {discounted && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-foreground">
+                  {formatRupiah(currentPrice)}
+                  {product.salesUnit ? ` / ${product.salesUnit}` : ''}
                 </span>
-              )}
-            </div>
+
+                <span className="text-[10px] font-medium text-green-600">
+                  -{Number(discountPercent.toFixed(2))}%
+                </span>
+              </div>
+            )}
+
+            {increased && increasePercent !== null && (
+              <span className="text-xs font-medium text-destructive">
+                +{increasePercent.toFixed(2)}%
+              </span>
+            )}
+
+            {showLastInvoicePrice && (
+              <p className="mt-0.5 text-[10px] font-semibold text-muted-foreground">
+                Harga terakhir: {formatRupiah(lastInvoicePrice)}
+                {product.salesUnit ? ` / ${product.salesUnit}` : ''}
+              </p>
+            )}
+
+            {vatRate > 0 && (
+              <p className="mt-0.5 text-[10px] text-muted-foreground">
+                Belum termasuk PPN {vatRate}%
+              </p>
+            )}
+
             {formattedLastInvoiceDate && (
               <p className="mt-1 text-[11px] text-muted-foreground">
                 Terakhir dibeli: {formattedLastInvoiceDate}

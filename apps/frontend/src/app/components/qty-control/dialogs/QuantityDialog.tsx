@@ -40,6 +40,20 @@ const QuantityDialog = (props: QuantityDialogProps) => {
     !priceChecked ||
     sapPrice === null
 
+  const discountPercent = Number(product.discountApplied ?? 0)
+
+  const discounted = discountPercent > 0 && discountPercent < 100
+
+  const basePrice =
+    sapPrice !== null ? (discounted ? sapPrice / (1 - discountPercent / 100) : sapPrice) : null
+
+  const vatRate = Number(product.vatRate ?? 0)
+
+  const subtotal = validConvertedQty && basePrice !== null ? convertedQty * basePrice : 0
+
+  const vatAmount = subtotal * (vatRate / 100)
+
+  const total = subtotal + vatAmount
   return (
     <div
       className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4"
@@ -70,16 +84,28 @@ const QuantityDialog = (props: QuantityDialogProps) => {
 
         <p className="mt-4 text-sm font-semibold text-foreground">{product.itemName}</p>
 
-        <p className="mt-1 text-sm text-muted-foreground">
-          {sapChecking
-            ? 'Memeriksa harga ...'
-            : sapPrice !== null
-              ? formatRupiah(sapPrice)
-              : 'Harga SAP belum tersedia'}
+        <div className="mt-1 text-sm text-muted-foreground">
+          {sapChecking ? (
+            'Memeriksa harga ...'
+          ) : basePrice !== null ? (
+            <>
+              <div className="mt-1 text-sm text-muted-foreground">
+                <p>
+                  {formatRupiah(basePrice)}
+                  {product.salesUnit ? ` / ${product.salesUnit}` : ''}
+                </p>
 
-          {product.salesUnit ? ` / ${product.salesUnit}` : ''}
-        </p>
-
+                {Number(product.vatRate ?? 0) > 0 && (
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Belum termasuk PPN {Number(product.vatRate)}%
+                  </p>
+                )}
+              </div>
+            </>
+          ) : (
+            'Harga SAP belum tersedia'
+          )}
+        </div>
         {qty > 0 && <p className="mt-2 text-xs text-muted-foreground">Sudah di keranjang: {qty}</p>}
 
         <div className="mt-5 grid grid-cols-[1fr_1fr] gap-3">
@@ -164,12 +190,23 @@ const QuantityDialog = (props: QuantityDialogProps) => {
                 : 'Stok belum berhasil diperiksa.')}
         </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
-          <span className="text-sm text-muted-foreground">Subtotal</span>
+        <div className="mt-5 space-y-2 border-t border-border pt-4">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Subtotal</span>
+            <span className="font-medium">{formatRupiah(subtotal)}</span>
+          </div>
 
-          <span className="font-bold">
-            {formatRupiah(validConvertedQty && sapPrice !== null ? convertedQty * sapPrice : 0)}
-          </span>
+          {vatRate > 0 && (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">PPN ({vatRate}%)</span>
+              <span className="font-medium">{formatRupiah(vatAmount)}</span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between border-t border-border pt-3">
+            <span className="text-sm font-semibold">Total</span>
+            <span className="text-base font-bold">{formatRupiah(total)}</span>
+          </div>
         </div>
 
         <button
