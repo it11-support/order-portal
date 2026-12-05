@@ -20,8 +20,7 @@ export const suggestCustomers = async ({
   keyword,
   role,
   slpCode,
-  customerId,
-  limit = 5,
+  customerId
 }: CustomerSuggestionParams): Promise<CustomerSuggestion[]> => {
   const search = buildSearch({
     keyword,
@@ -88,7 +87,5 @@ export const suggestCustomers = async ({
       score DESC,
       "card_name" ASC,
       customers.id ASC
-
-    LIMIT ${limit}
   `
 }
