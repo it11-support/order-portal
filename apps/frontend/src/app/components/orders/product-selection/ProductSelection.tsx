@@ -71,6 +71,8 @@ const ProductSelection = ({
           {...search}
           historyError={catalog.historyError}
           pricelistError={catalog.pricelistError}
+          historyIsSuggestedResult={catalog.historyIsSuggestedResult}
+          pricelistIsSuggestedResult={catalog.pricelistIsSuggestedResult}
         />
 
         {cartDialogProduct && (

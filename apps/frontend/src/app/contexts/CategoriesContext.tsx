@@ -33,6 +33,10 @@ const CategoriesContext = createContext<CategoriesContextType | null>(null)
 
 const CATALOG_PAGE_SIZE = 20
 
+type CatalogProductResponse = ApiResponse<Product> & {
+  suggestions?: Product[]
+}
+
 /**
  * Resolusi mode katalog untuk satu waktu.
  *
@@ -236,7 +240,7 @@ export const useCatalogProducts = (priceSource?: 'actual' | 'pricelist') => {
   }, [identity, query.search, query.category, priceSource])
 
   const getKey = useCallback(
-    (pageIndex: number, previousPageData: ApiResponse<Product> | null) => {
+    (pageIndex: number, previousPageData: CatalogProductResponse | null) => {
       if (!identity || searchPending) return null
 
       if (previousPageData) {
@@ -263,7 +267,7 @@ export const useCatalogProducts = (priceSource?: 'actual' | 'pricelist') => {
     isLoading,
     isValidating,
     error,
-  } = useSWRInfinite<ApiResponse<Product>>(getKey, swrFetcher, {
+  } = useSWRInfinite<CatalogProductResponse>(getKey, swrFetcher, {
     revalidateFirstPage: false,
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
@@ -272,32 +276,44 @@ export const useCatalogProducts = (priceSource?: 'actual' | 'pricelist') => {
     dedupingInterval: 2_000,
   })
 
-  const products = useMemo(() => {
-    if (searchPending || !pages?.length) return []
-    const seen = new Set<string>()
-    const result: Product[] = []
-    for (const page of pages) {
-      for (const product of page.data ?? []) {
-        const code = product.itemCode?.trim().toUpperCase()
-        if (!code || seen.has(code)) continue
-        seen.add(code)
-        result.push(product)
-      }
-    }
-    return result
-  }, [pages, searchPending])
-
   const firstPage = searchPending ? undefined : pages?.[0]
   const lastPage = searchPending ? undefined : pages?.[pages.length - 1]
+
+  const isSuggestedResult =
+    Boolean(query.search) &&
+    (firstPage?.data?.length ?? 0) === 0 &&
+    (firstPage?.suggestions?.length ?? 0) > 0
+
+  const products = useMemo(() => {
+    if (searchPending || !pages?.length) return []
+
+    const seen = new Set<string>()
+    const result: Product[] = []
+    const source = isSuggestedResult
+      ? (pages[0]?.suggestions ?? [])
+      : pages.flatMap((page) => page.data ?? [])
+
+    for (const product of source) {
+      const code = product.itemCode?.trim().toUpperCase()
+      if (!code || seen.has(code)) continue
+      seen.add(code)
+      result.push(product)
+    }
+
+    return result
+  }, [pages, searchPending, isSuggestedResult])
+
   const total = firstPage?.meta?.total_records ?? 0
   const totalPages = firstPage?.meta?.total_pages ?? 0
   const isLoadingMore = !searchPending && isValidating && !!pages && size > pages.length
-  const isReachingEnd = Boolean(
-    lastPage &&
-    (lastPage.data.length === 0 ||
-      (totalPages > 0 && pages!.length >= totalPages) ||
-      (totalPages === 0 && lastPage.data.length < CATALOG_PAGE_SIZE)),
-  )
+  const isReachingEnd =
+    isSuggestedResult ||
+    Boolean(
+      lastPage &&
+        (lastPage.data.length === 0 ||
+          (totalPages > 0 && pages!.length >= totalPages) ||
+          (totalPages === 0 && lastPage.data.length < CATALOG_PAGE_SIZE)),
+    )
 
   const loadMore = useCallback(() => {
     if (
@@ -321,6 +337,7 @@ export const useCatalogProducts = (priceSource?: 'actual' | 'pricelist') => {
     loadMore,
     total,
     totalPages,
+    isSuggestedResult,
     error: searchPending ? '' : (error?.message ?? ''),
   }
 }

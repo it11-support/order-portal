@@ -1,7 +1,7 @@
 import type { Customer } from '@repo/shared'
 import { Building2, ChevronRight, Search, Users, X } from 'lucide-react'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
-import { Loader } from '../common'
+import { Loader, SearchSuggestionNotice } from '../common'
 import { handleComboboxKeyDown } from '@/app/hooks'
 
 type CustomerSelectionProps = {
@@ -17,6 +17,7 @@ type CustomerSelectionProps = {
   selectCustomer: (customer: Customer) => void
   customerSearchRef: RefObject<HTMLInputElement | null>
   customerOptionRefs: RefObject<(HTMLButtonElement | null)[]>
+  isSuggestedResult: boolean
 }
 
 const CustomerSelection = (props: CustomerSelectionProps) => {
@@ -33,6 +34,7 @@ const CustomerSelection = (props: CustomerSelectionProps) => {
     selectCustomer,
     customerSearchRef,
     customerOptionRefs,
+    isSuggestedResult,
   } = props
   return (
     <section
@@ -122,6 +124,9 @@ const CustomerSelection = (props: CustomerSelectionProps) => {
               role="listbox"
               className="absolute left-0 right-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-2xl"
             >
+              {customerResultsReady && isSuggestedResult && customerSuggestions.length > 0 && (
+                <SearchSuggestionNotice />
+              )}
               {!customerResultsReady ? (
                 <div
                   role="status"
@@ -176,6 +181,9 @@ const CustomerSelection = (props: CustomerSelectionProps) => {
             <span>Pilih</span>
           </div>
           <div className="max-h-130 overflow-y-auto">
+            {customerResultsReady && isSuggestedResult && customers.length > 0 && (
+              <SearchSuggestionNotice />
+            )}
             {!customerResultsReady && <Loader label="Memuat customer..." className="p-4" />}
             {customerResultsReady && customers.length === 0 && (
               <div className="px-4 py-10 text-center">

@@ -4,6 +4,7 @@ import type { Product } from '@repo/shared'
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react'
 import type { ProductSuggestion } from './types'
 import { handleComboboxKeyDown } from '@/app/hooks'
+import { SearchSuggestionNotice } from '../../common'
 
 type ProductSearchProps = {
   productSearchRef: RefObject<HTMLInputElement | null>
@@ -20,6 +21,8 @@ type ProductSearchProps = {
   searchingProducts: boolean
   historyError: unknown
   pricelistError: unknown
+  historyIsSuggestedResult: boolean
+  pricelistIsSuggestedResult: boolean
 }
 
 export const ProductSearch = ({
@@ -37,9 +40,15 @@ export const ProductSearch = ({
   searchingProducts,
   historyError,
   pricelistError,
+  historyIsSuggestedResult,
+  pricelistIsSuggestedResult,
 }: ProductSearchProps) => {
   const showSuggestions = productSuggestionsOpen && searchingProducts
 
+  const isFuzzyResult = (source: ProductSuggestion['source']) =>
+    source === 'History Pembelian' ? historyIsSuggestedResult : pricelistIsSuggestedResult
+
+  const hasSuggestedResult = productSuggestions.some(({ source }) => isFuzzyResult(source))
   return (
     <div className="p-3 sm:p-4">
       <div className="relative z-30">
@@ -103,6 +112,9 @@ export const ProductSearch = ({
             aria-label="Pilihan produk"
             className="absolute left-0 right-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-2xl"
           >
+            {!suggestionsLoading && !historyError && !pricelistError && hasSuggestedResult && (
+              <SearchSuggestionNotice />
+            )}
             {suggestionsLoading ? (
               <div
                 role="status"
@@ -138,8 +150,16 @@ export const ProductSearch = ({
                   }`}
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-slate-900">
-                      {product.itemName}
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-sm font-semibold text-slate-900">
+                        {product.itemName}
+                      </span>
+
+                      {isFuzzyResult(source) && (
+                        <span className="shrink-0 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">
+                          Saran
+                        </span>
+                      )}
                     </span>
                     <span className="mt-0.5 block text-xs text-slate-500">
                       {product.itemCode} · {source}

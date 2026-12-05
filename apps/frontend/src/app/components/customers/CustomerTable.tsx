@@ -10,9 +10,7 @@ const CustomerTable = ({ customerList }: CustomerTableProps) => {
   const {
     canSetCustomerLogin,
     busyId,
-    customers,
-    isFetching,
-    isEmpty,
+    customers,  
     setLoginEnabled,
     handleReset,
   } = customerList
@@ -111,17 +109,6 @@ const CustomerTable = ({ customerList }: CustomerTableProps) => {
                   )}
                 </tr>
               ))}
-
-            {isEmpty && !isFetching && (
-              <tr>
-                <td
-                  colSpan={canSetCustomerLogin ? 6 : 5}
-                  className="p-12 text-center text-sm text-gray-400"
-                >
-                  Tidak ada data yang ditemukan.
-                </td>
-              </tr>
-            )}
           </tbody>
         </table>
       </div>

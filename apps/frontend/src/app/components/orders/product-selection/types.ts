@@ -73,6 +73,8 @@ export type ProductSelectionProps = {
     pricelistLoading: boolean
     historyError: unknown
     pricelistError: unknown
+    historyIsSuggestedResult: boolean
+    pricelistIsSuggestedResult: boolean
   }
 
   cartDialog: {

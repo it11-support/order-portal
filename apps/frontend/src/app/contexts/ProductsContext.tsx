@@ -100,16 +100,35 @@ export const ProductsProvider = ({ children }: { children: React.ReactNode }) =>
     revalidateOnReconnect: false,
   })
 
-  const products = useMemo(
-    () => (pages ? pages.reduce<Product[]>((acc, page) => acc.concat(page.data), []) : []),
-    [pages],
-  )
+  const products = useMemo<Product[]>(() => {
+    const unique = new Map<string, Product>()
+
+    for (const page of pages ?? []) {
+      for (const product of page.data ?? []) {
+        unique.set(String(product.id), product)
+      }
+
+      for (const product of page.suggestions ?? []) {
+        const id = String(product.id)
+
+        if (!unique.has(id)) {
+          unique.set(id, product)
+        }
+      }
+    }
+
+    return [...unique.values()]
+  }, [pages])
 
   const lastPage = pages?.[pages.length - 1]
   const total = pages?.[0]?.meta?.total_records ?? 0
   const totalPages = pages?.[0]?.meta?.total_pages ?? 0
 
+  const isSuggestedResult =
+    (pages?.[0]?.data.length ?? 0) === 0 && (pages?.[0]?.suggestions?.length ?? 0) > 0
+
   const isReachingEnd =
+    isSuggestedResult ||
     !lastPage ||
     lastPage.data.length === 0 ||
     lastPage.data.length < pageSize ||
@@ -172,6 +191,7 @@ export const ProductsProvider = ({ children }: { children: React.ReactNode }) =>
   const value = useMemo(
     () => ({
       products,
+      isSuggestedResult,
       loading,
       isFetching: isValidating,
       isReachingEnd,

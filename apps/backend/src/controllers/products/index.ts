@@ -1,5 +1,5 @@
 import { ProductWhereInput } from '@/generated/prisma/models'
-import { CACHE_KEYS, CACHE_TTL } from '@/services'
+import { CACHE_KEYS, CACHE_TTL, suggestProducts } from '@/services'
 import { cache, prisma } from '@/utils'
 import { Request, Response } from 'express'
 
@@ -47,7 +47,7 @@ export const getProducts = async (req: Request, res: Response) => {
       ] || 'itemName'
 
     const where: ProductWhereInput = {
-      isActive: true
+      isActive: true,
     }
 
     if (search) {
@@ -69,7 +69,6 @@ export const getProducts = async (req: Request, res: Response) => {
         mode: 'insensitive',
       }
     }
-
 
     const skip = (page - 1) * pageSize
 
@@ -95,10 +94,19 @@ export const getProducts = async (req: Request, res: Response) => {
         ),
     ])
 
+    const suggestions =
+      total === 0 && page === 1 && search.length >= 3
+        ? await suggestProducts({
+          keyword: search,
+          category          
+        })
+        : []
+
     res.setHeader('Cache-Control', 'no-store')
 
     return res.json({
       data: products,
+      suggestions,
       meta: {
         current_page: page,
         total_pages: Math.ceil(total / pageSize),

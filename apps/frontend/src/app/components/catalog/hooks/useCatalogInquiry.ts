@@ -27,6 +27,7 @@ export const useCatalogInquiry = (isNonCustomer: boolean) => {
     loadMore: loadMoreCatalog,
     total: catalogTotal,
     error: catalogError,
+    isSuggestedResult,
   } = useCatalogProducts(
     isNonCustomer ? undefined : catalogMode === 'history' ? 'actual' : 'pricelist',
   )
@@ -40,12 +41,12 @@ export const useCatalogInquiry = (isNonCustomer: boolean) => {
       items.some((item) => item.productId === productId)
         ? items.filter((item) => item.productId !== productId)
         : [
-            ...items,
-            {
-              productId,
-              name: product.itemName ?? product.itemCode ?? 'Produk',
-            },
-          ],
+          ...items,
+          {
+            productId,
+            name: product.itemName ?? product.itemCode ?? 'Produk',
+          },
+        ],
     )
   }
 
@@ -91,5 +92,6 @@ export const useCatalogInquiry = (isNonCustomer: boolean) => {
     catalogError,
     addInquiryProduct,
     submitInquiry,
+    isSuggestedResult,
   }
 }

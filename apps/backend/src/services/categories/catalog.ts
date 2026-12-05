@@ -7,6 +7,7 @@ import {
   customerPurchasedItemCodes,
 } from '@/services/customer-catalog'
 import { CACHE_KEYS, CACHE_TTL } from '../cache'
+import { suggestProducts } from '../products'
 
 export type CatalogProduct = Awaited<ReturnType<typeof prisma.product.findMany>>[number]
 
@@ -16,6 +17,7 @@ export type CatalogOptions = {
   category: string
   search: string
   customerId?: string
+  fuzzy?: boolean
 }
 
 const searchWhere = (search: string): ProductWhereInput =>
@@ -31,13 +33,17 @@ const searchWhere = (search: string): ProductWhereInput =>
 const byName = { itemName: 'asc' as const }
 
 const productWhere = (
-  options: Pick<CatalogOptions, 'category' | 'search'>,
+  options: Pick<CatalogOptions, 'category' | 'search' | 'fuzzy'>,
 ): ProductWhereInput => ({
   isActive: true,
+
   ...(options.category
     ? { productCategory: options.category }
     : {}),
-  ...searchWhere(options.search),
+
+  ...(!options.fuzzy
+    ? searchWhere(options.search)
+    : {}),
 })
 
 const findProducts = (
@@ -83,6 +89,54 @@ const findProducts = (
   )
 }
 
+const findCatalogProducts = async (
+  options: CatalogOptions,
+): Promise<CatalogProduct[]> => {
+  const where = productWhere(options)
+
+  if (!options.fuzzy) {
+    return findProducts(where)
+  }
+
+  if (options.search.length < 3) {
+    return []
+  }
+
+  const suggestions = await suggestProducts({
+    keyword: options.search,
+    category: options.category
+  })
+
+  if (!suggestions.length) {
+    return []
+  }
+
+  const itemCodes = suggestions.map(
+    (product) => product.itemCode,
+  )
+
+  const products = await findProducts({
+    ...where,
+    itemCode: {
+      in: itemCodes,
+    },
+  })
+
+  const productMap = new Map(
+    products.map((product) => [
+      normalizeItemCode(product.itemCode),
+      product,
+    ]),
+  )
+
+  return itemCodes.flatMap((itemCode) => {
+    const product = productMap.get(
+      normalizeItemCode(itemCode),
+    )
+
+    return product ? [product] : []
+  })
+}
 
 // Purchased products come first; normalize item codes before deduplication.
 const mergeDistinct = (
@@ -148,7 +202,6 @@ export const loadCatalog = async (
   priceCustomerId: bigint | null
 }> => {
   const { category, customerId } = options
-  const where = productWhere(options)
 
   if (req.user?.role.name === 'customer') {
     const customer = await currentCustomer(req)
@@ -162,7 +215,7 @@ export const loadCatalog = async (
 
     if (category) {
       return {
-        products: await findProducts(where),
+        products: await findCatalogProducts(options),
         priceCustomerId: customer.id,
       }
     }
@@ -172,7 +225,7 @@ export const loadCatalog = async (
         customer.CardCode,
         customer.IndustryC ?? null,
       ),
-      findProducts(where),
+      findCatalogProducts(options),
     ])
 
     return {
@@ -182,11 +235,14 @@ export const loadCatalog = async (
   }
 
   if (customerId) {
-    const target = await resolveTargetCustomer(req, customerId)
+    const target = await resolveTargetCustomer(
+      req,
+      customerId,
+    )
 
     const [codes, products] = await Promise.all([
       customerPurchasedItemCodes(target.CardCode),
-      findProducts(where),
+      findCatalogProducts(options),
     ])
 
     return {
@@ -196,7 +252,7 @@ export const loadCatalog = async (
   }
 
   return {
-    products: await findProducts(where),
+    products: await findCatalogProducts(options),
     priceCustomerId: null,
   }
 }

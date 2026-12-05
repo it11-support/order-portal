@@ -50,6 +50,7 @@ const CatalogPage = () => {
     catalogError,
     addInquiryProduct,
     submitInquiry,
+    isSuggestedResult,
   } = useCatalogInquiry(isNonCustomer)
 
   const error = categoriesError || catalogError
@@ -99,6 +100,7 @@ const CatalogPage = () => {
           onToggleInquiry={addInquiryProduct}
           cart={cart}
           catalogRef={catalogRef}
+          isSuggestedResult={isSuggestedResult}
         />
 
         {isCustomer && catalogMode === 'history' && <ActiveCartList />}

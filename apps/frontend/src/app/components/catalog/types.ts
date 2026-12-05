@@ -48,6 +48,7 @@ export type CatalogProductsProps = {
   onToggleInquiry: (product: CatalogProduct) => void
   cart: Cart
   catalogRef: RefObject<HTMLElement | null>
+  isSuggestedResult: boolean
 }
 
 export type InquiryActionBarProps = {

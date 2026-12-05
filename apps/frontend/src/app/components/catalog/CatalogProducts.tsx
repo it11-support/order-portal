@@ -26,6 +26,7 @@ const CatalogProducts = ({
   onToggleInquiry,
   cart,
   catalogRef,
+  isSuggestedResult,
 }: CatalogProductsProps) => {
   return (
     <section ref={catalogRef} id="catalog-products" className="space-y-5 scroll-mt-6">
@@ -88,9 +89,9 @@ const CatalogProducts = ({
           </div>
         </div>
 
-        {!loading && total > 0 && (
+        {!loading && products.length > 0 && (
           <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-            {total} produk
+            {isSuggestedResult ? `${products.length} saran` : `${total} produk`}
           </span>
         )}
       </div>
@@ -156,7 +157,7 @@ const CatalogProducts = ({
             <ProductList products={products} cart={cart} />
           )}
 
-          {!reachingEnd && (
+          {!reachingEnd && !isSuggestedResult && (
             <div className="flex items-center gap-4">
               <hr className="flex-1 border-border" />
 

@@ -14,8 +14,6 @@ const CustomerCardView = (props: CustomerCardViewProps) => {
     busyId,
     customers,
     isLoading,
-    isFetching,
-    isEmpty,
     setLoginEnabled,
     handleReset,
   } = customerList
@@ -107,11 +105,7 @@ const CustomerCardView = (props: CustomerCardViewProps) => {
             </div>
           ))}
 
-          {isEmpty && !isFetching && (
-            <p className="text-center py-12 text-sm text-muted-foreground">
-              Tidak ada data yang ditemukan.
-            </p>
-          )}
+          
         </>
       )}
     </div>

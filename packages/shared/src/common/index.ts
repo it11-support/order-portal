@@ -2,6 +2,7 @@ import { MetaData } from '../pagination'
 
 export interface ApiResponse<T> {
   data: T[]
+  suggestions?: T[]
   meta: MetaData
 }
 

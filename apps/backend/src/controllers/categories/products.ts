@@ -61,34 +61,103 @@ export const getProductsByCategory = async (
     return
   }
 
-  let catalog: Awaited<ReturnType<typeof loadCatalog>>
-
   try {
-    catalog = await loadCatalog(req, query)
+    const catalog = await loadCatalog(req, query)
+
+    const { prices, filtered } =
+      await prepareCatalogProducts(
+        catalog,
+        query.priceSource,
+      )
+
+    const total = filtered.length
+    const offset = (query.page - 1) * query.pageSize
+
+    const products = query.shouldPaginate
+      ? filtered.slice(offset, offset + query.pageSize)
+      : filtered
+
+    const data = products.length
+      ? serializeCatalogProducts(
+        products,
+        prices,
+        await loadPriceChanges(
+          catalog.priceCustomerId,
+          products,
+        ),
+      )
+      : []
+
+    const shouldSuggest =
+      total === 0 &&
+      query.page === 1 &&
+      query.search.length >= 3 &&
+      (
+        req.user?.role.name !== 'customer' ||
+        catalog.priceCustomerId !== null
+      )
+
+    let suggestions: typeof data = []
+
+    if (shouldSuggest) {
+      const suggestedCatalog = await loadCatalog(req, {
+        ...query,
+        fuzzy: true,
+      })
+
+      if (suggestedCatalog.products.length) {
+        const suggested = await prepareCatalogProducts(
+          suggestedCatalog,
+          query.priceSource,
+        )
+
+        const suggestedProducts =
+          suggested.filtered.slice(0, 5)
+
+        if (suggestedProducts.length) {
+          suggestions = serializeCatalogProducts(
+            suggestedProducts,
+            suggested.prices,
+            await loadPriceChanges(
+              suggestedCatalog.priceCustomerId,
+              suggestedProducts,
+            ),
+          )
+        }
+      }
+    }
+
+    res.setHeader('Cache-Control', 'no-store')
+
+    res.status(200).json({
+      data,
+      suggestions,
+      meta: {
+        current_page: query.page,
+        total_pages: query.shouldPaginate
+          ? Math.ceil(total / query.pageSize)
+          : Number(total > 0),
+        total_records: total,
+        limit: query.shouldPaginate
+          ? query.pageSize
+          : products.length,
+      },
+    })
   } catch (error) {
-    if (!(error instanceof CatalogAccessError)) throw error
+    if (!(error instanceof CatalogAccessError)) {
+      throw error
+    }
 
     res.status(403).json({
       message: error.message,
     })
-    return
   }
+}
 
-  res.setHeader('Cache-Control', 'no-store')
-
-  if (!catalog.products.length) {
-    res.status(200).json({
-      data: [],
-      meta: {
-        current_page: query.page,
-        total_pages: 0,
-        total_records: 0,
-        limit: query.shouldPaginate ? query.pageSize : 0,
-      },
-    })
-    return
-  }
-
+const prepareCatalogProducts = async (
+  catalog: Awaited<ReturnType<typeof loadCatalog>>,
+  priceSource: string,
+) => {
   const prices = await resolveCatalogPrices(
     catalog.priceCustomerId,
     catalog.products,
@@ -98,51 +167,17 @@ export const getProductsByCategory = async (
     catalog.products,
     prices,
     catalog.priceCustomerId !== null,
-    query.priceSource,
+    priceSource,
   )
 
-  if (query.priceSource === 'actual') {
+  if (priceSource === 'actual') {
     filtered.sort((a, b) => {
-      const dateA =
-        prices.get(a.itemCode)?.lastInvoiceDate ?? ''
-
-      const dateB =
-        prices.get(b.itemCode)?.lastInvoiceDate ?? ''
+      const dateA = prices.get(a.itemCode)?.lastInvoiceDate ?? ''
+      const dateB = prices.get(b.itemCode)?.lastInvoiceDate ?? ''
 
       return dateB.localeCompare(dateA)
     })
   }
 
-  const total = filtered.length
-
-  const offset = (query.page - 1) * query.pageSize
-
-  const products = query.shouldPaginate
-    ? filtered.slice(offset, offset + query.pageSize)
-    : filtered
-
-  const data = products.length
-    ? serializeCatalogProducts(
-        products,
-        prices,
-        await loadPriceChanges(
-          catalog.priceCustomerId,
-          products,
-        ),
-      )
-    : []
-
-  res.status(200).json({
-    data,
-    meta: {
-      current_page: query.page,
-      total_pages: query.shouldPaginate
-        ? Math.ceil(total / query.pageSize)
-        : Number(total > 0),
-      total_records: total,
-      limit: query.shouldPaginate
-        ? query.pageSize
-        : products.length,
-    },
-  })
+  return { prices, filtered }
 }

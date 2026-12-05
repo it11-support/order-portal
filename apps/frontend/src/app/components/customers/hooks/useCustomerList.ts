@@ -60,10 +60,24 @@ export const useCustomerList = () => {
     persistSize: false,
   })
 
-  const customers = useMemo(
-    () => pages?.flatMap((page) => page.data) ?? [],
-    [pages],
-  )
+  const customers = useMemo(() => {
+    const unique = new Map()
+
+    for (const page of pages ?? []) {
+      for (const customer of [
+        ...page.data,
+        ...(page.suggestions ?? []),
+      ]) {
+        const id = String(customer.id)
+
+        if (!unique.has(id)) {
+          unique.set(id, customer)
+        }
+      }
+    }
+
+    return Array.from(unique.values())
+  }, [pages])
 
   const setLoginEnabled = async (
     customer: Customer,

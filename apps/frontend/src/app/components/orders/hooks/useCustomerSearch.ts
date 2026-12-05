@@ -16,6 +16,7 @@ export const useCustomerSearch = (step: Step) => {
 
   const {
     customers,
+    isSuggestedResult,
     customersLoading,
     customersValidating,
     customersError,
@@ -68,5 +69,6 @@ export const useCustomerSearch = (step: Step) => {
       debouncedSearch === search.trim(),
 
     customerSuggestions: customers.slice(0, 10),
+    isSuggestedResult,
   }
 }

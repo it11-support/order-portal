@@ -89,6 +89,7 @@ const SalesOrderEntryPage = () => {
     customerResultsReady,
     customerSuggestions,
     customers,
+    isSuggestedResult,
   } = customerSearch
   const {
     historyProducts,
@@ -101,6 +102,8 @@ const SalesOrderEntryPage = () => {
     pricelistError,
     productSuggestions,
     suggestionsLoading,
+    historyIsSuggestedResult,
+    pricelistIsSuggestedResult,
   } = catalog
   const { lines, addLine, setLineQty, removeLine, total, totalQty } = cart
   const { allDrafts, resumeDraft, saveDraft, cancelDraft, submit } = draft
@@ -171,6 +174,7 @@ const SalesOrderEntryPage = () => {
             selectCustomer={selectCustomer}
             customerSearchRef={customerSearch.customerSearchRef}
             customerOptionRefs={customerSearch.customerOptionRefs}
+            isSuggestedResult={isSuggestedResult}
           />
         )}
         {/* Step 2: Product - Enterprise workspace */}
@@ -203,7 +207,8 @@ const SalesOrderEntryPage = () => {
               setProductSuggestionsOpen,
               activeSuggestionIndex,
               setActiveSuggestionIndex,
-              suggestionsLoading,
+              suggestionsLoading:
+                suggestionsLoading || productSearch.trim() !== form.debouncedProductSearch.trim(),
               productSuggestions,
               suggestionRefs,
               openProductCart,
@@ -219,6 +224,7 @@ const SalesOrderEntryPage = () => {
               setHistoryPage,
               historyLoading,
               historyError,
+              historyIsSuggestedResult,
 
               pricelistProducts,
               pricelistMeta,
@@ -226,6 +232,7 @@ const SalesOrderEntryPage = () => {
               setPricelistPage,
               pricelistLoading,
               pricelistError,
+              pricelistIsSuggestedResult,
             }}
             cartDialog={{
               cartDialogProduct,

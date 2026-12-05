@@ -45,6 +45,7 @@ const SearchPage = () => {
     loadMore: loadMoreCatalogProducts,
     total: catalogTotal,
     error: catalogError,
+    isSuggestedResult,
   } = useCatalogProducts()
   const loading = categoriesLoading || productsLoading
   const query = useMemo(
@@ -177,11 +178,13 @@ const SearchPage = () => {
           ) : (
             <div className="space-y-5">
               <p className="text-xs text-muted-foreground font-semibold" aria-live="polite">
-                {isSearching
-                  ? `${catalogTotal || filteredProducts.length} produk untuk "${query.search}"`
-                  : selectedCategory
-                    ? `${catalogTotal || filteredProducts.length} produk pada kategori ini`
-                    : `${catalogTotal || filteredProducts.length} produk`}
+                {isSuggestedResult
+                  ? `${filteredProducts.length} saran produk untuk "${query.search}"`
+                  : isSearching
+                    ? `${catalogTotal || filteredProducts.length} produk untuk "${query.search}"`
+                    : selectedCategory
+                      ? `${catalogTotal || filteredProducts.length} produk pada kategori ini`
+                      : `${catalogTotal || filteredProducts.length} produk`}
               </p>
               <MemoProductList products={filteredProducts} cart={cart} />
               {!catalogIsReachingEnd && (

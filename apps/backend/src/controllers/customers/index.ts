@@ -1,5 +1,5 @@
 import { CustomersWhereInput } from '@/generated/prisma/models'
-import { parsePagination, prisma } from '@utils'
+import { parsePagination, prisma, searchWithFallback } from '@utils'
 import { Request, Response } from 'express'
 import { DEFAULT_LIMIT } from '@repo/shared'
 import { AuthenticatedRequest } from '@auth'
@@ -17,7 +17,7 @@ import {
   saveCustomerLogin,
 } from '@/services/customer-login'
 import { CustomerLoginError } from '@/services/customer-login/validation'
-import { getCustomerActivity } from '@/services'
+import { getCustomerActivity, suggestCustomers } from '@/services'
 
 export const disableCustomerLogin = async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.id)
@@ -194,14 +194,28 @@ export const getCustomers = async (
       : {}),
   }
 
-  const customerKeys = await prisma.customers.findMany({
-    where,
-    select: {
-      id: true,
-      CardCode: true,
-      CardName: true,
-    },
-  })
+  const { data: customerKeys, suggestions } =
+    await searchWithFallback({
+      keyword: search,
+
+      search: () =>
+        prisma.customers.findMany({
+          where,
+          select: {
+            id: true,
+            CardCode: true,
+            CardName: true,
+          },
+        }),
+
+      suggest: () =>
+        suggestCustomers({
+          keyword: search,
+          role,
+          slpCode,
+          customerId: req.user?.customerId,
+        }),
+    })
 
   const total = customerKeys.length
 
@@ -215,6 +229,7 @@ export const getCustomers = async (
   if (skip >= total) {
     res.status(200).json({
       data: [],
+      suggestions,
       pagination,
     })
     return
@@ -301,6 +316,7 @@ export const getCustomers = async (
 
   res.status(200).json({
     data,
+    suggestions,
     pagination,
   })
 }
