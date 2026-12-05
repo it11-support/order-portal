@@ -8,6 +8,7 @@ import { Shell } from '@layouts'
 import type { OrderStatus, RequestKind } from '@repo/shared'
 import { useAdminOrders } from './hooks'
 import { COPY } from './constants'
+import OrderDateFilter from '../common/OrderDateFilter'
 
 const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
   const copy = COPY[kind]
@@ -18,6 +19,8 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
     statuses,
     statusFilter,
     setStatusFilter,
+    setDateFrom,
+    setDateTo,
     isLoading,
     isFetching,
     isEmpty,
@@ -100,6 +103,14 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
           ))}
         </div>
 
+        {/* Filter tanggal */}
+        <OrderDateFilter
+          onApply={(from, to) => {
+            setDateFrom(from)
+            setDateTo(to)
+          }}
+        />
+
         {/* Daftar pesanan / inquiry */}
         {!isLoading && !error && isEmpty ? (
           <div className="py-12 text-center text-muted-foreground">
@@ -151,9 +162,7 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
                   </p>
                 )}
 
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {order.items.length} produk                  
-                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{order.items.length} produk</p>
               </button>
             ))}
           </div>

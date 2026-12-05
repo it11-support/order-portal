@@ -11,6 +11,17 @@ export const useAdminOrders = (kind: RequestKind = 'order') => {
 
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all')
 
+  const [dateFrom, setDateFrom] = useState<Date | null>(null)
+  const [dateTo, setDateTo] = useState<Date | null>(null)
+
+  const formatDate = (date: Date) => {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+
+    return `${year}-${month}-${day}`
+  }
+
   const getKey = (pageIndex: number, previousPageData: OrdersResponse | null) => {
     if (previousPageData && !previousPageData.pagination.hasNextPage) {
       return null
@@ -25,6 +36,8 @@ export const useAdminOrders = (kind: RequestKind = 'order') => {
     if (statusFilter !== 'all') {
       params.set('status', statusFilter)
     }
+    if (dateFrom) params.set('dateFrom', formatDate(dateFrom))
+    if (dateTo) params.set('dateTo', formatDate(dateTo))
 
     return `/requests?${params.toString()}`
   }
@@ -87,5 +100,9 @@ export const useAdminOrders = (kind: RequestKind = 'order') => {
     mutate,
     loadMore,
     openOrder,
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
   }
 }

@@ -2,7 +2,7 @@ import type { Response } from 'express'
 import type { AuthenticatedRequest } from '@auth'
 import type { PortalRequestWhereInput } from '@/generated/prisma/models'
 
-import { prisma } from '@/utils'
+import { parseDateRange, prisma } from '@/utils'
 import { currentCustomer } from '@/services/customer-catalog'
 import { reconcileRequests } from '@/services/sap-sync'
 import { actorOf, deniedMessage, customerSelect } from '@/services/requests/access'
@@ -120,7 +120,7 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
     where.kind = kind
   }
 
-  // Filter customer (logika asli)
+  // Filter customer
   const customerFilter = req.query.customerId
 
   if (customerFilter !== undefined) {
@@ -139,10 +139,24 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
     }
   }
 
-  // Statistik tanpa filter status
+  // Filter tanggal
+  try {
+    const dateRange = parseDateRange(
+      req.query.dateFrom,
+      req.query.dateTo,
+    )
+
+    if (dateRange) {
+      where.createdAt = dateRange
+    }
+  } catch {
+    return deny(res, 'Rentang tanggal tidak valid.', 400)
+  }
+
+  // Statistik tanpa filter status, tetapi tetap mengikuti filter tanggal
   const statsWhere: PortalRequestWhereInput = { ...where }
 
-  // Filter status (validasi asli)
+  // Filter status
   const statusFilter = req.query.status
 
   if (statusFilter !== undefined) {
@@ -156,7 +170,10 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
   // Pagination
   const page = parsePositiveInt(req.query.page, 1)
 
-  const limit = Math.min(parsePositiveInt(req.query.limit, DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE)
+  const limit = Math.min(
+    parsePositiveInt(req.query.limit, DEFAULT_PAGE_SIZE),
+    MAX_PAGE_SIZE,
+  )
 
   const skip = (page - 1) * limit
 
