@@ -1,32 +1,43 @@
 import type { InventoryHealthSummary } from '@repo/shared'
+import { RISK_CONFIG } from './riskConfig'
 
 type Props = {
   summary: InventoryHealthSummary
 }
 
 const SEGMENTS = [
-  { key: 'healthy', label: 'Healthy', color: '#16a34a' },
-  { key: 'warning', label: 'Warning', color: '#eab308' },
-  { key: 'critical', label: 'Critical', color: '#f97316' },
-  { key: 'out_of_stock', label: 'Out of Stock', color: '#dc2626' },
-  { key: 'no_movement', label: 'No Movement', color: '#94a3b8' },
+  {
+    key: 'healthy',
+    ...RISK_CONFIG.HEALTHY,
+  },
+  {
+    key: 'warning',
+    ...RISK_CONFIG.WARNING,
+  },
+  {
+    key: 'critical',
+    ...RISK_CONFIG.CRITICAL,
+  },
+  {
+    key: 'out_of_stock',
+    ...RISK_CONFIG.OUT_OF_STOCK,
+  },
+  {
+    key: 'no_movement',
+    ...RISK_CONFIG.NO_MOVEMENT,
+  },
 ] as const
 
 const InventoryHealthChart = ({ summary }: Props) => {
   const total = summary.total
 
-  const percentage = (value: number) =>
-    total > 0 ? (value / total) * 100 : 0
+  const percentage = (value: number) => (total > 0 ? (value / total) * 100 : 0)
 
   const healthyPercentage = percentage(summary.healthy)
 
-  const availabilityPercentage = percentage(
-    total - summary.out_of_stock,
-  )
+  const availabilityPercentage = percentage(total - summary.out_of_stock)
 
-  const riskPercentage = percentage(
-    summary.warning + summary.critical,
-  )
+  const riskPercentage = percentage(summary.warning + summary.critical)
 
   const segments = SEGMENTS.map((segment, index) => ({
     ...segment,
@@ -42,13 +53,9 @@ const InventoryHealthChart = ({ summary }: Props) => {
     <div className="space-y-4 rounded-xl border border-border bg-white p-4">
       {/* Header */}
       <div>
-        <h3 className="text-sm font-semibold">
-          Inventory Health
-        </h3>
+        <h3 className="text-sm font-semibold">Inventory Health</h3>
 
-        <p className="text-xs text-muted-foreground">
-          {total} produk prioritas
-        </p>
+        <p className="text-xs text-muted-foreground">{total} produk prioritas</p>
       </div>
 
       {/* Donut Chart */}
@@ -59,14 +66,7 @@ const InventoryHealthChart = ({ summary }: Props) => {
           role="img"
           aria-label={`Inventory health ${healthyPercentage.toFixed(1)} persen`}
         >
-          <circle
-            cx="80"
-            cy="80"
-            r="64"
-            fill="none"
-            stroke="#e2e8f0"
-            strokeWidth="18"
-          />
+          <circle cx="80" cy="80" r="64" fill="none" stroke="#e2e8f0" strokeWidth="18" />
 
           {segments
             .filter((segment) => segment.value > 0)
@@ -90,21 +90,11 @@ const InventoryHealthChart = ({ summary }: Props) => {
               </circle>
             ))}
 
-          <text
-            x="80"
-            y="78"
-            textAnchor="middle"
-            className="fill-slate-900 text-[28px] font-bold"
-          >
+          <text x="80" y="78" textAnchor="middle" className="fill-slate-900 text-[28px] font-bold">
             {healthyPercentage.toFixed(0)}%
           </text>
 
-          <text
-            x="80"
-            y="96"
-            textAnchor="middle"
-            className="fill-slate-500 text-[11px]"
-          >
+          <text x="80" y="96" textAnchor="middle" className="fill-slate-500 text-[11px]">
             Healthy
           </text>
         </svg>
@@ -113,24 +103,17 @@ const InventoryHealthChart = ({ summary }: Props) => {
       {/* Legend */}
       <div className="space-y-2">
         {segments.map((segment) => (
-          <div
-            key={segment.key}
-            className="flex items-center justify-between gap-2"
-          >
+          <div key={segment.key} className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span
                 className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: segment.color }}
               />
 
-              <span className="text-xs text-muted-foreground">
-                {segment.label}
-              </span>
+              <span className="text-xs text-muted-foreground">{segment.label}</span>
             </div>
 
-            <span className="text-sm font-semibold tabular-nums">
-              {segment.value}
-            </span>
+            <span className="text-sm font-semibold tabular-nums">{segment.value}</span>
           </div>
         ))}
       </div>
@@ -138,9 +121,7 @@ const InventoryHealthChart = ({ summary }: Props) => {
       {/* Summary */}
       <div className="grid grid-cols-2 divide-x divide-border border-t border-border pt-4">
         <div className="pr-3">
-          <p className="text-xs text-muted-foreground">
-            Stock Availability
-          </p>
+          <p className="text-xs text-muted-foreground">Stock Availability</p>
 
           <p className="mt-1 text-xl font-bold text-green-600">
             {availabilityPercentage.toFixed(0)}%
@@ -148,13 +129,9 @@ const InventoryHealthChart = ({ summary }: Props) => {
         </div>
 
         <div className="pl-3">
-          <p className="text-xs text-muted-foreground">
-            Stockout Risk
-          </p>
+          <p className="text-xs text-muted-foreground">Stockout Risk</p>
 
-          <p className="mt-1 text-xl font-bold text-amber-600">
-            {riskPercentage.toFixed(0)}%
-          </p>
+          <p className="mt-1 text-xl font-bold text-amber-600">{riskPercentage.toFixed(0)}%</p>
         </div>
       </div>
     </div>

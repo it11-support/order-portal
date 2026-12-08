@@ -18,6 +18,18 @@ export interface InventoryStockoutItem {
   item_code: string
   item_name: string
   inventory_unit: string
+  avg_daily_7: number
+  avg_daily_30: number
+  avg_daily_90: number
+
+  repeat_customer_ratio: number
+
+  sales_frequency: number
+  repeat_customers: number
+  avg_invoice_qty: number
+  order_coverage: number
+  
+  days_since_last_sale: number
 
   on_hand: number
   committed: number

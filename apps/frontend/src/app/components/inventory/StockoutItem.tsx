@@ -1,6 +1,8 @@
 import { TrendingUp, TrendingDown, Minus, Truck, ChevronDown } from 'lucide-react'
 import type { InventoryStockoutItem } from '@repo/shared'
 import StockoutItemDetail from './StockoutItemDetail'
+import { RISK_CONFIG } from './riskConfig'
+import { formatNumber } from './utils'
 
 type Props = {
   item: InventoryStockoutItem
@@ -8,13 +10,9 @@ type Props = {
   onToggle: () => void
 }
 
-const formatNumber = (value: number) =>
-  value.toLocaleString('id-ID', {
-    maximumFractionDigits: 2,
-  })
-
 const StockoutItem = ({ item, expanded, onToggle }: Props) => {
-  const isCritical = item.stock_risk === 'CRITICAL'
+  const risk = RISK_CONFIG[item.stock_risk]
+  const isOutOfStock = item.stock_risk === 'OUT_OF_STOCK'
 
   const days = item.days_of_stock
 
@@ -29,8 +27,6 @@ const StockoutItem = ({ item, expanded, onToggle }: Props) => {
         ? TrendingUp
         : TrendingDown
 
-  const riskColor = isCritical ? 'text-red-600' : 'text-amber-600'
-
   return (
     <div>
       <button
@@ -44,17 +40,19 @@ const StockoutItem = ({ item, expanded, onToggle }: Props) => {
         {/* Product & Forecast */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted-foreground">{item.item_code}</p>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              <span>{item.item_code}</span>
+            </div>
 
             <h4 className="mt-1 text-sm font-medium leading-snug">{item.item_name}</h4>
           </div>
 
           <div className="shrink-0 text-right">
-            <p className={`text-lg font-bold tabular-nums ${riskColor}`}>
+            <p className={`text-lg font-bold tabular-nums ${risk.text}`}>
               {days !== null ? `${days.toFixed(1)} hari` : '—'}
             </p>
 
-            <p className={`text-xs ${riskColor}`}>{isCritical ? 'Critical' : 'Warning'}</p>
+            <p className={`text-xs font-medium ${risk.text}`}>{risk.label}</p>
           </div>
 
           <ChevronDown
@@ -66,11 +64,13 @@ const StockoutItem = ({ item, expanded, onToggle }: Props) => {
         </div>
 
         {/* Stock Coverage */}
-        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+        <div
+          className={`h-1.5 overflow-hidden rounded-full ${
+            isOutOfStock ? 'bg-red-100' : 'bg-slate-100'
+          }`}
+        >
           <div
-            className={`h-full rounded-full transition-all ${
-              isCritical ? 'bg-red-500' : 'bg-amber-500'
-            }`}
+            className={`h-full rounded-full transition-all ${risk.bar}`}
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -80,7 +80,9 @@ const StockoutItem = ({ item, expanded, onToggle }: Props) => {
           <div>
             <p className="text-xs text-muted-foreground">Available</p>
 
-            <p className="mt-1 text-sm font-semibold tabular-nums">
+            <p
+              className={`mt-1 text-sm font-semibold tabular-nums ${isOutOfStock ? risk.text : ''}`}
+            >
               {formatNumber(item.available_stock)}{' '}
               <span className="text-xs font-normal">{item.inventory_unit}</span>
             </p>
@@ -118,7 +120,11 @@ const StockoutItem = ({ item, expanded, onToggle }: Props) => {
         {/* Incoming Stock */}
         <div
           className={`flex items-center gap-2 text-xs ${
-            item.incoming > 0 ? 'text-muted-foreground' : 'text-amber-600'
+            item.incoming > 0
+              ? 'text-muted-foreground'
+              : isOutOfStock
+                ? 'text-red-600'
+                : 'text-amber-600'
           }`}
         >
           <Truck size={14} className="shrink-0" />

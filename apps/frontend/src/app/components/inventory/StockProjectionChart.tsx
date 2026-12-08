@@ -8,6 +8,8 @@ import {
   YAxis,
 } from 'recharts'
 import type { InventoryStockoutItem } from '@repo/shared'
+import { RISK_CONFIG } from './riskConfig'
+import { formatNumber } from './utils'
 
 type Props = {
   item: InventoryStockoutItem
@@ -15,26 +17,21 @@ type Props = {
 
 const PROJECTION_DAYS = 7
 
-const formatNumber = (value: number) =>
-  value.toLocaleString('id-ID', {
-    maximumFractionDigits: 2,
-  })
-
 const StockProjectionChart = ({ item }: Props) => {
+  const risk = RISK_CONFIG[item.stock_risk]
+
   const data = Array.from({ length: PROJECTION_DAYS + 1 }, (_, day) => ({
     day: day === 0 ? 'Today' : `+${day}`,
     stock: Math.max(item.available_stock - item.sales_velocity * day, 0),
   }))
 
-  const color = item.stock_risk === 'CRITICAL' ? '#ef4444' : '#f59e0b'
-
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <div>
         <h5 className="text-xs font-semibold">Stock Projection</h5>
 
         <p className="text-xs text-muted-foreground">
-          Proyeksi stok 7 hari ke depan · {item.inventory_unit}
+          Proyeksi stok 7 hari · {item.inventory_unit}
         </p>
       </div>
 
@@ -55,6 +52,7 @@ const StockProjectionChart = ({ item }: Props) => {
 
             <YAxis
               width={45}
+              domain={[0, (dataMax: number) => Math.max(dataMax, 1)]}
               tick={{ fontSize: 10 }}
               axisLine={false}
               tickLine={false}
@@ -79,8 +77,8 @@ const StockProjectionChart = ({ item }: Props) => {
             <Area
               type="linear"
               dataKey="stock"
-              stroke={color}
-              fill={color}
+              stroke={risk.color}
+              fill={risk.color}
               fillOpacity={0.1}
               strokeWidth={2}
               dot={{ r: 3 }}
@@ -89,6 +87,10 @@ const StockProjectionChart = ({ item }: Props) => {
           </AreaChart>
         </ResponsiveContainer>
       </div>
+
+      <p className="text-[11px] text-muted-foreground">
+        Proyeksi berdasarkan sales velocity, tanpa incoming stock.
+      </p>
     </div>
   )
 }
