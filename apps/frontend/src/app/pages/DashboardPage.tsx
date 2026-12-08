@@ -4,6 +4,7 @@ import { Shell } from '@layouts'
 import { useAuth } from '@contexts'
 import { swrFetcher } from '@lib'
 import useSWR from 'swr'
+import InventoryOverview from '../components/inventory/InventoryOverview'
 
 type CustomerStatsResponse = {
   data: {
@@ -79,23 +80,32 @@ const DashboardPage = () => {
           <Loader label="Memuat dashboard..." className="py-20" />
         ) : (
           <>
-            <h3 className="text-lg font-bold text-foreground mb-2">Customer</h3>
+            <div className="min-w-0 space-y-4">
+              <InventoryOverview />
+              <h3 className="text-lg font-bold text-foreground mb-2">Customer</h3>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {stats.map((s) => (
-                <div
-                  key={s.label}
-                  className="bg-white rounded-xl border border-border p-4 text-center"
-                >
-                  <div className="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center mx-auto mb-2">
-                    <s.icon size={20} className="text-muted-foreground" />
+              <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3">
+                {stats.map((s) => (
+                  <div
+                    key={s.label}
+                    className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-white p-3"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary">
+                      <s.icon size={20} className="text-muted-foreground" />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium text-muted-foreground">
+                        {s.label}
+                      </p>
+
+                      <p className="mt-0.5 text-xl font-bold tabular-nums text-foreground">
+                        {s.value}
+                      </p>
+                    </div>
                   </div>
-
-                  <p className="text-xs text-muted-foreground font-semibold">{s.label}</p>
-
-                  <p className="text-2xl font-bold text-foreground mt-0.5">{s.value}</p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </>
         )}

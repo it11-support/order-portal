@@ -15,3 +15,8 @@ export const getSapStock = async (itemcode: string) => {
 
   return data
 }
+
+export const getSapInventoryHealth = async () => {
+  const { data } = await sapApi.get('/api/inventory-health')
+  return data
+}

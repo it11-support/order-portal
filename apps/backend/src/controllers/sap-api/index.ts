@@ -1,4 +1,4 @@
-import { getSapPrice, getSapStock } from '@/services/sap-api'
+import { getSapInventoryHealth, getSapPrice, getSapStock } from '@/services/sap-api'
 import type { RequestHandler } from 'express'
 
 export const checkPrice: RequestHandler = async (req, res) => {
@@ -27,6 +27,14 @@ export const checkStock: RequestHandler = async (req, res) => {
   }
 
   const data = await getSapStock(itemcode)
+
+  res.json(data)
+}
+
+
+export const checkInventoryHelah: RequestHandler = async (req, res) => {
+
+  const data = await getSapInventoryHealth()
 
   res.json(data)
 }
