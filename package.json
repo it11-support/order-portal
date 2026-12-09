@@ -35,7 +35,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint-config-prettier": "^10.1.9",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "prisma": "^7.10.1",
     "rollup-plugin-visualizer": "^7.3.0",
     "turbo": "^2.11.13",

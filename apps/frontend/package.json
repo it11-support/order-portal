@@ -51,7 +51,7 @@
     "eslint": "^10.16.0",
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-unused-imports": "^4.4.1",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "rollup-plugin-visualizer": "7.3.0",
     "tailwindcss": "4.3.5",
     "typescript": "^6.0.3",
