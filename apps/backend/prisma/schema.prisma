@@ -80,8 +80,8 @@ model Customers {
   Subgroup Subgroups? @relation(fields: [IndustryC], references: [IndCode])
 
   salesPerson SalesPerson? @relation(fields: [SlpCode], references: [slpCode])
-  ShipType  Int?    @map("ship_type")
-  TrnspName String? @map("trnsp_name") @db.VarChar(100)
+  ShipType    Int?         @map("ship_type")
+  TrnspName   String?      @map("trnsp_name") @db.VarChar(100)
 
   user         User?
   requests     PortalRequest[]
@@ -155,16 +155,16 @@ model CustomerItemPrice {
   lastChangedAt   DateTime? @map("last_changed_at")
   lastPurchasedAt DateTime? @map("last_purchased_at") @db.Timestamp(0)
 
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @map("updated_at") @db.Timestamp(0)
-  lastInvoicePrice Decimal?  @map("last_invoice_price") @db.Decimal(19, 6)
-  lastInvoiceDate  DateTime? @map("last_invoice_date") @db.Timestamp(6)
-  lastInvoiceNum   String?   @map("last_invoice_num") @db.VarChar(50)
-  discountSource        String    @default("none") @map("discount_source") @db.VarChar(10)
-  lastInvoiceDiscount   Decimal?  @map("last_invoice_discount") @db.Decimal(9, 4)
-  lastInvoiceBasePrice  Decimal?  @map("last_invoice_base_price") @db.Decimal(19, 6)
-  customer Customers @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  item    Product   @relation(fields: [itemCode], references: [itemCode], onDelete: Cascade, onUpdate: Cascade)
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @map("updated_at") @db.Timestamp(0)
+  lastInvoicePrice     Decimal?  @map("last_invoice_price") @db.Decimal(19, 6)
+  lastInvoiceDate      DateTime? @map("last_invoice_date") @db.Timestamp(6)
+  lastInvoiceNum       String?   @map("last_invoice_num") @db.VarChar(50)
+  discountSource       String    @default("none") @map("discount_source") @db.VarChar(10)
+  lastInvoiceDiscount  Decimal?  @map("last_invoice_discount") @db.Decimal(9, 4)
+  lastInvoiceBasePrice Decimal?  @map("last_invoice_base_price") @db.Decimal(19, 6)
+  customer             Customers @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  item                 Product   @relation(fields: [itemCode], references: [itemCode], onDelete: Cascade, onUpdate: Cascade)
 
   @@id([customerId, itemCode])
   @@index([itemCode])
@@ -540,4 +540,145 @@ model Notification {
 
   @@index([userId, read, dismissed, createdAt])
   @@map("notifications")
+}
+
+model ReplenishmentPolicy {
+  id BigInt @id @default(autoincrement())
+
+  itemCode      String @map("item_code") @db.VarChar(50)
+  warehouseCode String @map("warehouse_code") @db.VarChar(8)
+
+  leadTimeDays Int?     @map("lead_time_days")
+  safetyDays   Decimal? @map("safety_days") @db.Decimal(10, 4)
+  reviewDays   Int?     @map("review_days")
+
+  minOrderQty   Decimal? @map("min_order_qty") @db.Decimal(19, 6)
+  orderMultiple Decimal? @map("order_multiple") @db.Decimal(19, 6)
+
+  procurementOverride String? @map("procurement_override") @db.VarChar(20)
+
+  isActive Boolean @default(true) @map("is_active")
+  notes    String? @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([itemCode, warehouseCode], map: "replenishment_policies_item_warehouse_key")
+  @@index([warehouseCode, isActive], map: "replenishment_policies_warehouse_active_idx")
+  @@map("replenishment_policies")
+}
+
+model ReplenishmentSupplierPolicy {
+  id BigInt @id @default(autoincrement())
+
+  supplierCode  String @map("supplier_code") @db.VarChar(50)
+  warehouseCode String @map("warehouse_code") @db.VarChar(8)
+
+  leadTimeDays Int? @map("lead_time_days")
+  reviewDays   Int? @map("review_days")
+
+  isActive Boolean @default(true) @map("is_active")
+  notes    String? @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([supplierCode, warehouseCode], map: "replenishment_supplier_policies_supplier_warehouse_key")
+  @@index([warehouseCode, isActive], map: "replenishment_supplier_policies_warehouse_active_idx")
+  @@map("replenishment_supplier_policies")
+}
+
+model ReplenishmentProductionExclusion {
+  id BigInt @id @default(autoincrement())
+
+  docEntry Int  @unique(map: "replenishment_production_exclusions_doc_entry_key") @map("doc_entry")
+  docNum   Int? @map("doc_num")
+
+  itemCode      String @map("item_code") @db.VarChar(50)
+  warehouseCode String @map("warehouse_code") @db.VarChar(8)
+
+  reason   String  @db.Text
+  isActive Boolean @default(false) @map("is_active")
+
+  verifiedBy String?   @map("verified_by") @db.VarChar(100)
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(3)
+
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([warehouseCode, isActive], map: "replenishment_production_exclusions_warehouse_active_idx")
+  @@index([itemCode], map: "replenishment_production_exclusions_item_code_idx")
+  @@map("replenishment_production_exclusions")
+}
+
+model ReplenishmentSyncRun {
+  id            BigInt @id @default(autoincrement())
+  warehouseCode String @map("warehouse_code") @db.VarChar(8)
+  status        String @default("RUNNING") @db.VarChar(20)
+
+  totalItems     Int @default(0) @map("total_items")
+  processedItems Int @default(0) @map("processed_items")
+
+  summary              Json? @db.JsonB
+  purchaseSuggestions  Json? @map("purchase_suggestions") @db.JsonB
+  materialAvailability Json? @map("material_availability") @db.JsonB
+  materialRequirements Json? @map("material_requirements") @db.JsonB
+
+  errorMessage String? @map("error_message") @db.Text
+
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(3)
+
+  results ReplenishmentResult[]
+
+  @@index([warehouseCode, startedAt(sort: Desc)], map: "replenishment_sync_runs_warehouse_started_idx")
+  @@map("replenishment_sync_runs")
+}
+
+model ReplenishmentResult {
+  id BigInt @id @default(autoincrement())
+
+  syncRunId BigInt @map("sync_run_id")
+
+  itemCode      String @map("item_code") @db.VarChar(50)
+  itemName      String @map("item_name") @db.Text
+  warehouseCode String @map("warehouse_code") @db.VarChar(8)
+
+  procurementMethod String? @map("procurement_method") @db.VarChar(20)
+  supplierCode      String? @map("supplier_code") @db.VarChar(50)
+
+  onHand    Decimal? @map("on_hand") @db.Decimal(19, 6)
+  committed Decimal? @db.Decimal(19, 6)
+  available Decimal? @db.Decimal(19, 6)
+  incoming  Decimal? @db.Decimal(19, 6)
+
+  dailyForecast Decimal? @map("daily_forecast") @db.Decimal(19, 6)
+  daysOfStock   Decimal? @map("days_of_stock") @db.Decimal(19, 6)
+
+  suggestedPurchaseQty   Decimal? @map("suggested_purchase_qty") @db.Decimal(19, 6)
+  suggestedProductionQty Decimal? @map("suggested_production_qty") @db.Decimal(19, 6)
+  feasibleProductionQty  Decimal? @map("feasible_production_qty") @db.Decimal(19, 6)
+
+  estimatedPurchaseValue Decimal? @map("estimated_purchase_value") @db.Decimal(24, 6)
+
+  firstStockoutDate DateTime? @map("first_stockout_date") @db.Date
+  daysUntilStockout Int?      @map("days_until_stockout")
+
+  action   String? @db.VarChar(30)
+  priority String? @db.VarChar(20)
+
+  analysis Json @db.JsonB
+
+  asOf     DateTime @map("as_of") @db.Date
+  syncedAt DateTime @default(now()) @map("synced_at") @db.Timestamptz(3)
+
+  syncRun ReplenishmentSyncRun @relation(fields: [syncRunId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_replenishment_results_sync_run")
+
+  @@unique([itemCode, warehouseCode], map: "replenishment_results_item_warehouse_key")
+  @@index([warehouseCode, action], map: "replenishment_results_warehouse_action_idx")
+  @@index([warehouseCode, priority], map: "replenishment_results_warehouse_priority_idx")
+  @@index([syncRunId], map: "replenishment_results_sync_run_idx")
+  @@map("replenishment_results")
 }
