@@ -79,7 +79,7 @@ const CustomerMetrics = ({ item }: Props) => {
         ))}
 
         <p className="text-xs text-muted-foreground">
-          Terjual pada {item.active_sales_days} dari 90 hari terakhir.
+          Terjual {item.active_sales_days} dalam 90 hari terakhir.
         </p>
       </div>
     </section>
