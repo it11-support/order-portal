@@ -1,46 +1,62 @@
 import type { InventoryStockoutItem } from '@repo/shared'
-import StockProjectionChart from './StockProjectionChart'
-import SalesMetrics from './metrics/SalesMetrics'
-import CustomerMetrics from './metrics/CustomerMetrics'
-import ReplenishmentMetrics from './metrics/ReplenishmentMetrics'
-import { RISK_CONFIG } from './riskConfig'
-import { formatNumber, formatDays } from './utils'
+import InventoryStockLevelChart from './InventoryStockLevelChart'
+import { formatNumber } from './utils'
 
 type Props = {
   item: InventoryStockoutItem
 }
 
+type MetricProps = {
+  label: string
+  value: number | string | null | undefined
+  unit?: string
+}
+
+const Metric = ({ label, value, unit }: MetricProps) => (
+  <div className="min-w-0">
+    <p className="text-xs text-muted-foreground">{label}</p>
+
+    <p className="mt-1 text-sm font-semibold tabular-nums">
+      {value == null ? '—' : typeof value === 'number' ? formatNumber(value) : value}
+
+      {value != null && unit && (
+        <span className="ml-1 text-xs font-normal text-muted-foreground">{unit}</span>
+      )}
+    </p>
+  </div>
+)
+
 const StockoutItemDetail = ({ item }: Props) => {
-  const risk = RISK_CONFIG[item.stock_risk]
+  const unit = item.inventory_unit
+
+  const lastOrder =
+    item.days_since_last_order == null
+      ? null
+      : item.days_since_last_order === 0
+        ? 'Hari ini'
+        : `${item.days_since_last_order} hari lalu`
 
   return (
     <div className="min-w-0 space-y-4 rounded-lg border border-border bg-white p-3">
-      <StockProjectionChart item={item} />
+      <InventoryStockLevelChart item={item} />
 
-      {/* Key Metrics */}
-      <div className="grid grid-cols-2 divide-x divide-border">
-        <div className="min-w-0 pr-3">
-          <p className="text-xs text-muted-foreground">Sales Velocity</p>
+      {/* Replenishment Policy */}
+      <div className="grid grid-cols-3 gap-3 border-t border-border pt-3">
+        <Metric label="Safety Stock" value={item.safety_stock} unit={unit} />
 
-          <p className="mt-1 text-lg font-bold tabular-nums">{formatNumber(item.sales_velocity)}</p>
+        <Metric label="Reorder Point" value={item.reorder_point} unit={unit} />
 
-          <p className="text-xs text-muted-foreground">{item.inventory_unit}/hari</p>
-        </div>
-
-        <div className="min-w-0 pl-3">
-          <p className="text-xs text-muted-foreground">Estimated Stockout</p>
-
-          <p className={`mt-1 text-lg font-bold ${risk.text}`}>{formatDays(item.days_of_stock)}</p>
-
-          <p className={`text-xs ${risk.text}`}>{risk.label}</p>
-        </div>
+        <Metric label="Target Stock" value={item.target_stock} unit={unit} />
       </div>
 
-      <ReplenishmentMetrics item={item} />
+      {/* Demand Activity */}
+      <div className="grid grid-cols-3 gap-3 border-t border-border pt-3">
+        <Metric label="Daily Demand" value={item.sales_velocity} unit={`${unit}/hari`} />
 
-      <SalesMetrics item={item} />
+        <Metric label="Last SO" value={lastOrder} />
 
-      <CustomerMetrics item={item} />
+        <Metric label="Customers" value={item.customer_count} />
+      </div>
     </div>
   )
 }

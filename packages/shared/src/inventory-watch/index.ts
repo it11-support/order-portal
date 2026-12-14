@@ -27,9 +27,9 @@ export interface InventoryStockoutItem {
   sales_frequency: number
   repeat_customers: number
   avg_invoice_qty: number
-  order_coverage: number
-  
-  days_since_last_sale: number
+  order_coverage: number | null
+
+  days_since_last_sale: number | null
 
   on_hand: number
   committed: number
@@ -52,6 +52,30 @@ export interface InventoryStockoutItem {
   stock_risk: StockRisk
   priority_score: number
   priority_rank: number
+  // Replenishment policy
+  safety_stock?: number | null
+  reorder_point?: number | null
+  target_stock?: number | null
+
+  // Incoming validation
+  eligible_incoming?: number | null
+
+  // Sales order activity
+  days_since_last_order?: number | null
+
+  // Purchasing recommendation
+  purchasing_action?: string | null
+  has_demand: boolean
+
+  potential_days_of_stock: number | null
+
+  order_count: number
+  active_order_days: number
+  ordered_90: number
+  avg_order_qty: number
+  order_frequency: number
+  sales_order_coverage: number | null
+
 }
 
 export interface InventoryHealthResponse {

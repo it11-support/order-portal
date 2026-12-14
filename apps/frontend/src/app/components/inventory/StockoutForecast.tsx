@@ -23,10 +23,12 @@ const StockoutForecast = ({ items }: Props) => {
     <div className="rounded-xl border border-border bg-white">
       {/* Header */}
       <div className="border-b border-border p-4">
-        <h3 className="text-sm font-semibold">Stockout Forecast</h3>
+        <h3 className="text-sm font-semibold">
+          Inventory Risk
+        </h3>
 
         <p className="mt-1 text-xs text-muted-foreground">
-          {items.length} produk diprediksi habis dalam 7 hari
+          {items.length} produk dengan cakupan stok rendah
         </p>
       </div>
 
@@ -46,10 +48,13 @@ const StockoutForecast = ({ items }: Props) => {
         <div className="flex flex-col items-center gap-2 px-4 py-10">
           <ShieldCheck size={32} className="text-green-500" />
 
-          <p className="text-sm font-medium">Tidak ada risiko stockout</p>
+          <p className="text-sm font-medium">
+            Tidak ada produk dengan cakupan stok rendah
+          </p>
 
           <p className="text-center text-xs text-muted-foreground">
-            Tidak ada produk prioritas yang diprediksi habis dalam 7 hari.
+            Tidak ada produk prioritas yang memenuhi kriteria
+            cakupan stok rendah.
           </p>
         </div>
       )}
