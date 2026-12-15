@@ -1,21 +1,53 @@
 import { useState } from 'react'
-import { ArrowRight, ChevronDown, ClipboardList, Minus, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ClipboardList, Minus, Plus, Save, Send, Trash2 } from 'lucide-react'
 import type { ProductSelectionProps } from './types'
 import { formatRupiah } from '@/lib/formatCurrency'
 import { getLinePricing, getOrderPricing } from '../hooks'
 
 type OrderSummaryProps = Pick<
   ProductSelectionProps['order'],
-  'lines' | 'totalQty' | 'total' | 'onRemoveLine' | 'onSetLineQty' | 'onConfirm'
->
+  | 'lines'
+  | 'totalQty'
+  | 'total'
+  | 'notes'
+  | 'onNotesChange'
+  | 'onRemoveLine'
+  | 'onSetLineQty'
+  | 'onClear'
+  | 'onSubmit'
+> &
+  Pick<ProductSelectionProps['customer'], 'activeDraftId' | 'posting' | 'onSaveDraft'>
 
-const OrderSummary = ({ lines, onRemoveLine, onSetLineQty, onConfirm }: OrderSummaryProps) => {
+const OrderSummary = ({
+  lines,
+  notes,
+  activeDraftId,
+  posting,
+  onNotesChange,
+  onRemoveLine,
+  onSetLineQty,
+  onClear,
+  onSaveDraft,
+  onSubmit,
+}: OrderSummaryProps) => {
   const [summaryExpanded, setSummaryExpanded] = useState(false)
 
   const { totalQty, grossSubtotal, discountAmount, vatAmount, total } = getOrderPricing(lines)
 
+  const isSavedDraft = Boolean(activeDraftId)
+  const isEmpty = lines.length === 0
+  const clearLabel = isSavedDraft ? 'Hapus Draft' : 'Kosongkan'
+
+  const handleSaveDraft = async () => {
+    if (posting || isEmpty) return
+
+    await onSaveDraft()
+    setSummaryExpanded(false)
+  }
+
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <section className="min-w-0">
+      {/* Summary header */}
       <button
         type="button"
         onClick={() => setSummaryExpanded((expanded) => !expanded)}
@@ -23,16 +55,23 @@ const OrderSummary = ({ lines, onRemoveLine, onSetLineQty, onConfirm }: OrderSum
         aria-controls="order-summary-content"
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50"
       >
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white">
-            <ClipboardList size={17} />
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+            <ClipboardList size={18} />
           </span>
 
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">Ringkasan Pesanan</h3>
-            <p className="text-[11px] text-slate-500">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-900">
+              {isSavedDraft ? 'Draft Aktif' : 'Order Baru'}
+            </h3>
+
+            <p className="text-xs text-muted-foreground">
               {lines.length} produk · {totalQty} unit
             </p>
+
+            {!summaryExpanded && notes.trim() && (
+              <p className="mt-0.5 truncate text-[11px] text-slate-500">{notes}</p>
+            )}
           </div>
         </div>
 
@@ -48,9 +87,20 @@ const OrderSummary = ({ lines, onRemoveLine, onSetLineQty, onConfirm }: OrderSum
         </span>
       </button>
 
+      {/* Expanded content */}
       {summaryExpanded && (
-        <div id="order-summary-content" className="border-t border-slate-200">
-          <div className="max-h-90 divide-y divide-slate-200 overflow-y-auto">
+        <div
+          id="order-summary-content"
+          className="max-h-[55dvh] overflow-y-auto border-t border-border"
+        >
+          {/* Order lines */}
+          <div className="divide-y divide-border">
+            {isEmpty && (
+              <div className="px-4 py-6 text-center text-xs text-muted-foreground">
+                Belum ada produk dalam pesanan.
+              </div>
+            )}
+
             {lines.map((line, index) => {
               const productId = String(line.product.id)
 
@@ -106,9 +156,10 @@ const OrderSummary = ({ lines, onRemoveLine, onSetLineQty, onConfirm }: OrderSum
 
                     <button
                       type="button"
+                      disabled={posting}
                       onClick={() => onRemoveLine(productId)}
                       aria-label={`Hapus ${line.product.itemName}`}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -118,6 +169,7 @@ const OrderSummary = ({ lines, onRemoveLine, onSetLineQty, onConfirm }: OrderSum
                     <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white">
                       <button
                         type="button"
+                        disabled={posting}
                         aria-label={`Kurangi ${line.product.itemName}`}
                         onClick={() => {
                           if (line.qty <= 1) {
@@ -126,7 +178,7 @@ const OrderSummary = ({ lines, onRemoveLine, onSetLineQty, onConfirm }: OrderSum
                             onSetLineQty(productId, line.qty - 1)
                           }
                         }}
-                        className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100"
+                        className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-50"
                       >
                         <Minus size={14} />
                       </button>
@@ -137,9 +189,10 @@ const OrderSummary = ({ lines, onRemoveLine, onSetLineQty, onConfirm }: OrderSum
 
                       <button
                         type="button"
+                        disabled={posting}
                         aria-label={`Tambah ${line.product.itemName}`}
                         onClick={() => onSetLineQty(productId, line.qty + 1)}
-                        className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100"
+                        className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-50"
                       >
                         <Plus size={14} />
                       </button>
@@ -154,7 +207,8 @@ const OrderSummary = ({ lines, onRemoveLine, onSetLineQty, onConfirm }: OrderSum
             })}
           </div>
 
-          <div className="border-t border-slate-200 bg-slate-50 px-4 py-4">
+          {/* Pricing summary */}
+          <div className="border-t border-border bg-slate-50 px-4 py-4">
             <div className="space-y-2 text-xs text-slate-600">
               <div className="flex items-center justify-between">
                 <span>Total unit</span>
@@ -187,23 +241,75 @@ const OrderSummary = ({ lines, onRemoveLine, onSetLineQty, onConfirm }: OrderSum
               </div>
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
               <span className="text-sm font-bold text-slate-800">Total pesanan</span>
 
               <span className="text-lg font-extrabold tabular-nums tracking-tight text-slate-900">
                 {formatRupiah(total)}
               </span>
             </div>
+          </div>
 
-            <button
-              type="button"
-              onClick={onConfirm}
-              className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-bold text-white transition hover:bg-slate-800"
+          {/* Order notes */}
+          <div className="space-y-2 border-t border-border px-4 py-3">
+            <label
+              htmlFor="order-summary-notes"
+              className="block text-xs font-semibold text-slate-700"
             >
-              Review & Konfirmasi <ArrowRight size={16} />
-            </button>
+              Catatan Pesanan
+              <span className="ml-1 font-normal text-muted-foreground">(Opsional)</span>
+            </label>
+
+            <textarea
+              id="order-summary-notes"
+              value={notes}
+              disabled={posting}
+              onChange={(event) => onNotesChange(event.target.value)}
+              placeholder="Tambahkan catatan pesanan..."
+              rows={2}
+              className="w-full resize-none rounded-lg border border-border bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-slate-400 focus:border-accent focus:ring-1 focus:ring-accent disabled:opacity-50"
+            />
           </div>
         </div>
+      )}
+
+      {/* Persistent action buttons */}
+      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3">
+        <button
+          type="button"
+          onClick={() => void onClear()}
+          disabled={posting || (isEmpty && !isSavedDraft)}
+          className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg border border-red-200 px-2 py-2 text-[11px] font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 sm:flex-row sm:text-xs"
+        >
+          <Trash2 size={16} className="shrink-0" />
+          <span>{clearLabel}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void handleSaveDraft()}
+          disabled={posting || isEmpty}
+          className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg border border-accent px-2 py-2 text-[11px] font-semibold text-accent hover:bg-accent/5 disabled:opacity-50 sm:flex-row sm:text-xs"
+        >
+          <Save size={16} className="shrink-0" />
+          <span>Simpan Draft</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void onSubmit()}
+          disabled={posting || isEmpty}
+          className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg bg-accent px-2 py-2 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-50 sm:flex-row sm:text-xs"
+        >
+          <Send size={16} className="shrink-0" />
+          <span>Kirim Order</span>
+        </button>
+      </div>
+
+      {posting && (
+        <p role="status" className="mt-2 text-center text-[11px] text-muted-foreground">
+          Memproses pesanan...
+        </p>
       )}
     </section>
   )

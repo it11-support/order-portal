@@ -46,13 +46,20 @@ const ProductSelection = ({
   }, [selectedCustomer?.CardCode, productSearchRef])
 
   return (
-    <div className="space-y-3">
+    <div className={`space-y-3 ${order.lines.length > 0 || customer.activeDraftId ? 'pb-36' : ''}`}>
       {/* Active account context */}
-      <SelectedCustomerHeader {...customer} hasLines={order.lines.length > 0} />
-
+      <SelectedCustomerHeader {...customer} />
       {/* Selected lines / order summary */}
-      {order.lines.length > 0 && <OrderSummary {...order} />}
-
+      {(order.lines.length > 0 || customer.activeDraftId) && (
+        <div className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl border border-border bg-white/95 p-3 shadow-xl backdrop-blur-sm sm:bottom-6">
+          <OrderSummary
+            {...order}
+            activeDraftId={customer.activeDraftId}
+            posting={customer.posting}
+            onSaveDraft={customer.onSaveDraft}
+          />
+        </div>
+      )}
       {/* Product catalogue */}
       <section className="relative z-20 overflow-visible rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">

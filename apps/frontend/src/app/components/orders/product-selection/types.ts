@@ -37,10 +37,17 @@ export type ProductSelectionProps = {
     lines: OrderLine[]
     totalQty: number
     total: number
+    notes: string
+    onNotesChange: (value: string) => void
     onRemoveLine: (productId: string) => void
     onSetLineQty: (productId: string, qty: number) => void
-    onConfirm: () => void
-    addLine: (product: Product, qty?: number) => void
+    onClear: () => void | Promise<void>
+    onSubmit: () => void | Promise<void>
+    addLine: (
+      product: Product,
+      qty?: number,
+      discountOverride?: number
+    ) => void
   }
 
   search: {

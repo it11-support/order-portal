@@ -1,31 +1,33 @@
 import { Check } from 'lucide-react'
+
 type Props = {
   step: 'customer' | 'product' | 'confirm'
 }
 
-const Stepper = (props: Props) => {
-  const { step } = props
-  const STEPS = ['Pilih customer', 'Pilih produk', 'Konfirmasi & kirim'] as const
+const STEPS = [
+  { key: 'customer', label: 'Pilih customer' },
+  { key: 'product', label: 'Pilih produk' },
+] as const
 
-  const stepOrder = ['customer', 'product', 'confirm'] as const
-  const stepIndex = stepOrder.indexOf(step)
+const Stepper = ({ step }: Props) => {
+  const stepIndex = step === 'customer' ? 0 : 1
 
   return (
     <div className="flex w-full items-center gap-2 py-2">
-      {STEPS.map((label, i) => {
+      {STEPS.map(({ key, label }, i) => {
         const active = stepIndex === i
         const completed = stepIndex > i
 
         return (
           <div
-            key={label}
+            key={key}
             className={`flex min-w-0 items-center transition-all duration-200 ${
               active ? 'flex-1' : 'shrink-0'
             }`}
           >
             <div
               className={`flex h-11 min-w-0 items-center gap-2 rounded-xl transition-all duration-200 ${
-                active ? 'w-full  border-sky-200/70 bg-white px-2.5' : 'justify-center px-1'
+                active ? 'w-full border-sky-200/70 bg-white px-2.5' : 'justify-center px-1'
               }`}
             >
               <span
