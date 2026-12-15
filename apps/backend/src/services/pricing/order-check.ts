@@ -1,20 +1,21 @@
-import { prisma, round6, toNumber, unique } from '@/utils'
+import { normalizeItemCode, prisma, round6, toNumber, unique } from '@/utils'
 import { priceableCustomer } from './customer'
 import { observeCustomerPrices } from './price-refresh'
 import { effectivePrices, resolveEffectivePrices } from './resolver'
 import type { PendingPriceIncrease, EffectivePrice } from './types'
 
 export const productsForPriceItems = (
-  items: Array<{ productId: string }>,
+  items: Array<{ itemCode: string }>,
 ) =>
   prisma.product.findMany({
     where: {
-      id: {
-        in: items.map((item) => BigInt(item.productId)),
+      itemCode: {
+        in: items.map((item) =>
+          normalizeItemCode(item.itemCode),
+        ),
       },
     },
     select: {
-      id: true,
       itemCode: true,
       itemName: true,
     },
@@ -35,7 +36,7 @@ export const productsForPriceItems = (
  */
 export const priceIncreaseCheck = async (
   customerId: bigint | string,
-  items: Array<{ productId: string; price?: unknown }>,
+  items: Array<{ itemCode: string; price?: unknown }>,
 ): Promise<PendingPriceIncrease[]> => {
   if (!items.length) return []
 
@@ -67,7 +68,7 @@ export const priceIncreaseCheck = async (
  */
 export const pricesForItems = async (
   customerId: bigint | string,
-  items: Array<{ productId: string }>,
+  items: Array<{ itemCode: string }>,
 ): Promise<Map<string, EffectivePrice>> => {
   const cid = BigInt(String(customerId))
   if (!items.length) return new Map()
@@ -80,24 +81,29 @@ export const pricesForItems = async (
 
 export const comparePriceIncreases = (
   products: Array<{
-    id: bigint
     itemCode: string
     itemName: string
   }>,
   items: Array<{
-    productId: string
+    itemCode: string
     price?: unknown
   }>,
   net: Map<string, EffectivePrice>,
 ): PendingPriceIncrease[] => {
-  const byProductId = new Map(
-    products.map((product) => [String(product.id), product]),
+  const productMap = new Map(
+    products.map((product) => [
+      normalizeItemCode(product.itemCode),
+      product,
+    ]),
   )
 
   const pending: PendingPriceIncrease[] = []
 
   for (const item of items) {
-    const product = byProductId.get(String(item.productId))
+    const product = productMap.get(
+      normalizeItemCode(item.itemCode),
+    )
+
     if (!product) continue
 
     const current = net.get(product.itemCode)
@@ -114,7 +120,6 @@ export const comparePriceIncreases = (
         : round6(((current.price - quoted) / quoted) * 100)
 
     pending.push({
-      productId: String(product.id),
       itemCode: product.itemCode,
       itemName: product.itemName,
       oldPrice: quoted,

@@ -1,6 +1,6 @@
 import type { Response } from 'express'
 import type { AuthenticatedRequest } from '@auth'
-import { isRecord, prisma } from '@/utils'
+import { isRecord, normalizeItemCode, parseItemCode, prisma } from '@/utils'
 import { currentCustomer } from '@/services/customer-catalog'
 import { actorOf, deniedMessage, customerSelect } from '@/services/requests/access'
 import type { Actor } from '@/services/requests/access'
@@ -11,7 +11,7 @@ import type {
   PortalRequestGetPayload,
   PortalRequestUpdateManyMutationInput,
 } from '@/generated/prisma/models'
-import { hasDuplicateProductIds, invalidateRequestStats, parseProductId, parseQuantity } from '@/services'
+import { hasDuplicateItemCodes, invalidateRequestStats, parseQuantity } from '@/services'
 import { DraftItemInput } from '@/services/requests/types'
 
 
@@ -50,11 +50,11 @@ const parseItems = (value: unknown): DraftItemInput[] | null => {
   for (const entry of value) {
     if (!isRecord(entry)) return null
 
-    const productId = parseProductId(entry.productId)
+    const itemCode = parseItemCode(entry.itemCode)
     const qty = parseQuantity(entry.qty)
     const discountApplied = entry.discountApplied
 
-    if (!productId || qty === null) return null
+    if (!itemCode || qty === null) return null
 
     if (
       discountApplied !== undefined &&
@@ -68,7 +68,7 @@ const parseItems = (value: unknown): DraftItemInput[] | null => {
     }
 
     items.push({
-      productId,
+      itemCode: normalizeItemCode(itemCode),
       qty,
       ...(discountApplied !== undefined
         ? { discountApplied }
@@ -76,7 +76,7 @@ const parseItems = (value: unknown): DraftItemInput[] | null => {
     })
   }
 
-  return hasDuplicateProductIds(items) ? null : items
+  return hasDuplicateItemCodes(items) ? null : items
 }
 
 

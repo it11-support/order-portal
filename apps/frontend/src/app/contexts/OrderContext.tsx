@@ -43,8 +43,12 @@ type OrderContextType = {
    */
   submitForCustomer: (input: {
     kind: 'order' | 'quote'
-    customerId: string
-    items: Array<{ productId: string; qty: number }>
+    cardCode: string
+    items: Array<{
+      itemCode: string
+      qty: number
+      discountApplied?: number
+    }>
     notes: string
   }) => Promise<Order>
   sendQuote: (items: CartItem[], notes: string) => Promise<void>
@@ -169,9 +173,12 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
     const payload = {
       kind,
       items: items.map((i) => ({
-        productId: String(i.product.id),
+        itemCode: i.product.itemCode,
         qty: i.qty,
         price: i.acceptedPrice ?? i.product.price ?? undefined,
+        ...(kind === 'order' && i.discountOverride !== undefined
+          ? { discountApplied: i.discountOverride }
+          : {}),
       })),
       notes,
       ...(inquiryId ? { inquiryId } : {}),
@@ -214,9 +221,9 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
   const submitForCustomer = useCallback(
     async (input: {
       kind: 'order' | 'quote'
-      customerId: string
+      cardCode: string
       items: Array<{
-        productId: string
+        itemCode: string
         qty: number
         discountApplied?: number
       }>
@@ -227,7 +234,7 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
       try {
         const response = await api.post('/requests', {
           kind: input.kind,
-          customerId: input.customerId,
+          cardCode: input.cardCode,
           items: input.items,
           notes: input.notes,
         })

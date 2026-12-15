@@ -73,7 +73,6 @@ export interface PriceMovement {
 }
 
 export interface PendingPriceIncrease {
-  productId: string
   itemCode: string
   itemName: string
   oldPrice: number

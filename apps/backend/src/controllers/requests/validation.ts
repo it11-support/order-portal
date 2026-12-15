@@ -1,5 +1,5 @@
-import { parseProductId, parseQuantity } from "@/services"
-import { isRecord } from "@/utils"
+import { parseQuantity } from '@/services'
+import { isRecord, parseItemCode } from '@/utils'
 
 type RequestKind = 'order' | 'quote'
 type RequestStatus = 'draft' | 'pending'
@@ -7,7 +7,7 @@ type RequestStatus = 'draft' | 'pending'
 export type CreateRequestInput = {
   kind: RequestKind
   items: {
-    productId: string
+    itemCode: string
     qty?: number
     discountApplied?: number
   }[]
@@ -58,8 +58,14 @@ const validateFields = (input: Record<string, unknown>): string | null => {
 const normalizeItems = (
   items: unknown[],
   kind: 'order' | 'quote',
-): { ok: true; data: CreateRequestInput['items'] } | { ok: false; message: string } => {
-  const ids = new Set<string>()
+): {
+  ok: true
+  data: CreateRequestInput['items']
+} | {
+  ok: false
+  message: string
+} => {
+  const codes = new Set<string>()
   const normalized: CreateRequestInput['items'] = []
 
   for (const item of items) {
@@ -67,10 +73,10 @@ const normalizeItems = (
       return invalid('Produk atau jumlah tidak valid.')
     }
 
-    const productId = parseProductId(item.productId)
+    const itemCode = parseItemCode(item.itemCode)
 
-    if (!productId) {
-      return invalid('Produk atau jumlah tidak valid.')
+    if (!itemCode) {
+      return invalid('Kode produk tidak valid.')
     }
 
     const qty = parseQuantity(item.qty)
@@ -79,7 +85,7 @@ const normalizeItems = (
       return invalid('Produk atau jumlah tidak valid.')
     }
 
-    if (ids.has(productId)) {
+    if (codes.has(itemCode)) {
       return invalid('Produk duplikat.')
     }
 
@@ -87,7 +93,9 @@ const normalizeItems = (
 
     if (discountApplied !== undefined) {
       if (kind !== 'order') {
-        return invalid('Override diskon hanya berlaku untuk pesanan.')
+        return invalid(
+          'Override diskon hanya berlaku untuk pesanan.',
+        )
       }
 
       if (
@@ -99,10 +107,10 @@ const normalizeItems = (
       }
     }
 
-    ids.add(productId)
+    codes.add(itemCode)
 
     normalized.push({
-      productId,
+      itemCode,
       qty:
         kind === 'order'
           ? qty!

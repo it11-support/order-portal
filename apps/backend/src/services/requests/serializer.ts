@@ -64,6 +64,7 @@ const summarizeItems = (items: unknown) => {
       qty: item.qty ?? 0,
       product: {
         id: product.id,
+        itemCode: product.itemCode,
         itemName: product.itemName,
         salesUnit: product.salesUnit,
       },

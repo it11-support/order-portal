@@ -17,7 +17,7 @@ type Args = {
   refreshOrders: () => Promise<unknown>
   submitForCustomer: (payload: {
     kind: 'order'
-    customerId: string
+    cardCode: string
     items: ReturnType<typeof buildOrderItems>
     notes: string
   }) => Promise<unknown>
@@ -39,7 +39,6 @@ export const useOrderDraft = ({
   const navigate = useNavigate()
   const resumedDraftRef = useRef<string | null>(null)
   const {
-    customerId,
     activeDraftId,
     activeDraftVersion,
     notes,
@@ -54,6 +53,7 @@ export const useOrderDraft = ({
     setHistoryPage,
     setPricelistPage,
     setStep,
+    selectedCustomer
   } = form
 
   const { lines, setLines } = cart
@@ -117,7 +117,8 @@ export const useOrderDraft = ({
   }, [incomingDraft, location.pathname, navigate])
 
   const saveDraft = async () => {
-    if (!customerId || !lines.length || posting) return
+    const cardCode = selectedCustomer?.CardCode
+    if (!cardCode || !lines.length || posting) return
 
     setPosting(true)
 
@@ -134,7 +135,7 @@ export const useOrderDraft = ({
         })
         : await api.post('/requests', {
           kind: 'order',
-          customerId,
+          cardCode,
           ...payload,
           status: 'draft',
         })
@@ -187,7 +188,8 @@ export const useOrderDraft = ({
   }
 
   const submit = async () => {
-    if (!customerId || !lines.length || posting) return
+    const cardCode = selectedCustomer?.CardCode
+    if (!cardCode || !lines.length || posting) return
 
     setPosting(true)
 
@@ -211,7 +213,7 @@ export const useOrderDraft = ({
         await toast.promise(
           submitForCustomer({
             kind: 'order',
-            customerId,
+            cardCode,
             ...payload,
           }),
           {

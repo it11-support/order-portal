@@ -1,4 +1,4 @@
-import { round6 } from '@/utils'
+import { normalizeItemCode, round6 } from '@/utils'
 import type { RequestSnapshotItem, SnapshotOptions } from './types'
 
 export const buildRequestSnapshot = ({
@@ -8,16 +8,20 @@ export const buildRequestSnapshot = ({
   kind,
 }: SnapshotOptions) => {
   const productMap = new Map(
-    products.map((product) => [String(product.id), product]),
+    products.map((product) => [
+      normalizeItemCode(product.itemCode),
+      product,
+    ]),
   )
 
   const sources = new Set<string>()
 
   const snapshot: RequestSnapshotItem[] = items.map((item) => {
-    const product = productMap.get(item.productId)
+    const itemCode = normalizeItemCode(item.itemCode)
+    const product = productMap.get(itemCode)
 
     if (!product) {
-      throw new Error(`Produk ${item.productId} tidak ditemukan`)
+      throw new Error(`Produk ${itemCode} tidak ditemukan`)
     }
 
     const price = prices.get(product.itemCode)

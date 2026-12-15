@@ -1,3 +1,5 @@
+import { normalizeItemCode } from "@/utils"
+
 export const parseProductId = (value: unknown): string | null => {
   if (
     typeof value !== 'string' &&
@@ -32,3 +34,13 @@ export const hasDuplicateProductIds = (
   items: ReadonlyArray<{ productId: string }>,
 ): boolean =>
   new Set(items.map((item) => item.productId)).size !== items.length
+
+export const hasDuplicateItemCodes = (
+  items: { itemCode: string }[],
+): boolean => {
+  const codes = items.map((item) =>
+    normalizeItemCode(item.itemCode),
+  )
+
+  return new Set(codes).size !== codes.length
+}

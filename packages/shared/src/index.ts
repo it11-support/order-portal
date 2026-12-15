@@ -161,7 +161,7 @@ export interface Order {
   kind?: 'order' | 'quote'
   salesNotes?: string
   followUpNotes?: FollowUpNote[]
-  cardCode?: string
+  cardCode: string | null
   phone?: string
   salesName?: string
   id: string

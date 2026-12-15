@@ -1,7 +1,7 @@
 import type { Response } from 'express'
 import type { AuthenticatedRequest } from '@auth'
 import type { Actor } from './access'
-import { isRecord, prisma, round6, toJsonValue, unique } from '@/utils'
+import { isRecord, normalizeItemCode, prisma, round6, toJsonValue, unique } from '@/utils'
 import { customerPurchasedProductFilter } from '@/services/customer-catalog'
 
 import { priceableCustomer } from '@/services/pricing/customer'
@@ -23,7 +23,8 @@ import type {
 import { getRequestPrices } from './request-pricing'
 import { buildRequestSnapshot } from './request-snapshot'
 import { observeCachedCustomerPrices } from '@/services/cache/price-refresh'
-import { hasDuplicateProductIds, parseProductId, parseQuantity } from './item-validations'
+import { hasDuplicateItemCodes, parseQuantity } from './item-validations'
+import { parseItemCode } from '@/utils'
 
 const fail = (res: Response, status: number, message: string): false => {
   res.status(status).json({ message })
@@ -53,15 +54,24 @@ const parsePreviousItems = (value: unknown): PreviousDraftItem[] => {
 
     const product = isRecord(item.product) ? item.product : null
 
-    const id = parseProductId(product?.id ?? item.productId)
-    if (!id) return []
+    const itemCode = parseItemCode(
+      product?.itemCode ?? item.itemCode,
+    )
+
+    if (!itemCode) return []
 
     return [
       {
-        productId: id,
+        itemCode: normalizeItemCode(itemCode),
         price: parsePrice(item.price),
-        currency: typeof item.currency === 'string' ? item.currency : null,
-        priceSource: typeof item.priceSource === 'string' ? item.priceSource : null,
+        currency:
+          typeof item.currency === 'string'
+            ? item.currency
+            : null,
+        priceSource:
+          typeof item.priceSource === 'string'
+            ? item.priceSource
+            : null,
         discountApplied:
           typeof item.discountApplied === 'number' &&
             Number.isFinite(item.discountApplied)
@@ -96,13 +106,15 @@ const normalizeDraftItems = (
       ? item.product
       : null
 
-    const productId = parseProductId(
-      product?.id ?? item.productId,
+    const itemCode = parseItemCode(
+      source === 'snapshot'
+        ? product?.itemCode ?? item.itemCode
+        : item.itemCode,
     )
 
     const qty = parseQuantity(item.qty)
 
-    if (!productId || qty === null) return null
+    if (!itemCode || qty === null) return null
 
     const rawPrice = item.price ?? item.acceptedPrice
     const price = parsePrice(rawPrice)
@@ -124,7 +136,7 @@ const normalizeDraftItems = (
     }
 
     result.push({
-      productId,
+      itemCode: normalizeItemCode(itemCode),
       qty,
       price,
       ...(discountApplied !== undefined
@@ -188,26 +200,31 @@ export const prepareDraftItems = async (
     return { ok: false }
   }
 
-  if (hasDuplicateProductIds(normalized)) {
+  if (hasDuplicateItemCodes(normalized)) {
     fail(res, 400, 'Produk duplikat.')
     return { ok: false }
   }
 
-  const ids = normalized.map((item) => BigInt(item.productId))
+  const itemCodes = normalized.map((item) => item.itemCode)
 
   const products = await prisma.product.findMany({
     where: {
-      id: { in: ids },
+      itemCode: { in: itemCodes },
       isActive: true,
     },
   })
 
-  if (products.length !== ids.length) {
+  if (products.length !== itemCodes.length) {
     fail(res, 400, 'Produk tidak ditemukan atau tidak aktif.')
     return { ok: false }
   }
 
-  const productMap = new Map(products.map((product) => [String(product.id), product]))
+  const productMap = new Map(
+    products.map((product) => [
+      normalizeItemCode(product.itemCode),
+      product,
+    ]),
+  )
 
   const previousItems = parsePreviousItems(row.items)
 
@@ -219,8 +236,9 @@ export const prepareDraftItems = async (
     return { ok: false }
   }
 
-  const oldById = new Map(previousItems.map((item) => [String(item.productId), item]))
-
+  const oldByCode = new Map(
+    previousItems.map((item) => [item.itemCode, item]),
+  )
   const currentPrices = await refreshPrices(
     row.customerId,
     products,
@@ -254,9 +272,9 @@ export const prepareDraftItems = async (
   }
 
   const nextItems: DraftItemSnapshot[] = normalized.map((item) => {
-    const product = productMap.get(item.productId)!
+    const product = productMap.get(item.itemCode)!
 
-    const previous = oldById.get(item.productId)
+    const previous = oldByCode.get(item.itemCode)
     const current = currentPrices.get(product.itemCode)
 
     const price = previous?.price ?? current?.price ?? null
@@ -299,19 +317,23 @@ const validateCustomerSubmission = async (
   res: Response,
   items: NormalizedItem[],
 ): Promise<boolean> => {
-  const ids = items.map((item) => BigInt(item.productId))
+  const itemCodes = items.map((item) => item.itemCode)
 
   const allowed = await customerPurchasedProductFilter(req)
 
   const allowedProducts = await prisma.product.findMany({
     where: {
-      ...allowed,
-      id: { in: ids },
+      AND: [
+        allowed,
+        {
+          itemCode: { in: itemCodes },
+        },
+      ],
     },
-    select: { id: true },
+    select: { itemCode: true },
   })
 
-  if (allowedProducts.length !== ids.length) {
+  if (allowedProducts.length !== itemCodes.length) {
     return fail(
       res,
       403,
@@ -321,7 +343,6 @@ const validateCustomerSubmission = async (
 
   return true
 }
-
 // Revalidate all products and prices before submission.
 export const prepareDraftSubmission = async (
   req: AuthenticatedRequest,
@@ -353,20 +374,19 @@ export const prepareDraftSubmission = async (
     return fail(res, 403, 'Anda tidak memiliki izin untuk menggunakan override diskon.')
   }
 
-  if (hasDuplicateProductIds(normalized)) {
+  if (hasDuplicateItemCodes(normalized)) {
     return fail(res, 400, 'Produk duplikat.')
   }
 
-  const ids = normalized.map((item) => BigInt(item.productId))
-
+  const itemCodes = normalized.map((item) => item.itemCode)
   const products = await prisma.product.findMany({
     where: {
-      id: { in: ids },
+      itemCode: { in: itemCodes },
       isActive: true,
     },
   })
 
-  if (products.length !== ids.length) {
+  if (products.length !== itemCodes.length) {
     return fail(res, 400, 'Produk tidak aktif.')
   }
 

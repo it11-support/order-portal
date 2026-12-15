@@ -71,8 +71,8 @@ export const getOrderPricing = (lines: OrderLine[]) =>
 
 export const buildOrderItems = (lines: OrderLine[]) =>
   lines.map(({ product, qty, discountOverride }) => ({
-    productId: String(product.id),
-    qty,
+    itemCode: product.itemCode,
+    qty: qty ?? 1,
     ...(discountOverride !== undefined
       ? { discountApplied: discountOverride }
       : {}),

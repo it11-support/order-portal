@@ -3,7 +3,7 @@ import { PortalRequestGetPayload } from "@/generated/prisma/models"
 import { EffectivePrice } from "../pricing"
 
 export type DraftItemInput = {
-  productId: string
+  itemCode: string
   qty: number
   discountApplied?: number
 }
@@ -21,8 +21,7 @@ export type DraftItemSnapshot = {
 }
 
 export type PreviousDraftItem = {
-  product?: { id?: string | number | bigint }
-  productId?: string | number | bigint
+  itemCode: string
   price?: number | null
   acceptedPrice?: number | null
   currency?: string | null
@@ -33,7 +32,7 @@ export type PreviousDraftItem = {
 }
 
 export type NormalizedItem = {
-  productId: string
+  itemCode: string
   qty: number
   price: number | null
   discountApplied?: number
@@ -90,7 +89,7 @@ export type RequestViews = Map<string, SapViewData>
 
 
 export type RequestItem = {
-  productId: string
+  itemCode: string
   qty?: number
   discountApplied?: number
 }

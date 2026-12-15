@@ -179,8 +179,8 @@ export const prepareRequestContext = async (
         { isActive: true },
         productWhere,
         {
-          id: {
-            in: input.items.map((item) => BigInt(item.productId)),
+          itemCode: {
+            in: input.items.map((item) => item.itemCode),
           },
         },
       ],
