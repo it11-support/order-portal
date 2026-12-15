@@ -64,6 +64,7 @@ export const resolvePriceListNet = async (
     resolved.set(itemCode, {
       itemCode,
       price: round6(listPrice * factor),
+      basePrice: listPrice,
       currency: row.currency ?? null,
       source: 'pricelist',
       discountApplied: discount,

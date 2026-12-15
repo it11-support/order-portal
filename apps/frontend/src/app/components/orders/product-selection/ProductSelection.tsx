@@ -86,7 +86,7 @@ const ProductSelection = ({
                 order.lines.find((line) => String(line.product.id) === String(cartDialogProduct.id))
                   ?.qty ?? 0
               }
-              onAdd={(pricedProduct, qty) => addLine(pricedProduct, qty ?? 1)}
+              onAdd={addLine}
               openRequest={cartOpenRequest}
               onDialogClose={() => {
                 setCartDialogProduct(null)

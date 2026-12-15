@@ -10,6 +10,7 @@ type DtwItem = {
   price: number
   discountSource?: string | null
   discountApplied?: number | null
+  discountOverride?: number | null
   product: {
     itemCode: string
     salesUnit?: string | null
@@ -86,8 +87,29 @@ const parseItems = (value: unknown): DtwItem[] => {
         ? row.discountApplied
         : null
 
-    if (discountSource === 'invoice' && discountApplied === null) {
-      throw new Error(`Invalid invoice discount at index ${index}`)
+    const discountOverride = row.discountOverride ?? null
+
+    if (
+      discountOverride !== null &&
+      (
+        typeof discountOverride !== 'number' ||
+        !Number.isFinite(discountOverride) ||
+        discountOverride > 100
+      )
+    ) {
+      throw new Error(
+        `Invalid discount override at index ${index}`,
+      )
+    }
+
+    if (
+      discountOverride === null &&
+      discountSource === 'invoice' &&
+      discountApplied === null
+    ) {
+      throw new Error(
+        `Invalid invoice discount at index ${index}`,
+      )
     }
 
     return {
@@ -95,6 +117,7 @@ const parseItems = (value: unknown): DtwItem[] => {
       price,
       discountSource,
       discountApplied,
+      discountOverride,
       product: {
         itemCode,
         salesUnit: row.product?.salesUnit,
@@ -184,9 +207,10 @@ export const exportDtwOrder = async (order: DtwOrder): Promise<string> => {
       item.product.itemCode,
       item.qty,
       item.product.vatGroup?.trim() ?? '',
-      item.discountSource === 'invoice'
+      item.discountOverride ??
+      (item.discountSource === 'invoice'
         ? (item.discountApplied ?? '')
-        : '',
+        : ''),
     ]),
     [
       'DocNum',

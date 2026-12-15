@@ -5,6 +5,7 @@ export type SelectedCustomer = Pick<Customer, 'id' | 'CardName'> & Partial<Custo
 export type OrderLine = {
   product: Product
   qty: number
+  discountOverride?: number
 }
 export type DraftCustomerFields = {
   customer?: Partial<Customer> | null

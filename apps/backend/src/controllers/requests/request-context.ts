@@ -143,13 +143,35 @@ export const prepareRequestContext = async (
   customerId: bigint,
   input: CreateRequestInput,
 ) => {
+  const hasDiscountOverride = input.items.some(
+    (item) => item.discountApplied !== undefined,
+  )
+
+  const canOverrideDiscount =
+    actor.role === 'admin' || actor.role === 'sales_admin'
+
+  if (hasDiscountOverride && !canOverrideDiscount) {
+    return {
+      ok: false,
+      status: 403,
+      error: {
+        message: 'Anda tidak memiliki izin untuk mengubah diskon.',
+      },
+    } as const
+  }
+
   const inquiry = await resolveParentInquiry(input.inquiryId, customerId)
 
   if (!inquiry.ok) return inquiry
 
   const parentInquiry = inquiry.data
 
-  const productWhere = await resolveProductFilter(req, actor, input.kind, parentInquiry)
+  const productWhere = await resolveProductFilter(
+    req,
+    actor,
+    input.kind,
+    parentInquiry,
+  )
 
   const products = await prisma.product.findMany({
     where: {
@@ -170,7 +192,11 @@ export const prepareRequestContext = async (
       ok: false,
       status: 400,
       error: {
-        message: productValidationMessage(actor, input.kind, Boolean(parentInquiry)),
+        message: productValidationMessage(
+          actor,
+          input.kind,
+          Boolean(parentInquiry),
+        ),
       },
     } as const
   }

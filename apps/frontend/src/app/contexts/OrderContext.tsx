@@ -215,10 +215,15 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
     async (input: {
       kind: 'order' | 'quote'
       customerId: string
-      items: Array<{ productId: string; qty: number }>
+      items: Array<{
+        productId: string
+        qty: number
+        discountApplied?: number
+      }>
       notes: string
     }) => {
       setError('')
+
       try {
         const response = await api.post('/requests', {
           kind: input.kind,
@@ -226,16 +231,20 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
           items: input.items,
           notes: input.notes,
         })
+
         const request: Order = response.data.data
+
         await mutate(
           (current) => ({
             data: [request, ...(current?.data ?? []).filter((o) => o.id !== request.id)],
           }),
           { revalidate: false },
         )
+
         return request
       } catch (e: any) {
         const message = e.response?.data?.message ?? 'Gagal menyimpan. Silakan coba lagi.'
+
         setError(message)
         throw new Error(message)
       }

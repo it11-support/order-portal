@@ -29,6 +29,7 @@ export type PriceSource = 'actual' | 'pricelist'
 export interface EffectivePrice {
   itemCode: string
   price: number
+  basePrice?: number | null
   currency: string | null
   source: PriceSource
   lastInvoiceDate?: string | null

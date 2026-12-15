@@ -121,6 +121,7 @@ export interface CartItem {
   currency?: string | null
   lineTotal?: number | null
   priceSource?: 'actual' | 'pricelist' | null
+  discountOverride?: number
 }
 
 export interface FollowUpNote {

@@ -30,12 +30,20 @@ const fail = (res: Response, status: number, message: string): false => {
   return false
 }
 
-
 const parsePrice = (value: unknown): number | null => {
   if (value === null || value === undefined) return null
 
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
 }
+
+const isValidDiscount = (value: unknown): value is number =>
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  value <= 100
+
+const canOverrideDiscount = (actor: Actor): boolean =>
+  actor.role === 'admin' ||
+  actor.role === 'sales_admin'
 
 const parsePreviousItems = (value: unknown): PreviousDraftItem[] => {
   if (!Array.isArray(value)) return []
@@ -63,12 +71,18 @@ const parsePreviousItems = (value: unknown): PreviousDraftItem[] => {
           typeof item.discountSource === 'string'
             ? item.discountSource
             : null,
+        discountOverride: isValidDiscount(item.discountOverride)
+          ? item.discountOverride
+          : null,
       },
     ]
   })
 }
 
-const normalizeDraftItems = (value: unknown): NormalizedItem[] | null => {
+const normalizeDraftItems = (
+  value: unknown,
+  source: 'payload' | 'snapshot' = 'payload',
+): NormalizedItem[] | null => {
   if (!Array.isArray(value) || !value.length) {
     return null
   }
@@ -78,9 +92,14 @@ const normalizeDraftItems = (value: unknown): NormalizedItem[] | null => {
   for (const item of value) {
     if (!isRecord(item)) return null
 
-    const product = isRecord(item.product) ? item.product : null
+    const product = isRecord(item.product)
+      ? item.product
+      : null
 
-    const productId = parseProductId(product?.id ?? item.productId)
+    const productId = parseProductId(
+      product?.id ?? item.productId,
+    )
+
     const qty = parseQuantity(item.qty)
 
     if (!productId || qty === null) return null
@@ -92,7 +111,26 @@ const normalizeDraftItems = (value: unknown): NormalizedItem[] | null => {
       return null
     }
 
-    result.push({ productId, qty, price })
+    const discountApplied =
+      source === 'payload'
+        ? item.discountApplied
+        : item.discountOverride ?? undefined
+
+    if (
+      discountApplied !== undefined &&
+      !isValidDiscount(discountApplied)
+    ) {
+      return null
+    }
+
+    result.push({
+      productId,
+      qty,
+      price,
+      ...(discountApplied !== undefined
+        ? { discountApplied }
+        : {}),
+    })
   }
 
   return result
@@ -116,21 +154,37 @@ const refreshPrices = async (
 
   return resolveEffectivePrices(customer, itemCodes)
 }
+
 // Preserve original reference prices when editing a draft.
 export const prepareDraftItems = async (
   row: PortalRequest,
   items: DraftItemInput[] | undefined,
   data: PortalRequestUpdateInput,
   res: Response,
+  actor: Actor,
 ): Promise<DraftItemsResult> => {
   if (items === undefined) {
     return { ok: true, items: null }
   }
 
   const normalized = normalizeDraftItems(items)
-
   if (!normalized) {
     fail(res, 400, 'Item draft tidak valid.')
+    return { ok: false }
+  }
+
+  if (
+    !canOverrideDiscount(actor) &&
+    normalized.some(
+      (item) => item.discountApplied !== undefined,
+    )
+  ) {
+    fail(
+      res,
+      403,
+      'Anda tidak memiliki izin untuk mengubah diskon.',
+    )
+
     return { ok: false }
   }
 
@@ -157,12 +211,47 @@ export const prepareDraftItems = async (
 
   const previousItems = parsePreviousItems(row.items)
 
+  if (
+    !canOverrideDiscount(actor) &&
+    previousItems.some((item) => item.discountOverride != null)
+  ) {
+    fail(res, 403, 'Draft dengan override diskon hanya dapat diedit oleh sales.')
+    return { ok: false }
+  }
+
   const oldById = new Map(previousItems.map((item) => [String(item.productId), item]))
 
   const currentPrices = await refreshPrices(
     row.customerId,
     products,
   )
+  if (canOverrideDiscount(actor)) {
+    try {
+      const { snapshot } = buildRequestSnapshot({
+        products,
+        items: normalized,
+        prices: currentPrices,
+        kind: 'order',
+      })
+
+      data.items = toJsonValue(snapshot)
+
+      return {
+        ok: true,
+        items: snapshot,
+      }
+    } catch (error) {
+      fail(
+        res,
+        400,
+        error instanceof Error
+          ? error.message
+          : 'Pricing draft tidak valid.',
+      )
+
+      return { ok: false }
+    }
+  }
 
   const nextItems: DraftItemSnapshot[] = normalized.map((item) => {
     const product = productMap.get(item.productId)!
@@ -232,6 +321,7 @@ const validateCustomerSubmission = async (
 
   return true
 }
+
 // Revalidate all products and prices before submission.
 export const prepareDraftSubmission = async (
   req: AuthenticatedRequest,
@@ -247,10 +337,20 @@ export const prepareDraftSubmission = async (
     return true
   }
 
-  const normalized = normalizeDraftItems(nextItems ?? row.items)
+  const normalized = normalizeDraftItems(
+    nextItems ?? row.items,
+    'snapshot',
+  )
 
   if (!normalized) {
     return fail(res, 400, 'Item draft tidak valid.')
+  }
+
+  if (
+    !canOverrideDiscount(actor) &&
+    normalized.some((item) => item.discountApplied !== undefined)
+  ) {
+    return fail(res, 403, 'Anda tidak memiliki izin untuk menggunakan override diskon.')
   }
 
   if (hasDuplicateProductIds(normalized)) {
@@ -303,15 +403,23 @@ export const prepareDraftSubmission = async (
     }
   }
 
-  const { snapshot, priceBasis } = buildRequestSnapshot({
-    products,
-    items: normalized,
-    prices,
-    kind: 'order',
-  })
+  try {
+    const { snapshot, priceBasis } = buildRequestSnapshot({
+      products,
+      items: normalized,
+      prices,
+      kind: 'order',
+    })
 
-  data.items = toJsonValue(snapshot)
-  data.priceBasis = priceBasis
+    data.items = toJsonValue(snapshot)
+    data.priceBasis = priceBasis
 
-  return true
+    return true
+  } catch (error) {
+    return fail(
+      res,
+      400,
+      error instanceof Error ? error.message : 'Pricing order tidak valid.',
+    )
+  }
 }

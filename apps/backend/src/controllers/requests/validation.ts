@@ -9,6 +9,7 @@ export type CreateRequestInput = {
   items: {
     productId: string
     qty?: number
+    discountApplied?: number
   }[]
   notes: string
   priceAccepted: boolean
@@ -82,15 +83,35 @@ const normalizeItems = (
       return invalid('Produk duplikat.')
     }
 
+    const discountApplied = item.discountApplied
+
+    if (discountApplied !== undefined) {
+      if (kind !== 'order') {
+        return invalid('Override diskon hanya berlaku untuk pesanan.')
+      }
+
+      if (
+        typeof discountApplied !== 'number' ||
+        !Number.isFinite(discountApplied) ||
+        discountApplied > 100
+      ) {
+        return invalid('Persentase diskon tidak valid.')
+      }
+    }
+
     ids.add(productId)
 
     normalized.push({
       productId,
-      qty: kind === 'order'
-        ? qty!
-        : typeof item.qty === 'number'
-          ? item.qty
-          : undefined,
+      qty:
+        kind === 'order'
+          ? qty!
+          : typeof item.qty === 'number'
+            ? item.qty
+            : undefined,
+      ...(discountApplied !== undefined
+        ? { discountApplied }
+        : {}),
     })
   }
 

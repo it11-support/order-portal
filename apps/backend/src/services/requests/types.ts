@@ -5,6 +5,7 @@ import { EffectivePrice } from "../pricing"
 export type DraftItemInput = {
   productId: string
   qty: number
+  discountApplied?: number
 }
 
 export type DraftItemSnapshot = {
@@ -15,7 +16,8 @@ export type DraftItemSnapshot = {
   priceSource?: string | null
   discountApplied?: number | null
   discountSource?: string | null
-  lineTotal?: number
+  lineTotal?: number | null
+  discountOverride?: number | null
 }
 
 export type PreviousDraftItem = {
@@ -27,12 +29,14 @@ export type PreviousDraftItem = {
   discountApplied?: number | null
   discountSource?: string | null
   priceSource?: string | null
+  discountOverride?: number | null
 }
 
 export type NormalizedItem = {
   productId: string
   qty: number
   price: number | null
+  discountApplied?: number
 }
 
 export type DraftItemsResult = { ok: true; items: DraftItemSnapshot[] | null } | { ok: false }
@@ -88,6 +92,7 @@ export type RequestViews = Map<string, SapViewData>
 export type RequestItem = {
   productId: string
   qty?: number
+  discountApplied?: number
 }
 
 export type LinePrice = Pick<
@@ -108,6 +113,7 @@ export type RequestSnapshotItem = {
   lineTotal?: number | null
   discountApplied?: number | null
   discountSource?: string | null
+  discountOverride?: number | null
 }
 
 export type SnapshotOptions = {

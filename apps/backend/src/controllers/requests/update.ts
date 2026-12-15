@@ -12,11 +12,8 @@ import type {
   PortalRequestUpdateManyMutationInput,
 } from '@/generated/prisma/models'
 import { hasDuplicateProductIds, invalidateRequestStats, parseProductId, parseQuantity } from '@/services'
+import { DraftItemInput } from '@/services/requests/types'
 
-type DraftItemInput = {
-  productId: string
-  qty: number
-}
 
 type UpdateRequestBody = {
   status?: string
@@ -55,10 +52,28 @@ const parseItems = (value: unknown): DraftItemInput[] | null => {
 
     const productId = parseProductId(entry.productId)
     const qty = parseQuantity(entry.qty)
+    const discountApplied = entry.discountApplied
 
     if (!productId || qty === null) return null
 
-    items.push({ productId, qty })
+    if (
+      discountApplied !== undefined &&
+      (
+        typeof discountApplied !== 'number' ||
+        !Number.isFinite(discountApplied) ||
+        discountApplied > 100
+      )
+    ) {
+      return null
+    }
+
+    items.push({
+      productId,
+      qty,
+      ...(discountApplied !== undefined
+        ? { discountApplied }
+        : {}),
+    })
   }
 
   return hasDuplicateProductIds(items) ? null : items
@@ -296,7 +311,13 @@ export const updateRequest = async (req: AuthenticatedRequest, res: Response) =>
 
   const data = buildUpdateData(body, actor, row.status)
 
-  const draftResult = await prepareDraftItems(row, body.items, data, res)
+  const draftResult = await prepareDraftItems(
+    row,
+    body.items,
+    data,
+    res,
+    actor,
+  )
 
   if (!draftResult.ok) return
 

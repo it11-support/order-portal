@@ -6,7 +6,7 @@ import useSWR from 'swr'
 import { useAuth, useCart } from '@contexts'
 import { useContactSales } from '@contexts/ContactSalesContext'
 import { swrFetcher } from '@lib'
-import { QtyControlProps, SapPayload } from '../types'
+import { QtyControlProps, SapPayload, DiscountInputMode } from '../types'
 
 const getSapPayload = (response: unknown): SapPayload => {
   if (!response || typeof response !== 'object' || Array.isArray(response)) {
@@ -36,6 +36,10 @@ export const useQtyControl = ({
 }: QtyControlProps) => {
   const { user: currentUser, isCustomer } = useAuth()
   const { open: openContactSales } = useContactSales()
+
+  const canEditDiscount =
+    currentUser?.role?.name === 'admin' ||
+    currentUser?.role?.name === 'sales_admin'
 
   const {
     onQtyChange: ctxOnQtyChange,
@@ -84,10 +88,21 @@ export const useQtyControl = ({
   const [dialogQty, setDialogQty] = useState('1')
 
   const [localIsEditing, setLocalIsEditing] = useState(false)
+  const [draftDiscount, setDraftDiscount] =
+    useState<number | undefined>(undefined)
 
+  const [showDiscountEditor, setShowDiscountEditor] =
+    useState(false)
   const editing = propsQty != null ? false : localIsEditing
 
   const [inputValue, setInputValue] = useState(String(qty))
+  const [discountInputMode, setDiscountInputMode] =
+    useState<DiscountInputMode>('percent')
+
+  const [discountInput, setDiscountInput] = useState('')
+
+  const [discountOverride, setDiscountOverride] =
+    useState<number | undefined>(undefined)
 
   const dialogUnitRef = useRef<HTMLSelectElement>(null)
   const handledOpenRequest = useRef(0)
@@ -166,6 +181,46 @@ export const useQtyControl = ({
 
   const sapPrice = priceChecked ? parsedPrice : null
 
+  const discountPercent = Number(product.discountApplied ?? 0)
+
+  const discounted =
+    Number.isFinite(discountPercent) &&
+    discountPercent !== 0 &&
+    discountPercent < 100
+
+  const basePrice =
+    sapPrice !== null && discountPercent !== 100
+      ? discounted
+        ? sapPrice / (1 - discountPercent / 100)
+        : sapPrice
+      : null
+
+  const activeDiscount = showDiscountEditor
+    ? draftDiscount
+    : discountOverride
+
+  const effectiveDiscount =
+    (canEditDiscount ? activeDiscount : undefined) ??
+    discountPercent
+
+  const finalPrice =
+    basePrice !== null
+      ? basePrice * (1 - effectiveDiscount / 100)
+      : null
+
+  const validDiscount =
+    !canEditDiscount ||
+    (
+      discountInput.trim() === '' &&
+      activeDiscount === undefined
+    ) ||
+    (
+      activeDiscount !== undefined &&
+      Number.isFinite(activeDiscount) &&
+      activeDiscount <= 100 &&
+      basePrice !== null &&
+      basePrice > 0
+    )
   const sapChecking = sapEnabled && (stockLoading || priceLoading)
 
   const sapCheckError = !showQtyDialog
@@ -188,16 +243,59 @@ export const useQtyControl = ({
     onDialogClose?.()
   }, [onDialogClose])
 
+  const resetDiscount = useCallback(() => {
+    setDiscountInputMode('percent')
+    setDiscountInput('')
+    setDiscountOverride(undefined)
+    setDraftDiscount(undefined)
+    setShowDiscountEditor(false)
+  }, [])
+
+  const handleOpenDiscount = () => {
+    if (!canEditDiscount) return
+
+    setDraftDiscount(discountOverride)
+    setDiscountInputMode('percent')
+    setDiscountInput(
+      discountOverride !== undefined
+        ? String(discountOverride)
+        : ''
+    )
+    setShowDiscountEditor(true)
+  }
+
+  const handleCancelDiscount = () => {
+    setDraftDiscount(discountOverride)
+    setDiscountInputMode('percent')
+    setDiscountInput(
+      discountOverride !== undefined
+        ? String(discountOverride)
+        : ''
+    )
+    setShowDiscountEditor(false)
+  }
+
+  const handleApplyDiscount = () => {
+    if (!canEditDiscount || !validDiscount) return
+
+    setDiscountOverride(draftDiscount)
+    setShowDiscountEditor(false)
+  }
+
+  const handleResetDiscount = () => {
+    setDraftDiscount(undefined)
+    setDiscountInput('')
+    setDiscountInputMode('percent')
+  }
+
   const resetDialog = () => {
     setDialogQty('1')
     setSelectedUnit('salesUnit')
+    resetDiscount()
   }
 
   const handleAdd = useCallback(() => {
-    // if (isOverCredit) {
-    //   setShowCreditModal(true)
-    //   return
-    // }
+    resetDiscount()
 
     if (isActualPrice && hasPrice) {
       setDialogQty('1')
@@ -207,7 +305,7 @@ export const useQtyControl = ({
     }
 
     setShowPriceConfirm(true)
-  }, [isActualPrice, hasPrice])
+  }, [isActualPrice, hasPrice, resetDiscount])
 
   const handleAcceptPrice = () => {
     // if (isOverCredit) {
@@ -223,9 +321,75 @@ export const useQtyControl = ({
     setShowQtyDialog(true)
   }
 
+
+
+  const handleDiscountInputChange = (value: string) => {
+    if (!canEditDiscount) return
+
+    setDiscountInput(value)
+
+    if (value.trim() === '') {
+      setDraftDiscount(undefined)
+      return
+    }
+
+    const parsed = Number(value)
+
+    if (!Number.isFinite(parsed)) {
+      setDraftDiscount(undefined)
+      return
+    }
+
+    if (discountInputMode === 'percent') {
+      setDraftDiscount(parsed)
+      return
+    }
+
+    if (
+      basePrice === null ||
+      basePrice <= 0 ||
+      parsed < 0
+    ) {
+      setDraftDiscount(undefined)
+      return
+    }
+
+    const discount = ((basePrice - parsed) / basePrice) * 100
+
+    setDraftDiscount(Number(discount.toFixed(6)))
+  }
+
+
+  const handleDiscountModeChange = (
+    mode: DiscountInputMode,
+  ) => {
+    if (!canEditDiscount) return
+    if (mode === discountInputMode) return
+
+    setDiscountInputMode(mode)
+
+    if (draftDiscount === undefined) {
+      setDiscountInput('')
+      return
+    }
+
+    if (mode === 'percent') {
+      setDiscountInput(String(draftDiscount))
+      return
+    }
+
+    if (finalPrice !== null) {
+      setDiscountInput(
+        String(Number(finalPrice.toFixed(2)))
+      )
+    }
+  }
+
   const handleConfirmQty = () => {
     if (
+      showDiscountEditor ||
       !validConvertedQty ||
+      !validDiscount ||
       disabled ||
       sapChecking ||
       !stockChecked ||
@@ -247,7 +411,11 @@ export const useQtyControl = ({
     } as Product
 
     if (propsOnAdd) {
-      propsOnAdd(pricedProduct, convertedQty)
+      propsOnAdd(
+        pricedProduct,
+        convertedQty,
+        canEditDiscount ? discountOverride : undefined
+      )
     } else {
       onQtyChange(product.id, qty + convertedQty)
     }
@@ -258,7 +426,7 @@ export const useQtyControl = ({
 
   const handleContactSales = () => {
     setShowPriceConfirm(false)
-    ;(onContactSales ?? openContactSales)(product)
+      ; (onContactSales ?? openContactSales)(product)
   }
 
   const handleQtyChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -412,6 +580,23 @@ export const useQtyControl = ({
     hasPrice,
     sapPrice,
 
+    // Discount
+    canEditDiscount,
+    showDiscountEditor,
+    discountInputMode,
+    discountInput,
+    discountOverride,
+    draftDiscount,
+    effectiveDiscount,
+    basePrice,
+    finalPrice,
+    validDiscount,
+    handleDiscountModeChange,
+    handleDiscountInputChange,
+    handleOpenDiscount,
+    handleCancelDiscount,
+    handleApplyDiscount,
+    handleResetDiscount,
     // SAP
     sapChecking,
     sapCheckError,

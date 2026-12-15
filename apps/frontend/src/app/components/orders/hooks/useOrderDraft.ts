@@ -8,6 +8,7 @@ import type { useOrderForm } from './useOrderForm'
 import type { useOrderLines } from './useOrderLines'
 import type { useCustomerSearch } from './useCustomerSearch'
 import { mapDraftItemsToCart } from '@/app/utils'
+import { buildOrderItems } from './pricing'
 
 type Args = {
   orders: Order[]
@@ -17,7 +18,7 @@ type Args = {
   submitForCustomer: (payload: {
     kind: 'order'
     customerId: string
-    items: { productId: string; qty: number }[]
+    items: ReturnType<typeof buildOrderItems>
     notes: string
   }) => Promise<unknown>
   form: ReturnType<typeof useOrderForm>
@@ -117,22 +118,39 @@ export const useOrderDraft = ({
 
   const saveDraft = async () => {
     if (!customerId || !lines.length || posting) return
+
     setPosting(true)
+
     try {
       const payload = {
-        items: lines.map((line) => ({ productId: String(line.product.id), qty: line.qty })),
+        items: buildOrderItems(lines),
         notes,
       }
+
       const response = activeDraftId
         ? await api.patch(`/requests/${activeDraftId}`, {
-            ...payload,
-            ...(activeDraftVersion ? { updatedAt: activeDraftVersion } : {}),
-          })
-        : await api.post('/requests', { kind: 'order', customerId, ...payload, status: 'draft' })
-      if (!activeDraftId) setActiveDraftId(response.data.data.id)
+          ...payload,
+          ...(activeDraftVersion ? { updatedAt: activeDraftVersion } : {}),
+        })
+        : await api.post('/requests', {
+          kind: 'order',
+          customerId,
+          ...payload,
+          status: 'draft',
+        })
+
+      if (!activeDraftId) {
+        setActiveDraftId(response.data.data.id)
+      }
+
       await refreshOrders()
-      const latest = activeDraftId ? await api.get(`/requests/${activeDraftId}`) : response
+
+      const latest = activeDraftId
+        ? await api.get(`/requests/${activeDraftId}`)
+        : response
+
       setActiveDraftVersion(latest.data.data.updatedAt ?? null)
+
       toast.success('Draft tersimpan')
     } catch {
       toast.error('Gagal menyimpan draft')
@@ -170,24 +188,31 @@ export const useOrderDraft = ({
 
   const submit = async () => {
     if (!customerId || !lines.length || posting) return
+
     setPosting(true)
+
     try {
+      const payload = {
+        items: buildOrderItems(lines),
+        notes,
+      }
+
       if (activeDraftId) {
         await api.patch(`/requests/${activeDraftId}`, {
+          ...payload,
           status: 'pending',
-          notes,
-          items: lines.map((line) => ({ productId: String(line.product.id), qty: line.qty })),
           ...(activeDraftVersion ? { updatedAt: activeDraftVersion } : {}),
         })
+
         await refreshOrders()
+
         toast.success('Draft dikirim sebagai pesanan')
       } else {
         await toast.promise(
           submitForCustomer({
             kind: 'order',
             customerId,
-            items: lines.map((line) => ({ productId: String(line.product.id), qty: line.qty })),
-            notes,
+            ...payload,
           }),
           {
             loading: 'Mengirim order...',
@@ -196,6 +221,7 @@ export const useOrderDraft = ({
           },
         )
       }
+
       setActiveDraftId(null)
       setActiveDraftVersion(null)
       setLines([])

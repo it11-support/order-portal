@@ -1,6 +1,8 @@
 import { Product } from '@repo/shared'
 import { useQtyControl } from './hooks/useQtyControl'
 
+export type DiscountInputMode = 'percent' | 'finalPrice'
+
 export type QtyControlProps = {
   product: Product
   cardcode?: string
@@ -10,7 +12,11 @@ export type QtyControlProps = {
   onIncrease?: (product: Product) => void
   onDecrease?: (product: Product) => void
   onRemove?: (productId: number) => void
-  onAdd?: (product: Product, qty?: number) => void
+  onAdd?: (
+    product: Product,
+    qty: number,
+    discountOverride?: number
+  ) => void
   listMode?: boolean
   disabled?: boolean
   openRequest?: number
@@ -68,4 +74,21 @@ export type QuantityDialogProps = Pick<
   | 'sapCheckError'
   | 'stockChecked'
   | 'priceChecked'
+  // Discount
+  | 'canEditDiscount'
+  | 'discountInputMode'
+  | 'discountInput'
+  | 'discountOverride'
+  | 'validDiscount'
+  | 'handleDiscountModeChange'
+  | 'handleDiscountInputChange'
+  | 'showDiscountEditor'
+  | 'draftDiscount'
+  | 'effectiveDiscount'
+  | 'basePrice'
+  | 'finalPrice'
+  | 'handleOpenDiscount'
+  | 'handleCancelDiscount'
+  | 'handleApplyDiscount'
+  | 'handleResetDiscount'
 >
