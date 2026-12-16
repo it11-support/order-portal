@@ -105,14 +105,14 @@ export const ProductsProvider = ({ children }: { children: React.ReactNode }) =>
 
     for (const page of pages ?? []) {
       for (const product of page.data ?? []) {
-        unique.set(String(product.id), product)
+        unique.set(String(product.itemCode), product)
       }
 
       for (const product of page.suggestions ?? []) {
-        const id = String(product.id)
+        const itemCode = String(product.itemCode)
 
-        if (!unique.has(id)) {
-          unique.set(id, product)
+        if (!unique.has(itemCode)) {
+          unique.set(itemCode, product)
         }
       }
     }

@@ -48,7 +48,7 @@ const ActiveCartList = () => {
                 Number(line.product.price) > 0
 
               return (
-                <tr key={line.product.id}>
+                <tr key={line.product.itemCode}>
                   <td className="py-3 pr-2 align-middle">
                     <div className="font-semibold">{line.product.itemName}</div>
                     <div className="mt-1 text-muted-foreground">
@@ -62,7 +62,7 @@ const ActiveCartList = () => {
                       onCommit={(qty) =>
                         setCart((prev) =>
                           prev.map((item) =>
-                            String(item.product.id) === String(line.product.id)
+                            String(item.product.itemCode) === String(line.product.itemCode)
                               ? { ...item, qty }
                               : item,
                           ),
@@ -80,7 +80,8 @@ const ActiveCartList = () => {
                       onClick={() =>
                         setCart((prev) =>
                           prev.filter(
-                            (item) => String(item.product.id) !== String(line.product.id),
+                            (item) =>
+                              String(item.product.itemCode) !== String(line.product.itemCode),
                           ),
                         )
                       }

@@ -77,7 +77,7 @@ const CustomerCardView = (props: CustomerCardViewProps) => {
                       }
                       onCheckedChange={(checked) => setLoginEnabled(customer, checked)}
                     />
-                    {busyId === String(customer.id) ? 'Memproses...' : 'Login aktif'}
+                    {busyId === String(customer.CardCode) ? 'Memproses...' : 'Login aktif'}
                   </div>
                   {customer.hasLogin && (
                     <div className="flex gap-2">

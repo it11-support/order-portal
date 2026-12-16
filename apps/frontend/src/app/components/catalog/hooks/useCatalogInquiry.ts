@@ -2,13 +2,9 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '@lib'
 import { useCatalogProducts, useOrders } from '@contexts'
+import { InquiryItem } from '../types'
 
 type CatalogMode = 'history' | 'inquiry'
-
-type InquiryItem = {
-  productId: string
-  name: string
-}
 
 export const useCatalogInquiry = (isNonCustomer: boolean) => {
   const [catalogMode, setCatalogMode] = useState<CatalogMode>('history')
@@ -35,16 +31,16 @@ export const useCatalogInquiry = (isNonCustomer: boolean) => {
   type CatalogProduct = (typeof catalogProducts)[number]
 
   const addInquiryProduct = (product: CatalogProduct) => {
-    const productId = String(product.id)
+    const itemCode = product.itemCode
 
     setInquiryItems((items) =>
-      items.some((item) => item.productId === productId)
-        ? items.filter((item) => item.productId !== productId)
+      items.some((item) => item.itemCode === itemCode)
+        ? items.filter((item) => item.itemCode !== itemCode)
         : [
           ...items,
           {
-            productId,
-            name: product.itemName ?? product.itemCode ?? 'Produk',
+            itemCode,
+            name: product.itemName ?? itemCode ?? 'Produk',
           },
         ],
     )
@@ -59,8 +55,8 @@ export const useCatalogInquiry = (isNonCustomer: boolean) => {
       await api.post('/requests', {
         kind: 'quote',
         status: 'pending',
-        items: inquiryItems.map(({ productId }) => ({
-          productId,
+        items: inquiryItems.map(({ itemCode }) => ({
+          itemCode,
           qty: 1,
         })),
       })

@@ -5,6 +5,7 @@ import { api } from '@lib'
 import { toast } from 'sonner'
 import { useActiveDraft } from '@hooks'
 import ConfirmDialog from '../common/ConfirmDialog'
+import { CartItem } from '@repo/shared'
 
 type ConfirmAction = {
   type: 'open' | 'delete'
@@ -31,12 +32,11 @@ const DraftOrdersList = () => {
   const openDraft = (draft: (typeof drafts)[number]) => {
     if (editingDraftId === draft.id) return
 
-    const lines = (draft.items ?? [])
-      .filter((item) => item.product?.id != null)
+    const lines: CartItem[] = (draft.items ?? [])
+      .filter((item) => item.product?.itemCode != null)
       .map((item) => ({
         product: {
           ...item.product!,
-          id: Number(item.product!.id),
           price: item.price ?? item.product!.price ?? null,
           currency: item.currency ?? item.product!.currency ?? null,
           priceSource: item.priceSource ?? item.product!.priceSource ?? null,

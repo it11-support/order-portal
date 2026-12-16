@@ -85,12 +85,12 @@ const ProductSelection = ({
         {cartDialogProduct && (
           <div className="absolute h-0 w-0 overflow-visible [&>button]:hidden">
             <QtyControl
-              key={String(cartDialogProduct.id)}
+              key={String(cartDialogProduct.itemCode)}
               product={cartDialogProduct}
               cardcode={selectedCustomer?.CardCode ?? undefined}
               listMode
               qty={
-                order.lines.find((line) => String(line.product.id) === String(cartDialogProduct.id))
+                order.lines.find((line) => String(line.product.itemCode) === String(cartDialogProduct.itemCode))
                   ?.qty ?? 0
               }
               onAdd={addLine}

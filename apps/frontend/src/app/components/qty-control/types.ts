@@ -8,10 +8,10 @@ export type QtyControlProps = {
   cardcode?: string
   onContactSales?: (product: Product) => void
   qty?: number
-  onQtyChange?: (productId: number, qty: number) => void
+  onQtyChange?: (itemCode: string, qty: number) => void
   onIncrease?: (product: Product) => void
   onDecrease?: (product: Product) => void
-  onRemove?: (productId: number) => void
+  onRemove?: (itemCode: string) => void
   onAdd?: (
     product: Product,
     qty: number,

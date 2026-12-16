@@ -65,7 +65,7 @@ const ProductTable = () => {
               </tr>
             ) : (
               products.map((product) => (
-                <tr key={product.id} className="hover:bg-gray-50/70 transition-colors">
+                <tr key={product.itemCode} className="hover:bg-gray-50/70 transition-colors">
                   {/* Product */}
                   <td className="p-4">
                     <div className="flex items-center gap-3">

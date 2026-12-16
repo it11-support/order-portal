@@ -11,9 +11,9 @@ export class CustomerLoginError extends Error {
   }
 }
 
-export const getEligibleCustomer = async (id: bigint) => {
+export const getEligibleCustomer = async (cardCode: string) => {
   const customer = await prisma.customers.findUnique({
-    where: { id },
+    where: { CardCode: cardCode },
     select: {
       id: true,
       CardCode: true,

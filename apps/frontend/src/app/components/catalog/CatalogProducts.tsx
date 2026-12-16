@@ -117,10 +117,12 @@ const CatalogProducts = ({
           {isCustomer && catalogMode === 'inquiry' ? (
             <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">
               {products.map((product) => {
-                const selected = inquiryItems.some((item) => item.productId === String(product.id))
+                const selected = inquiryItems.some(
+                  (item) => item.itemCode === String(product.itemCode),
+                )
 
                 return (
-                  <div key={product.id} className="flex items-center justify-between gap-3 p-4">
+                  <div key={product.itemCode} className="flex items-center justify-between gap-3 p-4">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-foreground">{product.itemName}</p>
 

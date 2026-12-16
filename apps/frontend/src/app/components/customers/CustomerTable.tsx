@@ -7,13 +7,7 @@ type CustomerTableProps = {
 }
 
 const CustomerTable = ({ customerList }: CustomerTableProps) => {
-  const {
-    canSetCustomerLogin,
-    busyId,
-    customers,  
-    setLoginEnabled,
-    handleReset,
-  } = customerList
+  const { canSetCustomerLogin, busyId, customers, setLoginEnabled, handleReset } = customerList
   return (
     <div className="hidden md:block">
       <div className="overflow-x-auto">
@@ -78,13 +72,13 @@ const CustomerTable = ({ customerList }: CustomerTableProps) => {
                           aria-label={`Aktifkan login ${customer.CardCode ?? customer.CardName}`}
                           disabled={
                             busyId !== null ||
-                            customer.id == null ||
+                            customer.CardCode == null ||
                             (!customer.hasLogin &&
                               (customer.NonActive === 'Y' || !customer.CardCode))
                           }
                           onCheckedChange={(checked) => setLoginEnabled(customer, checked)}
                         />
-                        {busyId === String(customer.id) ? 'Memproses...' : 'Login aktif'}
+                        {busyId === String(customer.CardCode) ? 'Memproses...' : 'Login aktif'}
                       </div>
                       {customer.hasLogin && (
                         <button

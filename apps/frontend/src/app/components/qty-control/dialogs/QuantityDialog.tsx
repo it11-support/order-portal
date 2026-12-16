@@ -79,7 +79,7 @@ const QuantityDialog = (props: QuantityDialogProps) => {
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby={`add-cart-${product.id}`}
+        aria-labelledby={`add-cart-${product.itemCode}`}
         className="w-full max-w-sm rounded-2xl border border-border bg-background p-5 shadow-xl"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => {
@@ -91,7 +91,7 @@ const QuantityDialog = (props: QuantityDialogProps) => {
         }}
       >
         <div className="flex items-center justify-between gap-3">
-          <h3 id={`add-cart-${product.id}`} className="font-bold text-foreground">
+          <h3 id={`add-cart-${product.itemCode}`} className="font-bold text-foreground">
             Tambah ke Keranjang
           </h3>
 
@@ -148,13 +148,13 @@ const QuantityDialog = (props: QuantityDialogProps) => {
 
         <div className="mt-5 grid grid-cols-[1fr_1fr] gap-3">
           <div>
-            <label htmlFor={`unit-dialog-${product.id}`} className="block text-sm font-medium">
+            <label htmlFor={`unit-dialog-${product.itemCode}`} className="block text-sm font-medium">
               Satuan
             </label>
 
             <select
               ref={dialogUnitRef}
-              id={`unit-dialog-${product.id}`}
+              id={`unit-dialog-${product.itemCode}`}
               value={selectedUnit}
               onChange={(event) => handleDialogUnitChange(event.target.value)}
               className="mt-2 h-9 w-full rounded-lg border border-border bg-background px-3 text-sm"
@@ -170,7 +170,7 @@ const QuantityDialog = (props: QuantityDialogProps) => {
           </div>
 
           <div>
-            <label htmlFor={`qty-dialog-${product.id}`} className="block text-sm font-medium">
+            <label htmlFor={`qty-dialog-${product.itemCode}`} className="block text-sm font-medium">
               Qty
             </label>
 
@@ -185,7 +185,7 @@ const QuantityDialog = (props: QuantityDialogProps) => {
               </button>
 
               <input
-                id={`qty-dialog-${product.id}`}
+                id={`qty-dialog-${product.itemCode}`}
                 type="text"
                 inputMode="numeric"
                 value={dialogQty}

@@ -11,17 +11,17 @@ export const useOrderLines = (
   const [lines, setLines] = useState<OrderLine[]>([])
 
   const addLine = (product: Product, qty = 1, discountOverride?: number) => {
-    const productId = String(product.id)
+    const itemCode = String(product.itemCode)
 
     setLines((previous) => {
-      const exists = previous.some((line) => String(line.product.id) === productId)
+      const exists = previous.some((line) => String(line.product.itemCode) === itemCode)
 
       if (!exists) {
         return [...previous, { product, qty, discountOverride }]
       }
 
       return previous.map((line) =>
-        String(line.product.id) === productId
+        String(line.product.itemCode) === itemCode
           ? {
             ...line,
             product,
@@ -33,21 +33,21 @@ export const useOrderLines = (
     })
   }
 
-  const setLineQty = (productId: string, qty: number) => {
+  const setLineQty = (itemCode: string, qty: number) => {
     const nextQty = Math.max(1, qty)
 
     setLines((previous) => {
-      const exists = previous.some((line) => String(line.product.id) === productId)
+      const exists = previous.some((line) => String(line.product.itemCode) === itemCode)
 
       if (exists) {
         return previous.map((line) =>
-          String(line.product.id) === productId
+          String(line.product.itemCode) === itemCode
             ? { ...line, qty: nextQty }
             : line,
         )
       }
 
-      const product = products.find((item) => String(item.id) === productId)
+      const product = products.find((item) => String(item.itemCode) === itemCode)
 
       return product
         ? [...previous, { product, qty: nextQty }]
@@ -55,9 +55,9 @@ export const useOrderLines = (
     })
   }
 
-  const removeLine = (productId: string) => {
+  const removeLine = (itemCode: string) => {
     setLines((previous) =>
-      previous.filter((line) => String(line.product.id) !== productId),
+      previous.filter((line) => String(line.product.itemCode) !== itemCode),
     )
 
     if (step === 'confirm' && lines.length === 1) {

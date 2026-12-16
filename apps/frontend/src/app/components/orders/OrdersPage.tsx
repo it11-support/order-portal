@@ -108,7 +108,7 @@ const OrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
               <div className="flex flex-wrap gap-1.5">
                 {order.items.slice(0, 2).map((i) => (
                   <span
-                    key={i.product.id}
+                    key={i.product.itemCode}
                     className="text-xs bg-secondary text-foreground px-2 py-0.5 rounded-full"
                   >
                     {i.product.itemName} {kind === 'quote' ? '' : `×${i.qty}`}

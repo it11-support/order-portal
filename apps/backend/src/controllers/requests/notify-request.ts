@@ -12,6 +12,7 @@ type SnapshotItem = {
   product?: {
     id?: string | number | bigint
     itemName?: string
+    itemCode?: string
   } | null
   qty?: number
   price?: number
@@ -66,7 +67,7 @@ export const notifyRequestCreated = async (
   const snapshot = Array.isArray(row.items) ? (row.items as SnapshotItem[]) : []
 
   const itemsWithPricing = snapshot.map((item) => ({
-    productId: String(item.product?.id ?? ''),
+    itemCode: String(item.product?.itemCode ?? ''),
     productName: item.product?.itemName ?? 'Unknown',
     qty: item.qty ?? 1,
     price: item.price ?? 0,

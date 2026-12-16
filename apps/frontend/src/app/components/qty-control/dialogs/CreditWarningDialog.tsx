@@ -17,7 +17,7 @@ const CreditWarningDialog = (props: CreditWarningDialogProps) => {
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby={`credit-warning-${product.id}`}
+        aria-labelledby={`credit-warning-${product.itemCode}`}
         className="w-full max-w-sm rounded-2xl border border-border bg-background p-6 text-center shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
@@ -25,7 +25,7 @@ const CreditWarningDialog = (props: CreditWarningDialogProps) => {
           <AlertTriangle size={24} className="text-destructive" />
         </div>
 
-        <h3 id={`credit-warning-${product.id}`} className="text-base font-bold text-foreground">
+        <h3 id={`credit-warning-${product.itemCode}`} className="text-base font-bold text-foreground">
           Transaksi Tidak Dapat Dilanjutkan
         </h3>
 

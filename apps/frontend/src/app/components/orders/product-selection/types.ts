@@ -39,8 +39,8 @@ export type ProductSelectionProps = {
     total: number
     notes: string
     onNotesChange: (value: string) => void
-    onRemoveLine: (productId: string) => void
-    onSetLineQty: (productId: string, qty: number) => void
+    onRemoveLine: (itemCode: string) => void
+    onSetLineQty: (itemCode: string, qty: number) => void
     onClear: () => void | Promise<void>
     onSubmit: () => void | Promise<void>
     addLine: (

@@ -9,7 +9,7 @@ type CatalogQuery = {
   search: string
   category: string
   priceSource: string
-  customerId?: string
+  cardCode?: string
   page: number
   pageSize: number
   shouldPaginate: boolean
@@ -24,9 +24,9 @@ const parseCatalogQuery = (req: AuthenticatedRequest): CatalogQuery => {
       : ''
   const priceSource =
     typeof req.query.priceSource === 'string' ? req.query.priceSource.trim().toLowerCase() : ''
-  const customerId =
-    typeof req.query.customerId === 'string' && /^\d+$/.test(req.query.customerId)
-      ? req.query.customerId
+  const cardCode =
+    typeof req.query.cardCode === 'string'
+      ? req.query.cardCode.trim() || undefined
       : undefined
   const pageParam = typeof req.query.page === 'string' ? req.query.page : ''
   const pageSizeParam = typeof req.query.pageSize === 'string' ? req.query.pageSize : ''
@@ -34,7 +34,7 @@ const parseCatalogQuery = (req: AuthenticatedRequest): CatalogQuery => {
     search,
     category,
     priceSource,
-    customerId,
+    cardCode,
     shouldPaginate: Boolean(pageParam || pageSizeParam),
     page: Math.max(parseInt(pageParam, 10) || 1, 1),
     pageSize: Math.min(

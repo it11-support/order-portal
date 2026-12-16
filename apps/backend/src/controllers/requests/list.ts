@@ -49,8 +49,8 @@ const deny = (res: Response, message: string, status = 403) => res.status(status
 const validateStatus = (value: unknown): value is string =>
   typeof value === 'string' && VALID_STATUSES.has(value)
 
-const validateCustomerId = (value: unknown): value is string =>
-  typeof value === 'string' && /^\d+$/.test(value)
+const validateCardCode = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0
 
 const buildAccessFilter = async (
   req: AuthenticatedRequest,
@@ -121,21 +121,30 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
   }
 
   // Filter customer
-  const customerFilter = req.query.customerId
+  const customerFilter = req.query.cardCode
 
   if (customerFilter !== undefined) {
-    if (!validateCustomerId(customerFilter)) {
-      return deny(res, 'Customer ID tidak valid.', 400)
+    if (!validateCardCode(customerFilter)) {
+      return deny(res, 'CardCode tidak valid.', 400)
     }
 
-    const customerId = BigInt(customerFilter)
+    const cardCode = customerFilter.trim()
 
-    if (actor.role === 'customer' && where.customerId !== customerId) {
+    const customer = await prisma.customers.findUnique({
+      where: { CardCode: cardCode },
+      select: { id: true },
+    })
+
+    if (!customer) {
+      return deny(res, 'Pelanggan tidak ditemukan.', 404)
+    }
+
+    if (actor.role === 'customer' && where.customerId !== customer.id) {
       return deny(res, 'Akses ditolak.')
     }
 
     if (actor.role !== 'customer') {
-      where.customerId = customerId
+      where.customerId = customer.id
     }
   }
 

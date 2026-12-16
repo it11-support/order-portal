@@ -9,6 +9,7 @@ export type CreateRequestInput = {
   items: {
     itemCode: string
     qty?: number
+    price?: number
     discountApplied?: number
   }[]
   notes: string
@@ -89,6 +90,19 @@ const normalizeItems = (
       return invalid('Produk duplikat.')
     }
 
+    const price = item.price
+
+    if (
+      price !== undefined &&
+      (
+        typeof price !== 'number' ||
+        !Number.isFinite(price) ||
+        price < 0
+      )
+    ) {
+      return invalid('Harga referensi tidak valid.')
+    }
+
     const discountApplied = item.discountApplied
 
     if (discountApplied !== undefined) {
@@ -117,6 +131,9 @@ const normalizeItems = (
           : typeof item.qty === 'number'
             ? item.qty
             : undefined,
+      ...(price !== undefined
+        ? { price }
+        : {}),
       ...(discountApplied !== undefined
         ? { discountApplied }
         : {}),

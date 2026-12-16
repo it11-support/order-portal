@@ -102,7 +102,7 @@ const OrderSummary = ({
             )}
 
             {lines.map((line, index) => {
-              const productId = String(line.product.id)
+              const itemCode = String(line.product.itemCode)
 
               const { basePrice, unitPrice, effectiveDiscount, subtotal } = getLinePricing(line)
 
@@ -110,7 +110,7 @@ const OrderSummary = ({
               const hasOverride = line.discountOverride !== undefined
 
               return (
-                <div key={productId} className="px-4 py-3">
+                <div key={itemCode} className="px-4 py-3">
                   <div className="flex items-start gap-3">
                     <span className="mt-0.5 w-5 shrink-0 font-mono text-[11px] text-slate-400">
                       {String(index + 1).padStart(2, '0')}
@@ -157,7 +157,7 @@ const OrderSummary = ({
                     <button
                       type="button"
                       disabled={posting}
-                      onClick={() => onRemoveLine(productId)}
+                      onClick={() => onRemoveLine(itemCode)}
                       aria-label={`Hapus ${line.product.itemName}`}
                       className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                     >
@@ -173,9 +173,9 @@ const OrderSummary = ({
                         aria-label={`Kurangi ${line.product.itemName}`}
                         onClick={() => {
                           if (line.qty <= 1) {
-                            onRemoveLine(productId)
+                            onRemoveLine(itemCode)
                           } else {
-                            onSetLineQty(productId, line.qty - 1)
+                            onSetLineQty(itemCode, line.qty - 1)
                           }
                         }}
                         className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-50"
@@ -191,7 +191,7 @@ const OrderSummary = ({
                         type="button"
                         disabled={posting}
                         aria-label={`Tambah ${line.product.itemName}`}
-                        onClick={() => onSetLineQty(productId, line.qty + 1)}
+                        onClick={() => onSetLineQty(itemCode, line.qty + 1)}
                         className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-50"
                       >
                         <Plus size={14} />

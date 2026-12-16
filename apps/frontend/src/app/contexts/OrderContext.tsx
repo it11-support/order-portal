@@ -175,7 +175,11 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
       items: items.map((i) => ({
         itemCode: i.product.itemCode,
         qty: i.qty,
-        price: i.acceptedPrice ?? i.product.price ?? undefined,
+        ...(kind === 'order'
+          ? {
+              price: i.acceptedPrice ?? i.product.price ?? undefined,
+            }
+          : {}),
         ...(kind === 'order' && i.discountOverride !== undefined
           ? { discountApplied: i.discountOverride }
           : {}),

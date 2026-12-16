@@ -19,7 +19,7 @@ export const useOrderForm = () => {
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null)
   const [activeDraftVersion, setActiveDraftVersion] = useState<string | null>(null)
   const [posting, setPosting] = useState(false)
-  const customerId = selectedCustomer ? String(selectedCustomer.id) : ''
+  const cardCode = selectedCustomer ? String(selectedCustomer.CardCode) : ''
   const debouncedProductSearch = useDebounce(productSearch.trim(), 300)
   const searchingProducts = debouncedProductSearch.length > 0
 
@@ -64,7 +64,7 @@ export const useOrderForm = () => {
     setStep,
     selectedCustomer,
     setSelectedCustomer,
-    customerId,
+    cardCode,
     productSearch,
     setProductSearch,
     productSuggestionsOpen,

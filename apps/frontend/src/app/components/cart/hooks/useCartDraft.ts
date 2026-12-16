@@ -8,7 +8,10 @@ import { useCartSummary } from './useCartSummary'
 import { mapDraftItemsToCart } from '@/app/utils'
 import { useNavigate } from 'react-router-dom'
 
-type DraftUpdate = { items?: Array<{ productId: string; qty: number }>; status?: 'pending' }
+type DraftUpdate = {
+  items?: Array<{ itemCode: string; qty: number }>
+  status?: 'pending' | 'cancelled'
+}
 const patchDraft = async (url: string, { arg }: { arg: DraftUpdate }) => {
   const response = await api.patch(url, arg)
   return response.data
@@ -52,7 +55,9 @@ export const useCartDraft = (onResetPriceChanges: () => void) => {
       return
     }
 
-    const validItems = (draft.items ?? []).filter((item) => item.product?.id != null)
+    const validItems = (draft.items ?? []).filter(
+      (item) => Boolean(item.product?.itemCode?.trim())
+    )
 
     if (validItems.length !== (draft.items ?? []).length) {
       toast.error('Sebagian produk draft tidak tersedia. Draft tidak dibuka.')

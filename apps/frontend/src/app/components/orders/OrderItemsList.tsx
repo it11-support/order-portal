@@ -32,7 +32,7 @@ const OrderItemsList = ({ items, source, isQuote, variant = 'customer' }: OrderI
           const icon = getCategoryIcon(item.product.productCategory)
 
           return (
-            <div key={item.product.id} className="flex items-center gap-3 py-3">
+            <div key={item.product.itemCode} className="flex items-center gap-3 py-3">
               <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center text-xl shrink-0">
                 {icon ? <CategoryIcon name={icon} size={20} /> : '-'}
               </div>

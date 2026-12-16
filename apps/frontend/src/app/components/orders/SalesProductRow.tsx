@@ -9,8 +9,8 @@ type SalesProductRowProps = {
   qty: number
   cardcode?: string
   onAdd: (product: Product, qty: number, discountOverride?: number) => void
-  onQtyChange: (productId: string, qty: number) => void
-  onRemove: (productId: string) => void
+  onQtyChange: (itemCode: string, qty: number) => void
+  onRemove: (itemCode: string) => void
   onDialogClose: () => void
 }
 
@@ -137,16 +137,16 @@ export const SalesProductRow = memo(
             onAdd={(pricedProduct, amount, discountOverride) =>
               onAdd(pricedProduct, amount ?? 1, discountOverride)
             }
-            onQtyChange={(id, amount) => onQtyChange(String(id), amount)}
-            onIncrease={(p) => onQtyChange(String(p.id), qty + 1)}
+            onQtyChange={(itemCode, amount) => onQtyChange(String(itemCode), amount)}
+            onIncrease={(p) => onQtyChange(String(p.itemCode), qty + 1)}
             onDecrease={(p) => {
               if (qty <= 1) {
-                onRemove(String(p.id))
+                onRemove(String(p.itemCode))
               } else {
-                onQtyChange(String(p.id), qty - 1)
+                onQtyChange(String(p.itemCode), qty - 1)
               }
             }}
-            onRemove={(id) => onRemove(String(id))}
+            onRemove={(itemCode) => onRemove(String(itemCode))}
             onDialogClose={onDialogClose}
           />
         </div>

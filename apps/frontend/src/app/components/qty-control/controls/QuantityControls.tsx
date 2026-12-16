@@ -71,7 +71,7 @@ const QuantityControls = ({
         type="button"
         aria-label="Hapus dari keranjang"
         disabled={disabled}
-        onClick={() => onRemove(product.id)}
+        onClick={() => onRemove(product.itemCode)}
         className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-destructive/30 text-destructive transition-transform hover:bg-destructive/5 active:scale-95 ${
           disabled ? 'pointer-events-none opacity-50' : ''
         }`}

@@ -156,7 +156,7 @@ class WebSocketService {
     customerName: string,
     kind: 'order' | 'quote',
     items: Array<{
-      productId: string
+      itemCode: string
       productName: string
       qty?: number
       price?: number

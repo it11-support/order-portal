@@ -29,7 +29,7 @@ export type CatalogProduct = ReturnType<typeof useCatalogProducts>['products'][n
 export type Cart = ReturnType<typeof useCart>['cart']
 
 export type InquiryItem = {
-  productId: string
+  itemCode: string
   name: string
 }
 

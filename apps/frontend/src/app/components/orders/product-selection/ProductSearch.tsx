@@ -134,7 +134,7 @@ export const ProductSearch = ({
             ) : (
               productSuggestions.map(({ product, source }, index) => (
                 <button
-                  key={String(product.id)}
+                  key={String(product.itemCode)}
                   id={`product-option-${index}`}
                   ref={(element) => {
                     suggestionRefs.current[index] = element

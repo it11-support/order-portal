@@ -20,14 +20,15 @@ import { CustomerLoginError } from '@/services/customer-login/validation'
 import { getCustomerActivity, suggestCustomers } from '@/services'
 
 export const disableCustomerLogin = async (req: Request, res: Response): Promise<void> => {
-  const id = String(req.params.id)
-  if (!/^\d+$/.test(id)) {
-    res.status(400).json({ message: 'ID pelanggan tidak valid.' })
+  const cardCode = String(req.params.cardCode ?? '').trim()
+
+  if (!cardCode) {
+    res.status(400).json({ message: 'CardCode tidak valid.' })
     return
   }
 
   const customer = await prisma.customers.findUnique({
-    where: { id: BigInt(id) },
+    where: { CardCode: cardCode },
     select: { id: true },
   })
   if (!customer) {
@@ -36,7 +37,7 @@ export const disableCustomerLogin = async (req: Request, res: Response): Promise
   }
 
   await prisma.user.updateMany({
-    where: { customerId: BigInt(id) },
+    where: { customerId: customer.id },
     data: { isActive: false },
   })
   res.setHeader('Cache-Control', 'no-store')
@@ -44,17 +45,15 @@ export const disableCustomerLogin = async (req: Request, res: Response): Promise
 }
 
 export const enableCustomerLogin = async (req: Request, res: Response): Promise<void> => {
-  const id = String(req.params.id)
+  const cardCode = String(req.params.cardCode ?? '').trim()
 
-  if (!/^\d+$/.test(id)) {
-    res.status(400).json({
-      message: 'ID pelanggan tidak valid.',
-    })
+  if (!cardCode) {
+    res.status(400).json({ message: 'CardCode tidak valid.' })
     return
   }
 
   try {
-    const customer = await getEligibleCustomer(BigInt(id))
+    const customer = await getEligibleCustomer(cardCode)
     const account = await getCustomerAccount(customer)
     const role = await getCustomerRole()
 
@@ -87,16 +86,22 @@ export const enableCustomerLogin = async (req: Request, res: Response): Promise<
 }
 
 export const resetCustomerPassword = async (req: Request, res: Response): Promise<void> => {
-  const id = String(req.params.id)
-  if (!/^\d+$/.test(id)) {
-    res.status(400).json({ message: 'ID pelanggan tidak valid.' })
+  const cardCode = String(req.params.cardCode ?? '').trim()
+
+  if (!cardCode) {
+    res.status(400).json({ message: 'CardCode tidak valid.' })
     return
   }
 
   const customer = await prisma.customers.findUnique({
-    where: { id: BigInt(id) },
-    select: { id: true, CardCode: true, NonActive: true },
+    where: { CardCode: cardCode },
+    select: {
+      id: true,
+      CardCode: true,
+      NonActive: true,
+    },
   })
+
   if (!customer) {
     res.status(404).json({ message: 'Pelanggan tidak ditemukan.' })
     return
@@ -107,7 +112,7 @@ export const resetCustomerPassword = async (req: Request, res: Response): Promis
   }
 
   const user = await prisma.user.findFirst({
-    where: { customerId: BigInt(id), isActive: true },
+    where: { customerId: customer.id, isActive: true },
     select: { id: true, username: true },
   })
   if (!user) {

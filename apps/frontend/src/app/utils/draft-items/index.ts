@@ -1,5 +1,6 @@
 type DraftProduct = {
   id: number | string
+  itemCode?: string
   price?: number | null
   currency?: string | null
   priceSource?: string | null
@@ -23,7 +24,7 @@ export const mapDraftItemsToCart = <T extends DraftProduct>(
   discountOverride?: number
 }> =>
   items.flatMap((item) => {
-    if (item.product?.id == null) return []
+    if (item.product?.itemCode == null) return []
 
     const discountOverride = item.discountOverride ?? undefined
 
@@ -31,7 +32,7 @@ export const mapDraftItemsToCart = <T extends DraftProduct>(
       {
         product: {
           ...item.product,
-          id: Number(item.product.id),
+          itemCode: Number(item.product.itemCode),
           price:
             discountOverride !== undefined
               ? item.product.price ?? null

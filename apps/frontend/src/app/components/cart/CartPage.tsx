@@ -106,7 +106,7 @@ const CartPage = () => {
                 const price = item.acceptedPrice ?? item.price ?? item.product.price ?? null
                 const icon = getCategoryIcon(item.product.productCategory)
                 return (
-                  <div key={item.product.id} className="flex items-center gap-3 py-3">
+                  <div key={item.product.itemCode} className="flex items-center gap-3 py-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary">
                       {icon ? <CategoryIcon name={icon} size={20} /> : '-'}
                     </div>
@@ -180,7 +180,7 @@ const CartPage = () => {
             </div>
             <ul className="mt-4 divide-y divide-border rounded-xl border border-border">
               {priceChanges.map((change) => (
-                <li key={change.productId} className="px-3 py-2.5">
+                <li key={change.itemCode} className="px-3 py-2.5">
                   <p className="text-sm font-semibold">{change.itemName}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     <span className="line-through">{formatRupiah(change.oldPrice)}</span> →{' '}

@@ -12,8 +12,8 @@ const router = Router()
 
 router.get('/', requireAuth, getCustomers)
 router.get('/stats', requireAuth, getCustomerStats)
-router.post('/:id/login', requireAuth, requireSalesAdmin, enableCustomerLogin)
-router.delete('/:id/login', requireAuth, requireSalesAdmin, disableCustomerLogin)
-router.post('/:id/login/reset', requireAuth, requireSalesAdmin, resetCustomerPassword)
+router.post('/:cardCode/login', requireAuth, requireSalesAdmin, enableCustomerLogin)
+router.delete('/:cardCode/login', requireAuth, requireSalesAdmin, disableCustomerLogin)
+router.post('/:cardCode/login/reset', requireAuth, requireSalesAdmin, resetCustomerPassword)
 
 export default router

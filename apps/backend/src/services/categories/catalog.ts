@@ -16,7 +16,7 @@ export class CatalogAccessError extends Error { }
 export type CatalogOptions = {
   category: string
   search: string
-  customerId?: string
+  cardCode?: string
   fuzzy?: boolean
 }
 
@@ -172,19 +172,40 @@ const purchasedFirst = (
   return mergeDistinct(purchased, others)
 }
 
-export const resolveTargetCustomer = async (req: AuthenticatedRequest, customerId: string) => {
+export const resolveTargetCustomer = async (
+  req: AuthenticatedRequest,
+  cardCode: string,
+) => {
   const target = await prisma.customers.findUnique({
-    where: { id: BigInt(customerId) },
-    select: { id: true, CardCode: true, IndustryC: true, SlpCode: true, NonActive: true },
+    where: { CardCode: cardCode.trim() },
+    select: {
+      id: true,
+      CardCode: true,
+      IndustryC: true,
+      SlpCode: true,
+      NonActive: true,
+    },
   })
+
+  const role = req.user?.role.name
+
   const allowed = Boolean(
     target?.CardCode &&
     target.NonActive !== 'Y' &&
-    (req.user?.role.name === 'admin' ||
-      (req.user?.slpCode != null && String(target.SlpCode) === String(req.user.slpCode))),
+    (
+      role === 'admin' ||
+      (
+        role === 'sales_admin' &&
+        req.user?.slpCode != null &&
+        target.SlpCode === req.user.slpCode
+      )
+    ),
   )
+
   if (!allowed || !target?.CardCode) {
-    throw new CatalogAccessError('Customer not found or access denied.')
+    throw new CatalogAccessError(
+      'Customer not found or access denied.',
+    )
   }
 
   return {
@@ -201,7 +222,7 @@ export const loadCatalog = async (
   products: CatalogProduct[]
   priceCustomerId: bigint | null
 }> => {
-  const { category, customerId } = options
+  const { category, cardCode } = options
 
   if (req.user?.role.name === 'customer') {
     const customer = await currentCustomer(req)
@@ -234,10 +255,10 @@ export const loadCatalog = async (
     }
   }
 
-  if (customerId) {
+  if (cardCode) {
     const target = await resolveTargetCustomer(
       req,
-      customerId,
+      cardCode,
     )
 
     const [codes, products] = await Promise.all([

@@ -102,7 +102,6 @@ export interface Product {
 
 /** One item whose price rose after the customer last saw it. */
 export interface PriceChange {
-  productId: string
   itemCode: string
   itemName: string
   oldPrice: number

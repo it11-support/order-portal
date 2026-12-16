@@ -61,17 +61,19 @@ export const useCustomerList = () => {
   })
 
   const customers = useMemo(() => {
-    const unique = new Map()
+    const unique = new Map<string, Customer>()
 
     for (const page of pages ?? []) {
       for (const customer of [
         ...page.data,
         ...(page.suggestions ?? []),
       ]) {
-        const id = String(customer.id)
+        const cardCode = customer.CardCode?.trim()
 
-        if (!unique.has(id)) {
-          unique.set(id, customer)
+        if (!cardCode) continue
+
+        if (!unique.has(cardCode)) {
+          unique.set(cardCode, customer)
         }
       }
     }
@@ -83,40 +85,48 @@ export const useCustomerList = () => {
     customer: Customer,
     enabled: boolean,
   ) => {
-    if (!canSetCustomerLogin || pendingLogin.current || customer.id == null) return
+    const cardCode = customer.CardCode?.trim()
+
+    if (!canSetCustomerLogin || pendingLogin.current || !cardCode) return
 
     pendingLogin.current = true
-    setBusyId(String(customer.id))
+    setBusyId(cardCode)
     setLoginError('')
 
     try {
       let username: string | null = null
       let password: string | null = null
 
+      const url = `/customers/${encodeURIComponent(cardCode)}/login`
+
       if (enabled) {
-        const res = await api.post(`/customers/${customer.id}/login`)
+        const res = await api.post(url)
 
         username = res.data.data.username ?? null
         password = res.data.data.password ?? null
       } else {
-        await api.delete(`/customers/${customer.id}/login`)
+        await api.delete(url)
       }
 
       await mutate(
         (current) =>
-          current?.map((page) => ({
-            ...page,
-            data: page.data.map((row) =>
-              String(row.id) === String(customer.id)
+          current?.map((page) => {
+            const updateCustomer = (row: Customer) =>
+              row.CardCode === cardCode
                 ? {
                   ...row,
                   hasLogin: enabled,
                   loginUsername: username,
                   loginPassword: password,
                 }
-                : row,
-            ),
-          })),
+                : row
+
+            return {
+              ...page,
+              data: page.data.map(updateCustomer),
+              suggestions: page.suggestions?.map(updateCustomer),
+            }
+          }),
         { revalidate: false },
       )
     } catch (error: unknown) {
@@ -130,33 +140,48 @@ export const useCustomerList = () => {
   }
 
   const handleReset = async (customer: Customer) => {
-    if (!canSetCustomerLogin || pendingLogin.current || customer.id == null) return
+    const cardCode = customer.CardCode?.trim()
+
+    if (!canSetCustomerLogin || pendingLogin.current || !cardCode) return
+
     if (!confirm('Reset password pelanggan ini? Password baru akan dibuat.')) return
+
     pendingLogin.current = true
-    setBusyId(String(customer.id))
+    setBusyId(cardCode)
     setLoginError('')
+
     try {
-      const res = await api.post(`/customers/${customer.id}/login/reset`)
+      const res = await api.post(
+        `/customers/${encodeURIComponent(cardCode)}/login/reset`,
+      )
+
       const { username, password } = res.data.data
+
       await mutate(
         (current) =>
-          current?.map((page) => ({
-            ...page,
-            data: page.data.map((row) =>
-              String(row.id) === String(customer.id)
+          current?.map((page) => {
+            const updateCustomer = (row: Customer) =>
+              row.CardCode === cardCode
                 ? {
                   ...row,
                   loginUsername: username ?? null,
                   loginPassword: password ?? null,
                   hasLogin: true,
                 }
-                : row,
-            ),
-          })),
+                : row
+
+            return {
+              ...page,
+              data: page.data.map(updateCustomer),
+              suggestions: page.suggestions?.map(updateCustomer),
+            }
+          }),
         { revalidate: false },
       )
     } catch (error: unknown) {
-      setLoginError(getErrorMessage(error) ?? 'Gagal mereset password pelanggan.')
+      setLoginError(
+        getErrorMessage(error) ?? 'Gagal mereset password pelanggan.',
+      )
     } finally {
       pendingLogin.current = false
       setBusyId(null)

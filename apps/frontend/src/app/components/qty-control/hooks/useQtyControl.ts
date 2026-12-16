@@ -61,10 +61,10 @@ export const useQtyControl = ({
   const purchaseUnit = product.purchaseUnit
   const purchasePackSize = Number(product.purchasePackSize ?? 1)
 
-  const qty = propsQty ?? ctxGetQty(product.id)
+  const qty = propsQty ?? ctxGetQty(product.itemCode)
 
   const onQtyChange =
-    propsOnQtyChange ?? ((_id: number, value: number) => ctxOnQtyChange(product, value))
+    propsOnQtyChange ?? ((_itemCode: string, value: number) => ctxOnQtyChange(product, value))
 
   const onIncrease = propsOnIncrease ?? ctxIncrease
   const onDecrease = propsOnDecrease ?? ctxDecrease
@@ -417,7 +417,7 @@ export const useQtyControl = ({
         canEditDiscount ? discountOverride : undefined
       )
     } else {
-      onQtyChange(product.id, qty + convertedQty)
+      onQtyChange(product.itemCode, qty + convertedQty)
     }
 
     closeDialog()
@@ -438,7 +438,7 @@ export const useQtyControl = ({
     const newQty = Number(value)
 
     if (!Number.isNaN(newQty) && newQty >= 0) {
-      onQtyChange(product.id, newQty)
+      onQtyChange(product.itemCode, newQty)
     }
   }
 
@@ -454,11 +454,11 @@ export const useQtyControl = ({
     const newQty = Number(inputValue)
 
     if (inputValue === '' || Number.isNaN(newQty) || newQty <= 0) {
-      onRemove(product.id)
+      onRemove(product.itemCode)
       return
     }
 
-    onQtyChange(product.id, newQty)
+    onQtyChange(product.itemCode, newQty)
   }
 
   const handleDecrease = () => {

@@ -13,7 +13,7 @@ const ProductMobileCard = () => {
         <p className="text-center py-12 text-sm text-muted-foreground">Tidak ada produk</p>
       ) : (
         products.map((product) => (
-          <div key={product.id} className="bg-white rounded-xl border border-border p-4 space-y-2">
+          <div key={product.itemCode} className="bg-white rounded-xl border border-border p-4 space-y-2">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0">
                 <CategoryIcon name="mdi:package-variant" size={16} />

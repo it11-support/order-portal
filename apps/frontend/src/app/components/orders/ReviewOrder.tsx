@@ -17,8 +17,8 @@ type ReviewOrderProps = {
   onBack: () => void
   onCancelDraft: (draftId: string) => void | Promise<void>
   onSaveDraft: () => void | Promise<void>
-  onRemoveLine: (productId: string) => void
-  onSetLineQty: (productId: string, qty: number) => void
+  onRemoveLine: (itemCode: string) => void
+  onSetLineQty: (itemCode: string, qty: number) => void
   onNotesChange: (value: string) => void
 }
 
@@ -95,7 +95,7 @@ const ReviewOrder = ({
 
         <div className="divide-y divide-slate-100">
           {lines.map((line) => {
-            const productId = String(line.product.id)
+            const itemCode = String(line.product.itemCode)
 
             const { basePrice, unitPrice, effectiveDiscount, subtotal } = getLinePricing(line)
 
@@ -103,7 +103,7 @@ const ReviewOrder = ({
             const hasOverride = line.discountOverride !== undefined
 
             return (
-              <div key={productId} className="py-3">
+              <div key={itemCode} className="py-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-[13px] font-semibold leading-snug text-slate-900">
@@ -145,7 +145,7 @@ const ReviewOrder = ({
 
                   <button
                     type="button"
-                    onClick={() => onRemoveLine(productId)}
+                    onClick={() => onRemoveLine(itemCode)}
                     aria-label={`Hapus ${line.product.itemName}`}
                     className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
                   >
@@ -160,9 +160,9 @@ const ReviewOrder = ({
                       aria-label={`Kurangi ${line.product.itemName}`}
                       onClick={() => {
                         if (line.qty <= 1) {
-                          onRemoveLine(productId)
+                          onRemoveLine(itemCode)
                         } else {
-                          onSetLineQty(productId, line.qty - 1)
+                          onSetLineQty(itemCode, line.qty - 1)
                         }
                       }}
                       className="flex h-8 w-8 items-center justify-center text-slate-500 hover:text-sky-700"
@@ -180,7 +180,7 @@ const ReviewOrder = ({
                         const qty = Number(event.target.value)
 
                         if (Number.isSafeInteger(qty) && qty > 0) {
-                          onSetLineQty(productId, qty)
+                          onSetLineQty(itemCode, qty)
                         }
                       }}
                       className="h-8 w-10 border-x border-slate-100 bg-transparent text-center text-xs font-semibold text-slate-800 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -189,7 +189,7 @@ const ReviewOrder = ({
                     <button
                       type="button"
                       aria-label={`Tambah ${line.product.itemName}`}
-                      onClick={() => onSetLineQty(productId, line.qty + 1)}
+                      onClick={() => onSetLineQty(itemCode, line.qty + 1)}
                       className="flex h-8 w-8 items-center justify-center text-slate-500 hover:text-sky-700"
                     >
                       <Plus size={14} />

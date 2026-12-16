@@ -6,7 +6,7 @@ import { useCart, useOrders } from '@contexts'
 import { mapDraftItemsToCart } from '@/app/utils'
 
 type CartLine = {
-  product: { id: number | string }
+  product: { itemCode: string }
   qty?: number
 }
 
@@ -15,7 +15,7 @@ const orderItems = (lines: CartLine[]) =>
   lines
     .filter((item) => Number(item.qty ?? 0) > 0)
     .map((item) => ({
-      productId: String(item.product.id),
+      itemCode: String(item.product.itemCode),
       qty: Number(item.qty),
     }))
 

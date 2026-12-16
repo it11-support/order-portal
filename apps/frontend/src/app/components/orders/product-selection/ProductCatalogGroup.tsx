@@ -34,8 +34,8 @@ const ProductCatalogGroup = ({
 
   const { lines, addLine, onSetLineQty, onRemoveLine } = order
 
-  const qtyByProductId = useMemo(
-    () => new Map(lines.map((line) => [String(line.product.id), line.qty])),
+  const qtyByProductCode = useMemo(
+    () => new Map(lines.map((line) => [String(line.product.itemCode), line.qty])),
     [lines],
   )
 
@@ -61,9 +61,9 @@ const ProductCatalogGroup = ({
       ) : (
         products.map((product) => (
           <SalesProductRow
-            key={String(product.id)}
+            key={String(product.itemCode)}
             product={product}
-            qty={qtyByProductId.get(String(product.id)) ?? 0}
+            qty={qtyByProductCode.get(String(product.itemCode)) ?? 0}
             cardcode={cardcode}
             onAdd={addLine}
             onQtyChange={onSetLineQty}

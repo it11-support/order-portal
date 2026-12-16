@@ -21,7 +21,7 @@ const PriceConfirmDialog = (props: PriceConfirmDialogProps) => {
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby={`price-confirm-${product.id}`}
+        aria-labelledby={`price-confirm-${product.itemCode}`}
         className="relative w-full max-w-sm rounded-2xl border border-border bg-background p-5 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
@@ -35,7 +35,7 @@ const PriceConfirmDialog = (props: PriceConfirmDialogProps) => {
         </button>
 
         <div className="pr-8">
-          <h3 id={`price-confirm-${product.id}`} className="text-base font-semibold">
+          <h3 id={`price-confirm-${product.itemCode}`} className="text-base font-semibold">
             {hasPrice ? 'Konfirmasi Harga' : 'Hubungi Sales'}
           </h3>
 

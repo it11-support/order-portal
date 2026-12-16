@@ -2,39 +2,47 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import type { CartItem, Product } from '@repo/shared'
 import { useAuth } from './authHook'
+import { useRef } from 'react'
+import { useActiveDraft } from '@hooks'
+import { api } from '@lib'
+import { toast } from 'sonner'
 
 type CartContextType = {
   cart: CartItem[]
   setCart: Dispatch<SetStateAction<CartItem[]>>
   inquiryId: string | null
   setInquiryId: Dispatch<SetStateAction<string | null>>
-  getQty: (pid: number) => number
+  getQty: (itemCode: string) => number
   setQty: (product: Product, qty: number) => void
   increase: (product: Product) => void
   decrease: (product: Product) => void
-  remove: (productId: number) => void
+  remove: (itemCode: string) => Promise<void>
   cartCount: number
   cartQty: number
   onQtyChange: (product: Product, qty: number) => void
 }
 
 const CartContext = createContext<CartContextType | null>(null)
-const productKey = (id: string | number) => String(id)
+const productKey = (itemCode: string | number) => String(itemCode)
 
 // Keep the last occurrence of an item (no quantity summing), while retaining
 // the original ordering. This also cleans up carts saved by older code.
 const normalizeCart = (items: CartItem[]): CartItem[] => {
-  const byId = new Map<string, CartItem>()
+  const byItemCode = new Map<string, CartItem>()
   for (const item of items) {
-    if (!item?.product?.id || !Number.isFinite(Number(item.qty)) || Number(item.qty) <= 0) continue
-    const key = productKey(item.product.id)
-    byId.set(key, { ...item, qty: Number(item.qty) })
+    if (!item?.product?.itemCode || !Number.isFinite(Number(item.qty)) || Number(item.qty) <= 0)
+      continue
+    const key = productKey(item.product.itemCode)
+    byItemCode.set(key, { ...item, qty: Number(item.qty) })
   }
-  return [...byId.values()]
+  return [...byItemCode.values()]
 }
 
 export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const { user, isCustomer } = useAuth()
+  const { editingDraftId, setEditingDraftId } = useActiveDraft()
+  const cancellingDraft = useRef(false)
+
   const identity = user ? `${user.role.name}:${user.id}` : ''
   const [items, setItems] = useState<CartItem[]>([])
   const [owner, setOwner] = useState(identity)
@@ -45,53 +53,104 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     setItems([])
     setOwner(identity)
     setInquiryId(null)
-  }, [identity])
+    setEditingDraftId(null)
+  }, [identity, setEditingDraftId])
 
   const setCart: Dispatch<SetStateAction<CartItem[]>> = (next) => {
     if (!isCustomer) return
     setItems((previous) => normalizeCart(typeof next === 'function' ? next(previous) : next))
   }
 
-  const getQty = (pid: number) =>
-    cart.find((item) => productKey(item.product.id) === productKey(pid))?.qty ?? 0
+  const getQty = (itemCode: string) =>
+    cart.find((item) => productKey(item.product.itemCode) === productKey(itemCode))?.qty ?? 0
 
   const setQty = (product: Product, qty: number) => {
-    if (!Number.isFinite(qty)) return
-    const key = productKey(product.id)
+    if (!Number.isFinite(qty) || cancellingDraft.current) return
+
+    const key = productKey(product.itemCode)
+
+    if (qty <= 0) {
+      void remove(key)
+      return
+    }
+
     setCart((previous) => {
-      if (qty <= 0) return previous.filter((item) => productKey(item.product.id) !== key)
-      const exists = previous.some((item) => productKey(item.product.id) === key)
+      const exists = previous.some((item) => productKey(item.product.itemCode) === key)
+
       if (exists) {
         return previous.map((item) =>
-          productKey(item.product.id) === key ? { ...item, qty } : item,
+          productKey(item.product.itemCode) === key ? { ...item, qty } : item,
         )
       }
+
       return [...previous, { product, qty, acceptedPrice: product.price ?? null }]
     })
   }
 
   // Functional updates avoid stale quantities when users click +/- quickly.
   const adjustQty = (product: Product, delta: number) => {
-    const key = productKey(product.id)
+    if (cancellingDraft.current) return
+
+    const key = productKey(product.itemCode)
+
+    if (delta < 0 && getQty(key) + delta <= 0) {
+      void remove(key)
+      return
+    }
+
     setCart((previous) => {
-      const existing = previous.find((item) => productKey(item.product.id) === key)
+      const existing = previous.find((item) => productKey(item.product.itemCode) === key)
+
       const nextQty = (existing?.qty ?? 0) + delta
-      if (nextQty <= 0) return previous.filter((item) => productKey(item.product.id) !== key)
+
+      if (nextQty <= 0) return previous
+
       if (existing) {
         return previous.map((item) =>
-          productKey(item.product.id) === key ? { ...item, qty: nextQty } : item,
+          productKey(item.product.itemCode) === key ? { ...item, qty: nextQty } : item,
         )
       }
+
       return [...previous, { product, qty: nextQty, acceptedPrice: product.price ?? null }]
     })
   }
 
   const increase = (product: Product) => adjustQty(product, 1)
   const decrease = (product: Product) => adjustQty(product, -1)
-  const remove = (productId: number) =>
-    setCart((previous) =>
-      previous.filter((item) => productKey(item.product.id) !== productKey(productId)),
-    )
+  const remove = async (itemCode: string) => {
+    if (!isCustomer || cancellingDraft.current) return
+
+    const key = productKey(itemCode)
+
+    const exists = cart.some((item) => productKey(item.product.itemCode) === key)
+
+    if (!exists) return
+
+    if (editingDraftId && cart.length === 1) {
+      cancellingDraft.current = true
+
+      try {
+        await api.patch(`/requests/${editingDraftId}`, {
+          status: 'cancelled',
+        })
+
+        setEditingDraftId(null)
+        setCart([])
+        setInquiryId(null)
+
+        toast.success('Draft berhasil dihapus')
+      } catch (error) {
+        console.error('Gagal menghapus draft', error)
+        toast.error('Gagal menghapus draft')
+      } finally {
+        cancellingDraft.current = false
+      }
+
+      return
+    }
+
+    setCart((previous) => previous.filter((item) => productKey(item.product.itemCode) !== key))
+  }
   const onQtyChange = (product: Product, qty: number) => setQty(product, qty)
 
   const cartCount = cart.length

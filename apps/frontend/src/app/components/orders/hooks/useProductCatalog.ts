@@ -15,15 +15,15 @@ type ProductResponse = {
 }
 
 export const useProductCatalog = (
-  customerId: string,
+  cardCode: string,
   search: string,
   historyPage: number,
   pricelistPage: number,
   enabled: boolean,
 ) => {
   const productUrl =
-    customerId && enabled
-      ? `/categories/products?customerId=${encodeURIComponent(customerId)}&pageSize=20&search=${encodeURIComponent(search)}`
+    cardCode && enabled
+      ? `/categories/products?cardCode=${encodeURIComponent(cardCode)}&pageSize=20&search=${encodeURIComponent(search)}`
       : null
 
   const {

@@ -30,7 +30,7 @@ const SalesOrderEntryPage = () => {
   const customerSearch = useCustomerSearch(form.step)
 
   const catalog = useProductCatalog(
-    form.customerId,
+    form.cardCode,
     form.debouncedProductSearch,
     form.historyPage,
     form.pricelistPage,
@@ -59,7 +59,7 @@ const SalesOrderEntryPage = () => {
     step,
     setStep,
     selectedCustomer,
-    customerId,
+    cardCode,
     productSearch,
     productSuggestionsOpen,
     setProductSuggestionsOpen,
@@ -142,7 +142,7 @@ const SalesOrderEntryPage = () => {
         break
 
       case 'submit':
-        if (!customerId || !lines.length) return
+        if (!cardCode || !lines.length) return
 
         await submit()
         break
@@ -237,7 +237,7 @@ const SalesOrderEntryPage = () => {
                 setConfirmAction(activeDraftId ? 'delete' : 'clear')
               },
               onSubmit: () => {
-                if (posting || !customerId || !lines.length) return
+                if (posting || !cardCode || !lines.length) return
 
                 setConfirmAction('submit')
               },

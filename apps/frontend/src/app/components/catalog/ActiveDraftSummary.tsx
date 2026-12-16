@@ -31,12 +31,16 @@ const ActiveDraftSummary = ({
 
   const total = cart.reduce((sum, item) => sum + Number(getPrice(item)) * (item.qty ?? 0), 0)
 
-  const removeCartItem = (productId: string) => {
-    remove(Number(productId))
+  const removeCartItem = (itemCode: string) => {
+    if (disabled) return
+
+    void remove(itemCode)
   }
 
-  const setCartItemQty = (productId: string, qty: number) => {
-    const item = cart.find((line) => String(line.product.id) === productId)
+  const setCartItemQty = (itemCode: string, qty: number) => {
+    if (disabled) return
+
+    const item = cart.find((line) => line.product.itemCode === itemCode)
 
     if (!item) return
 
@@ -59,9 +63,7 @@ const ActiveDraftSummary = ({
 
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold">
-                {isSavedDraft ? 'Draft Aktif' : 'Order Baru'}
-              </h3>{' '}
+              <h3 className="text-sm font-bold">{isSavedDraft ? 'Draft Aktif' : 'Order Baru'}</h3>
             </div>
             <p className="text-xs text-muted-foreground">
               {cart.length} produk · {totalQty} unit
@@ -84,10 +86,10 @@ const ActiveDraftSummary = ({
             {cart.map((item, index) => {
               const price = Number(getPrice(item))
               const qty = item.qty ?? 0
-              const productId = String(item.product.id)
+              const itemCode = String(item.product.itemCode)
 
               return (
-                <div key={productId} className="px-4 py-3">
+                <div key={itemCode} className="px-4 py-3">
                   <div className="flex items-start gap-3">
                     <span className="mt-0.5 w-5 shrink-0 font-mono text-[11px] text-slate-400">
                       {String(index + 1).padStart(2, '0')}
@@ -105,7 +107,7 @@ const ActiveDraftSummary = ({
 
                     <button
                       type="button"
-                      onClick={() => removeCartItem(productId)}
+                      onClick={() => removeCartItem(itemCode)}
                       disabled={disabled}
                       aria-label={`Hapus ${item.product.itemName}`}
                       className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
@@ -118,7 +120,7 @@ const ActiveDraftSummary = ({
                     <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white">
                       <button
                         type="button"
-                        onClick={() => setCartItemQty(productId, qty - 1)}
+                        onClick={() => setCartItemQty(itemCode, qty - 1)}
                         disabled={disabled}
                         aria-label={`Kurangi ${item.product.itemName}`}
                         className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-50"
@@ -132,7 +134,7 @@ const ActiveDraftSummary = ({
 
                       <button
                         type="button"
-                        onClick={() => setCartItemQty(productId, qty + 1)}
+                        onClick={() => setCartItemQty(itemCode, qty + 1)}
                         disabled={disabled}
                         aria-label={`Tambah ${item.product.itemName}`}
                         className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-50"
