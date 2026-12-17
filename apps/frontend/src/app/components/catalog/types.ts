@@ -1,5 +1,7 @@
 import { useCart, useCatalogProducts, useOrders } from '@/app/contexts'
+import { CartItem, Product } from '@repo/shared'
 import { RefObject } from 'react'
+
 
 export type CatalogHeaderProps = {
   name?: string | null
@@ -22,7 +24,6 @@ export type SavedDraftsProps = {
   onCancel: (id: string) => void
 }
 
-export type CatalogMode = 'history' | 'inquiry'
 
 export type CatalogProduct = ReturnType<typeof useCatalogProducts>['products'][number]
 
@@ -33,22 +34,23 @@ export type InquiryItem = {
   name: string
 }
 
-export type CatalogProductsProps = {
-  isCustomer: boolean
-  isNonCustomer: boolean
-  catalogMode: CatalogMode
-  setCatalogMode: (mode: CatalogMode) => void
-  products: CatalogProduct[]
+export type CatalogSectionData = {
+  products: Product[]
   loading: boolean
   fetching: boolean
   reachingEnd: boolean
   total: number
   loadMore: () => void
-  inquiryItems: InquiryItem[]
-  onToggleInquiry: (product: CatalogProduct) => void
-  cart: Cart
-  catalogRef: RefObject<HTMLElement | null>
   isSuggestedResult: boolean
+}
+
+
+export type CatalogProductsProps = CatalogSectionData & {
+  isCustomer: boolean
+  isNonCustomer: boolean
+  cart: CartItem[]
+  catalogRef: RefObject<HTMLElement | null>
+  otherProducts?: CatalogSectionData
 }
 
 export type InquiryActionBarProps = {

@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useSWRInfinite from 'swr/infinite'
 import { swrFetcher } from '@lib'
-import type { OrderStatus, RequestKind } from '@repo/shared'
+import type { OrderStatus } from '@repo/shared'
 import { AdminOrder, OrdersResponse } from '../types'
 import { PAGE_SIZE, STATUSES } from '../constants'
 
-export const useAdminOrders = (kind: RequestKind = 'order') => {
+export const useAdminOrders = () => {
   const navigate = useNavigate()
 
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all')
@@ -28,7 +28,7 @@ export const useAdminOrders = (kind: RequestKind = 'order') => {
     }
 
     const params = new URLSearchParams({
-      kind,
+      kind: 'order',
       page: String(pageIndex + 1),
       limit: String(PAGE_SIZE),
     })
@@ -74,22 +74,21 @@ export const useAdminOrders = (kind: RequestKind = 'order') => {
   }
 
   const openOrder = (order: AdminOrder) => {
-    if (order.status === 'draft' && kind === 'order') {
+    if (order.status === 'draft') {
       navigate('/admin/sales-order', {
         state: { resumeDraft: order },
       })
       return
     }
 
-    const list = kind === 'quote' ? 'inquiries' : 'orders'
-    navigate(`/admin/${list}/${order.id}`)
+    navigate(`/admin/orders/${order.id}`)
   }
 
   return {
     rows,
     stats,
     pagination,
-    statuses: STATUSES[kind],
+    statuses: STATUSES,
     statusFilter,
     setStatusFilter,
     isLoading,

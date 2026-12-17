@@ -8,7 +8,7 @@
   Dispatch,
   SetStateAction,
 } from 'react'
-import type { Order, OrderStatus, CartItem, FollowUpNote, PriceChange } from '@repo/shared'
+import type { Order, OrderStatus, CartItem, PriceChange } from '@repo/shared'
 import { api, swrFetcher } from '@lib'
 import useSWR, { useSWRConfig } from 'swr'
 import { useAuth } from './authHook'
@@ -57,9 +57,6 @@ type OrderContextType = {
   updateStatus: (id: string, status: OrderStatus, salesNotes?: string) => Promise<void>
   linkSapDocument: (id: string, docEntry: number) => Promise<string | null>
   fetchOrder: (id: string) => Promise<Order | null>
-  fetchFollowUps: (id: string) => Promise<FollowUpNote[]>
-  addFollowUp: (id: string, message: string, visibility?: 'customer' | 'internal') => Promise<void>
-  followUps: Record<string, FollowUpNote[]>
 }
 const OrderContext = createContext<OrderContextType | null>(null)
 export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
@@ -68,7 +65,7 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [orderPlaced, setOrderPlaced] = useState(false)
-  const [followUps, setFollowUps] = useState<Record<string, FollowUpNote[]>>({})
+
   const busy = useRef(false)
   const { mutate: globalMutate } = useSWRConfig()
 
@@ -105,29 +102,7 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     setError('')
     setOrderPlaced(false)
-    setFollowUps({})
   }, [identity])
-
-  const followUpKey = useCallback(
-    (id: string) => `/requests/${encodeURIComponent(id)}/follow-ups`,
-    [],
-  )
-
-  const refreshFollowUps = useCallback(
-    async (id: string): Promise<FollowUpNote[]> => {
-      if (!identity) return []
-      const key = followUpKey(id)
-      const response = await globalMutate(key, () => swrFetcher<{ data: FollowUpNote[] }>(key), {
-        revalidate: false,
-        populateCache: true,
-      })
-      const notes = response?.data ?? []
-      // Compatibility for existing consumers of useOrders().followUps.
-      setFollowUps((previous) => ({ ...previous, [id]: notes }))
-      return notes
-    },
-    [identity, followUpKey, globalMutate],
-  )
 
   const refreshDetail = useCallback(
     async (id: string) => {
@@ -150,14 +125,6 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
     void refresh()
     const orderId = String(event.data?.orderId ?? '')
     if (orderId) void refreshDetail(orderId)
-  })
-  useWSEvent('quote.followup_added', (event) => {
-    const orderId = String(event.data?.orderId ?? '')
-    if (orderId && identity) void refreshFollowUps(orderId).catch(() => undefined)
-  })
-  useWSEvent('order.followup_added', (event) => {
-    const orderId = String(event.data?.orderId ?? '')
-    if (orderId && identity) void refreshFollowUps(orderId).catch(() => undefined)
   })
   const send = async (
     kind: 'order' | 'quote',
@@ -275,29 +242,7 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
     },
     [refresh, refreshDetail],
   )
-  const fetchFollowUps = useCallback(
-    async (id: string): Promise<FollowUpNote[]> => {
-      try {
-        return await refreshFollowUps(id)
-      } catch {
-        return []
-      }
-    },
-    [refreshFollowUps],
-  )
-  const addFollowUp = useCallback(
-    async (id: string, message: string, visibility: 'customer' | 'internal' = 'customer') => {
-      setError('')
-      try {
-        await api.post(`/requests/${id}/follow-ups`, { message, visibility })
-        await Promise.all([refreshFollowUps(id), refresh(), refreshDetail(id)])
-      } catch (e: any) {
-        setError(e.response?.data?.message ?? 'Gagal mengirim pesan.')
-        throw e
-      }
-    },
-    [refreshFollowUps, refresh, refreshDetail],
-  )
+
   const linkSapDocument = useCallback(
     async (id: string, docEntry: number) => {
       setError('')
@@ -347,9 +292,6 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
         updateStatus,
         fetchOrder,
         linkSapDocument,
-        fetchFollowUps,
-        addFollowUp,
-        followUps,
       }}
     >
       {children}

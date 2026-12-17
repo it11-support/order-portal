@@ -189,20 +189,6 @@ class WebSocketService {
     this.emitToCustomer(customerId, 'notification', payload)
   }
 
-  emitFollowUpAdded(
-    orderId: string,
-    customerId: string,
-    followUpNote: string,
-    kind: 'order' | 'quote',
-  ) {
-    const payload: WSEventPayload = {
-      type: kind === 'quote' ? 'quote.followup_added' : 'order.followup_added',
-      data: { orderId, customerId, followUpNote, kind },
-      timestamp: new Date().toISOString(),
-    }
-    this.emitToAdmins('notification', payload)
-    this.emitToCustomer(customerId, 'notification', payload)
-  }
 
   /**
    * The SAP document behind a portal order moved. The status may have changed,

@@ -4,7 +4,6 @@ import {
   Package,
   ShoppingCart,
   ClipboardList,
-  MessageSquareQuote,
   Snowflake,
 } from 'lucide-react'
 
@@ -30,13 +29,6 @@ export const useCustomerDashboard = () => {
   const navigate = useNavigate()
 
   const customer = currentUser?.customer
-
-  const creditLimit = Number(customer?.creditLimit ?? 0)
-  const balance = Number(customer?.balance ?? 0)
-  const remainingCredit = creditLimit - balance
-
-  const isOverCredit = remainingCredit < 0
-  const hasCreditLimit = creditLimit > 0
 
   const isFrozen = customer?.frozenFor?.trim().toUpperCase() === 'Y'
 
@@ -89,14 +81,7 @@ export const useCustomerDashboard = () => {
         icon: ClipboardList,
         onClick: () => navigate('/orders'),
         color: 'bg-purple-50 text-purple-600',
-      },
-      {
-        label: 'Penawaran Harga',
-        description: 'Permintaan',
-        icon: MessageSquareQuote,
-        onClick: () => navigate('/inquiries'),
-        color: 'bg-amber-50 text-amber-600',
-      },
+      }    
     ],
     [navigate, cartCount, cartQty],
   )
@@ -107,26 +92,14 @@ export const useCustomerDashboard = () => {
         label: 'Pesanan',
         value: String(orders.filter((order) => order.kind !== 'quote').length),
         icon: Package,
-      },
-      {
-        label: 'Permintaan',
-        value: String(orders.filter((order) => order.kind === 'quote').length),
-        icon: MessageSquareQuote,
-      },
+      }
     ],
     [orders],
   )
 
   return {
     currentUser,
-    customer,
-
-    // Credit
-    creditLimit,
-    balance,
-    remainingCredit,
-    isOverCredit,
-    hasCreditLimit,
+    customer,    
 
     // Frozen
     isFrozen,

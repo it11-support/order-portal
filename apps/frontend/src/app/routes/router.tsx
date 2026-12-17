@@ -18,7 +18,6 @@ const OrderDetailPage = lazy(() => import('@components/orders/OrderDetailPage'))
 const SalesOrderEntryPage = lazy(() => import('@components/orders/SalesOrderEntryPage'))
 
 const AdminOrdersPage = lazy(() => import('@components/admin/AdminOrdersPage'))
-const AdminInquiriesPage = lazy(() => import('@components/admin/AdminInquiriesPage'))
 const AdminOrderDetailPage = lazy(() => import('@components/admin/AdminOrderDetailPage'))
 const AdminCategoriesPage = lazy(() => import('@components/admin/AdminCategoriesPage'))
 const AdminProductListPage = lazy(() => import('@components/admin/AdminProductListPage'))
@@ -76,7 +75,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'orders',
-        element: <OrdersPage kind="order" />,
+        element: <OrdersPage  />,
       },
       {
         path: 'inquiries',
@@ -84,33 +83,26 @@ export const router = createBrowserRouter([
       },
       {
         path: 'orders/:orderId',
-        element: <OrderDetailPage kind="order" />,
+        element: <OrderDetailPage />,
       },
       {
         path: 'inquiries/:orderId',
-        element: <OrderDetailPage kind="quote" />,
+        element: <OrderDetailPage  />,
       },
       {
         path: 'admin/orders',
         element: (
           <ProtectedRoute allowedRoles={['admin', 'sales_admin']}>
-            <AdminOrdersPage kind="order" />
+            <AdminOrdersPage  />
           </ProtectedRoute>
         ),
       },
-      {
-        path: 'admin/inquiries',
-        element: (
-          <ProtectedRoute allowedRoles={['admin', 'sales_admin']}>
-            <AdminInquiriesPage />
-          </ProtectedRoute>
-        ),
-      },
+     
       {
         path: 'admin/orders/:orderId',
         element: (
           <ProtectedRoute allowedRoles={['admin', 'sales_admin']}>
-            <AdminOrderDetailPage kind="order" />
+            <AdminOrderDetailPage />
           </ProtectedRoute>
         ),
       },
@@ -118,7 +110,7 @@ export const router = createBrowserRouter([
         path: 'admin/inquiries/:orderId',
         element: (
           <ProtectedRoute allowedRoles={['admin', 'sales_admin']}>
-            <AdminOrderDetailPage kind="quote" />
+            <AdminOrderDetailPage  />
           </ProtectedRoute>
         ),
       },

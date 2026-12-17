@@ -5,15 +5,15 @@ import useSWR from 'swr'
 
 import { useAuth, useOrders } from '@contexts'
 import { swrFetcher } from '@lib'
-import type { Order, FollowUpNote, RequestKind } from '@repo/shared'
+import type { Order } from '@repo/shared'
 
 type OrderResponse = { data: Order }
 
-export const useAdminOrderDetail = (kind: RequestKind = 'order') => {
+export const useAdminOrderDetail = () => {
   const { orderId } = useParams<{ orderId: string }>()
   const { user } = useAuth()
 
-  const { addFollowUp, linkSapDocument, error, loading } = useOrders()
+  const { linkSapDocument, error, loading } = useOrders()
 
   const {
     data: orderResponse,
@@ -32,15 +32,6 @@ export const useAdminOrderDetail = (kind: RequestKind = 'order') => {
     },
   )
 
-  const followUpKey = orderId ? `/requests/${encodeURIComponent(orderId)}/follow-ups` : null
-
-  const { data: followUpResponse, mutate: mutateFollowUps } = useSWR<{
-    data: FollowUpNote[]
-  }>(followUpKey, (url: string) => swrFetcher<{ data: FollowUpNote[] }>(url), {
-    revalidateOnFocus: true,
-    revalidateOnReconnect: true,
-    keepPreviousData: false,
-  })
 
   const order = orderResponse?.data ?? null
   const [noteInput, setNoteInput] = useState('')
@@ -51,7 +42,6 @@ export const useAdminOrderDetail = (kind: RequestKind = 'order') => {
 
   const threadRef = useRef<HTMLDivElement>(null)
 
-  const notes = followUpResponse?.data ?? []
   const isQuote = order?.kind === 'quote'
   const isAdmin = user?.role.name === 'admin'
 
@@ -67,26 +57,7 @@ export const useAdminOrderDetail = (kind: RequestKind = 'order') => {
     })
   }, [threadOpen])
 
-  const handleSendNote = async () => {
-    if (!order || !noteInput.trim() || posting) return
 
-    setPosting(true)
-    try {
-      await toast.promise(
-        addFollowUp(order.id, noteInput, internalNote ? 'internal' : 'customer'),
-        {
-          loading: 'Mengirim pesan...',
-          success: internalNote ? 'Pesan internal terkirim' : 'Pesan terkirim',
-          error: 'Gagal mengirim pesan',
-        },
-      )
-      setNoteInput('')
-      setThreadOpen(true)
-      await Promise.all([mutateOrder(), mutateFollowUps()])
-    } finally {
-      setPosting(false)
-    }
-  }
 
   const handleSapLink = async () => {
     if (!order || posting) return
@@ -117,10 +88,8 @@ export const useAdminOrderDetail = (kind: RequestKind = 'order') => {
     loading,
     error,
     user,
-    notes,
     isQuote,
     isAdmin,
-    kind,
     noteInput,
     setNoteInput,
     internalNote,
@@ -131,7 +100,6 @@ export const useAdminOrderDetail = (kind: RequestKind = 'order') => {
     threadOpen,
     threadRef,
     toggleThread,
-    handleSendNote,
     handleSapLink,
   }
 }

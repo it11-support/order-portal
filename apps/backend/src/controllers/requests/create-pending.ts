@@ -90,18 +90,6 @@ export const createPendingRequest = async ({
       if (updated.count !== 1) {
         throw new Error('Inquiry sudah selesai atau berubah.')
       }
-
-      await tx.followUpNote.create({
-        data: {
-          requestId: parentInquiry.id,
-          authorId: null,
-          authorName: 'Portal',
-          authorRole: 'system',
-          source: 'system',
-          visibility: 'customer',
-          message: `Inquiry ini dikonversi menjadi pesanan ${created.id}.`,
-        },
-      })
     }
 
     return created
