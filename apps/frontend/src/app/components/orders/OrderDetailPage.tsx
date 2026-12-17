@@ -1,44 +1,21 @@
 import { useParams, useNavigate } from 'react-router-dom'
 import { Shell } from '@layouts'
-import { Loader, StatusBadge, StatusSteps, SapStatusBadge, ChatComposer } from '@components'
-import { useOrders, useCart, useAuth } from '@contexts'
+import { Loader, StatusBadge, StatusSteps, SapStatusBadge } from '@components'
+import { useOrders, useCart } from '@contexts'
 import { fmtDate } from '@lib'
-import { useEffect, useRef, useState } from 'react'
-import type { Order, FollowUpNote, RequestKind } from '@repo/shared'
-import { toast } from 'sonner'
+import { useEffect, useState } from 'react'
+import type { Order } from '@repo/shared'
 import { ShoppingCart } from 'lucide-react'
-import OrderKindMismatch from './OrderKindMismatch'
-import FollowUpThread from './FollowUpThread'
+
 import OrderItemsList from './OrderItemsList'
 
-const LIST_PATH: Record<RequestKind, string> = { order: '/orders', quote: '/inquiries' }
-
-const OrderDetailPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
+const OrderDetailPage = () => {
   const { orderId } = useParams<{ orderId: string }>()
   const navigate = useNavigate()
-  const { orders, loading, error, fetchOrder, fetchFollowUps, followUps, addFollowUp } = useOrders()
+  const { orders, loading, error, fetchOrder } = useOrders()
   const { setCart, setInquiryId } = useCart()
-  const { user } = useAuth()
   const [order, setOrder] = useState<Order | null>(null)
   const [orderLoading, setOrderLoading] = useState(true)
-  const [noteInput, setNoteInput] = useState('')
-  const [posting, setPosting] = useState(false)
-  const [threadOpen, setThreadOpen] = useState(false)
-  const threadRef = useRef<HTMLDivElement>(null)
-
-  const notes: FollowUpNote[] = followUps[orderId ?? ''] ?? []
-
-  /**
-   * Opening the thread scrolls it into view, so the tap lands on the messages
-   * rather than leaving them folded away.
-   */
-  const toggleThread = () => {
-    setThreadOpen((open) => !open)
-    if (threadOpen) return
-    requestAnimationFrame(() =>
-      threadRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }),
-    )
-  }
 
   // Notifications are not cleared on visit. Opening a page is not an explicit
   // "I have seen this", so the badge keeps counting until the user opens the
@@ -55,11 +32,10 @@ const OrderDetailPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
         const fetched = await fetchOrder(orderId)
         setOrder(fetched)
       }
-      await fetchFollowUps(orderId)
       setOrderLoading(false)
     }
     loadOrder()
-  }, [orderId, orders, fetchOrder, fetchFollowUps])
+  }, [orderId, orders, fetchOrder])
 
   if (loading || orderLoading)
     return (
@@ -72,39 +48,11 @@ const OrderDetailPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
     return <Shell title="Pesanan tidak ditemukan">Pesanan tidak ditemukan</Shell>
   }
 
-  if ((order.kind ?? 'order') !== kind) {
-    return (
-      <OrderKindMismatch
-        orderId={order.id}
-        actualKind={order.kind ?? 'order'}
-        expectedKind={kind}
-      />
-    )
-  }
-
   const isQuote = order.kind === 'quote'
   // An inquiry opens for ordering by itself once every line is priced, so there
   // is nothing here for the customer to accept and no button to press.
   const canBuy = isQuote && order.status === 'ready' && order.items.length > 0
   const buyLabel = 'Beli dengan harga terbaru'
-
-  const handleSendNote = async () => {
-    if (!order || !noteInput.trim()) return
-    setPosting(true)
-    try {
-      await toast.promise(addFollowUp(order.id, noteInput), {
-        loading: 'Mengirim...',
-        success: 'Pesan terkirim',
-        error: 'Gagal mengirim',
-      })
-      setNoteInput('')
-      // The reply belongs with the thread it answers, so a conversation that
-      // just started is not left folded away behind its own button.
-      setThreadOpen(true)
-    } finally {
-      setPosting(false)
-    }
-  }
 
   const handleBuy = async () => {
     if (!order) return
@@ -122,7 +70,7 @@ const OrderDetailPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
   }
 
   return (
-    <Shell title={order.id} showBack backTo={LIST_PATH[kind]}>
+    <Shell title={order.id}>
       <div className="max-w-2xl space-y-4">
         {error && (
           <p role="alert" className="text-red-600">
@@ -139,7 +87,7 @@ const OrderDetailPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
                 Status
               </p>
               <div className="mt-1.5">
-                <StatusBadge status={order.status} kind={order.kind} />
+                <StatusBadge status={order.status} />
               </div>
             </div>
             <div className="text-right">
@@ -150,7 +98,7 @@ const OrderDetailPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
             </div>
           </div>
           <div className="pt-3 border-t border-border space-y-2">
-            <StatusSteps status={order.status} kind={order.kind} />
+            <StatusSteps status={order.status} />
             {!isQuote && <SapStatusBadge sap={order.sap} />}
           </div>
           {order.notes && (
@@ -170,24 +118,6 @@ const OrderDetailPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
           isQuote={isQuote}
           variant="customer"
         />
-
-        <FollowUpThread
-          notes={notes}
-          viewerId={user?.id}
-          open={threadOpen}
-          onToggle={toggleThread}
-          threadRef={threadRef}
-          emptyLabel="Belum ada pesan dari sales."
-        >
-          <ChatComposer
-            className="mt-3"
-            value={noteInput}
-            onChange={setNoteInput}
-            onSubmit={handleSendNote}
-            placeholder="Ketik pertanyaan..."
-            disabled={posting}
-          />
-        </FollowUpThread>
 
         {/* Ordering opens by itself once the price is in the system, so the
             button is the only thing on this page that needs a decision. */}

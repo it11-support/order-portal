@@ -1,22 +1,23 @@
-import { ClipboardList, MessageSquareQuote, ChevronDown } from 'lucide-react'
+import { ClipboardList, ChevronDown } from 'lucide-react'
 
 import { Loader, StatusBadge, SapStatusBadge } from '@components'
 import { STATUS_CONFIG } from '../StatusBadge'
 import { fmtDate } from '@lib'
 import { Shell } from '@layouts'
 
-import type { OrderStatus, RequestKind } from '@repo/shared'
+import type { OrderStatus } from '@repo/shared'
 import { useAdminOrders } from './hooks'
-import { COPY } from './constants'
+import { STATUSES } from './constants'
+
 import OrderDateFilter from '../common/OrderDateFilter'
 
-const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
-  const copy = COPY[kind]
+const STATUS_FILTERS: (OrderStatus | 'all')[] = ['all', ...STATUSES]
+
+const AdminOrdersPage = () => {
   const {
     rows,
     stats,
     pagination,
-    statuses,
     statusFilter,
     setStatusFilter,
     setDateFrom,
@@ -29,13 +30,10 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
     mutate,
     loadMore,
     openOrder,
-  } = useAdminOrders(kind)
-
-  const changeStatus = setStatusFilter
-  const EmptyIcon = kind === 'quote' ? MessageSquareQuote : ClipboardList
+  } = useAdminOrders()
 
   return (
-    <Shell title={copy.title} showBack={false}>
+    <Shell title="Admin - Order" showBack={false}>
       <div className="space-y-4">
         {/* Error */}
         {error && (
@@ -43,7 +41,7 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
             role="alert"
             className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600"
           >
-            <p>Gagal memuat permintaan.</p>
+            <p>Gagal memuat order.</p>
 
             <button
               type="button"
@@ -56,42 +54,43 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
         )}
 
         {/* Loading awal */}
-        {isLoading && rows.length === 0 && <Loader label="Memuat permintaan..." />}
+        {isLoading && rows.length === 0 && <Loader label="Memuat pesanan..." />}
 
         {/* Statistik */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {statuses
-            .filter((status) => status !== 'draft')
-            .map((status) => {
-              const cfg = STATUS_CONFIG[status]
-              const count = stats[status] ?? 0
+          {STATUSES.filter((status) => status !== 'draft').map((status) => {
+            const cfg = STATUS_CONFIG[status]
+            const count = stats[status] ?? 0
+            const active = statusFilter === status
 
-              return (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => changeStatus(statusFilter === status ? 'all' : status)}
-                  className={`rounded-xl border bg-white p-3 text-left transition-all ${
-                    statusFilter === status
-                      ? 'border-accent shadow-sm shadow-accent/10'
-                      : 'border-border hover:border-accent/40'
-                  }`}
-                >
-                  <p className={`text-xs font-semibold ${cfg.text}`}>{cfg.label}</p>
+            return (
+              <button
+                key={status}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStatusFilter(active ? 'all' : status)}
+                className={`rounded-xl border bg-white p-3 text-left transition-all ${
+                  active
+                    ? 'border-accent shadow-sm shadow-accent/10'
+                    : 'border-border hover:border-accent/40'
+                }`}
+              >
+                <p className={`text-xs font-semibold ${cfg.text}`}>{cfg.label}</p>
 
-                  <p className="mt-0.5 text-2xl font-bold text-foreground">{count}</p>
-                </button>
-              )
-            })}
+                <p className="mt-0.5 text-2xl font-bold text-foreground">{count}</p>
+              </button>
+            )
+          })}
         </div>
 
         {/* Filter status */}
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none">
-          {(['all', ...statuses] as (OrderStatus | 'all')[]).map((status) => (
+          {STATUS_FILTERS.map((status) => (
             <button
               key={status}
               type="button"
-              onClick={() => changeStatus(status)}
+              aria-pressed={statusFilter === status}
+              onClick={() => setStatusFilter(status)}
               className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
                 statusFilter === status
                   ? 'border-accent bg-accent text-white'
@@ -111,11 +110,12 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
           }}
         />
 
-        {/* Daftar pesanan / inquiry */}
+        {/* Daftar pesanan */}
         {!isLoading && !error && isEmpty ? (
           <div className="py-12 text-center text-muted-foreground">
-            <EmptyIcon size={40} className="mx-auto mb-3 opacity-20" />
-            <p className="text-sm">{copy.empty}</p>
+            <ClipboardList size={40} className="mx-auto mb-3 opacity-20" />
+
+            <p className="text-sm">Belum ada order</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
@@ -127,7 +127,7 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
                 className="rounded-2xl border border-border bg-white p-4 text-left transition-all hover:border-accent/50 active:scale-[0.99]"
               >
                 <div className="mb-1.5 flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-mono text-xs font-bold">{order.id}</p>
 
                     <p className="mt-0.5 text-sm font-bold">{order.company}</p>
@@ -135,7 +135,7 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
                     <p className="text-xs text-muted-foreground">{order.userName}</p>
                   </div>
 
-                  <StatusBadge status={order.status} kind={order.kind ?? kind} />
+                  <StatusBadge status={order.status} />
                 </div>
 
                 {order.sap?.docEntry != null && (
@@ -145,8 +145,6 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
                 )}
 
                 <p className="mt-2 text-xs text-muted-foreground">{fmtDate(order.createdAt)}</p>
-
-                <p className="text-sm font-semibold">{copy.eyebrow}</p>
 
                 {order.source === 'sales' && (
                   <p className="mt-0.5 text-xs text-muted-foreground">
@@ -171,11 +169,11 @@ const AdminOrdersPage = ({ kind = 'order' }: { kind?: RequestKind }) => {
         {/* Jumlah data */}
         {!isLoading && rows.length > 0 && pagination && (
           <p className="text-center text-xs text-muted-foreground">
-            Menampilkan {rows.length} dari {pagination.total} order
+            Menampilkan {rows.length} dari {pagination.total} pesanan
           </p>
         )}
 
-        {/* Load More — gaya katalog */}
+        {/* Load More */}
         {!isLoading && rows.length > 0 && !isReachingEnd && (
           <div className="flex items-center gap-4">
             <hr className="flex-1 border-border" />

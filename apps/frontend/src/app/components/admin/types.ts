@@ -1,8 +1,7 @@
-import { OrderStatus, RequestKind, SapLink } from '@repo/shared'
+import { OrderStatus, SapLink } from '@repo/shared'
 
 export type AdminOrder = {
   id: string
-  kind?: RequestKind
   status: OrderStatus
   company: string
   userName: string

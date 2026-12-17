@@ -79,23 +79,6 @@ const affectedInquiries = async (
   )
 }
 
-/**
- * Writes the portal's own note into an inquiry. There is no user behind it, so
- * authorId stays null and authorRole marks the author as the system.
- */
-const systemNote = (requestId: string, message: string) => {
-  return prisma.followUpNote.create({
-    data: {
-      requestId,
-      authorId: null,
-      authorName: 'Portal',
-      authorRole: 'system',
-      source: 'system',
-      visibility: 'customer',
-      message,
-    },
-  })
-}
 
 export interface PriceChangeAnnouncement {
   itemCode: string
@@ -213,13 +196,6 @@ export const announcePriceChanges = async (
     const relevant = announcements.filter((alert) => alert.inquiryIds.includes(inquiry.id))
     if (!relevant.length) continue
 
-    const lines = relevant.map((alert) => {
-      const arrow = alert.changePct > 0 ? 'naik' : alert.changePct < 0 ? 'turun' : 'tetap'
-      const pct = alert.changePct === 0 ? '' : ` ${Math.abs(alert.changePct).toFixed(2)}%`
-      return `${alert.itemName}: ${alert.formattedOld} → ${alert.formattedNew} (${arrow}${pct})`
-    })
-    const message = `Harga untuk produk pada inquiry ini sudah diperbarui:\n${lines.join('\n')}`
-    await systemNote(inquiry.id, message)
 
     const targets = [
       ...(customerUser ? [customerUser.id] : []),
@@ -238,7 +214,6 @@ export const announcePriceChanges = async (
       })),
     })
     for (const notification of notifications) ws.emitNotificationCreated(notification)
-    ws.emitFollowUpAdded(inquiry.id, inquiry.customerId.toString(), message, 'quote')
   }
 
   ws.emitPriceIncreased(
@@ -318,8 +293,6 @@ export const settleInquiryOrderability = async (requestId: string): Promise<bool
 
   await invalidateRequestStats()
 
-  const message = 'Harga sudah tersedia di sistem. Inquiry ini siap dipesan.'
-  await systemNote(inquiry.id, message)
 
   const customerLabel =
     inquiry.customer.CardName ||
@@ -349,6 +322,5 @@ export const settleInquiryOrderability = async (requestId: string): Promise<bool
   }
 
   ws.emitOrderStatusChanged(inquiry.id, cid.toString(), inquiry.status, 'ready', 'quote')
-  ws.emitFollowUpAdded(inquiry.id, cid.toString(), message, 'quote')
   return true
 }

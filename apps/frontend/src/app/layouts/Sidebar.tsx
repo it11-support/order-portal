@@ -4,7 +4,6 @@ import {
   Home,
   LayoutDashboard,
   LogOut,
-  MessageSquareQuote,
   Package,
   PlusSquare,
   ShoppingCart,
@@ -61,12 +60,6 @@ const Sidebar = () => {
       icon: <ClipboardList size={18} />,
       path: '/orders',
     },
-    {
-      id: 'inquiries',
-      label: 'Penawaran Harga',
-      icon: <MessageSquareQuote size={18} />,
-      path: '/inquiries',
-    },
   ]
   const adminNav: NavItem[] = [
     {
@@ -80,12 +73,6 @@ const Sidebar = () => {
       label: 'Pesanan',
       icon: <ClipboardList size={18} />,
       path: '/admin/orders',
-    },
-    {
-      id: 'admin-inquiries',
-      label: 'Permintaan',
-      icon: <MessageSquareQuote size={18} />,
-      path: '/admin/inquiries',
     },
     {
       id: 'admin-sales-order',

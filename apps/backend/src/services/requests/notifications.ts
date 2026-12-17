@@ -3,7 +3,6 @@ import { prisma, unique } from '@/utils'
 import { customerRecipientFor, staffRecipientsFor } from '@/services/audience'
 import { ws } from '@/services/websocket'
 import { RequestStatusRow } from './types'
-import { RequestKind } from '@repo/shared'
 
 // Persisted notifications and realtime events for a successful status transition.
 export const publishRequestStatusChange = async (
@@ -16,8 +15,7 @@ export const publishRequestStatusChange = async (
     throw new Error(`Jenis permintaan tidak valid: ${row.kind}`)
   }
 
-  const kind: RequestKind = row.kind
-  const kindLabel = kind === 'quote' ? 'Permintaan' : 'Pesanan'
+  const kindLabel = 'Pesanan'
 
   const [customerUser, staffRecipients] = await Promise.all([
     customerRecipientFor(row.customerId),
@@ -31,19 +29,6 @@ export const publishRequestStatusChange = async (
     ...staffRecipients.map((user) => user.id),
   ]).filter((userId) => userId !== senderId)
 
-  const chatMessage = `${kindLabel} ${row.id} diperbarui. ` + `Status sekarang: ${effectiveStatus}.`
-
-  await prisma.followUpNote.create({
-    data: {
-      requestId: row.id,
-      authorId: null,
-      authorName: 'Portal',
-      authorRole: 'system',
-      source: 'system',
-      visibility: 'customer',
-      message: chatMessage,
-    },
-  })
 
   if (targets.length > 0) {
     const notifications = await prisma.notification.createManyAndReturn({
@@ -53,7 +38,7 @@ export const publishRequestStatusChange = async (
         message: `Status sekarang: ${effectiveStatus}.`,
         type: 'status_update',
         relatedId: row.id,
-        kind,
+        kind: 'order',
       })),
     })
 
@@ -67,9 +52,7 @@ export const publishRequestStatusChange = async (
     String(row.customerId),
     row.status,
     effectiveStatus,
-    kind,
+    'order',
     salesNotes,
   )
-
-  ws.emitFollowUpAdded(row.id, String(row.customerId), chatMessage, kind)
 }

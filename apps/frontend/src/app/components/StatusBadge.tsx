@@ -1,91 +1,79 @@
-import type { OrderStatus, RequestKind } from '@repo/shared'
+import type { OrderStatus } from '@repo/shared'
 
 export const STATUS_CONFIG: Record<OrderStatus, { label: string; bg: string; text: string }> = {
-  draft: { label: 'Draft', bg: 'bg-slate-100', text: 'text-slate-700' },
-  pending: { label: 'Pending', bg: 'bg-amber-100', text: 'text-amber-700' },
-  confirmed: { label: 'Confirm', bg: 'bg-blue-100', text: 'text-blue-700' },
-  processing: { label: 'Processing', bg: 'bg-purple-100', text: 'text-purple-700' },
-  delivered: { label: 'Delivered', bg: 'bg-green-100', text: 'text-green-700' },
-  cancelled: { label: 'Canceled', bg: 'bg-red-100', text: 'text-red-700' },
-  ready: { label: 'Siap Dipesan', bg: 'bg-teal-100', text: 'text-teal-700' },
-  converted: { label: 'Jadi Pesanan', bg: 'bg-green-100', text: 'text-green-700' },
+  draft: {
+    label: 'Draft',
+    bg: 'bg-slate-100',
+    text: 'text-slate-700',
+  },
+  pending: {
+    label: 'Pending',
+    bg: 'bg-amber-100',
+    text: 'text-amber-700',
+  },
+  confirmed: {
+    label: 'Dikonfirmasi',
+    bg: 'bg-blue-100',
+    text: 'text-blue-700',
+  },
+  processing: {
+    label: 'Diproses',
+    bg: 'bg-purple-100',
+    text: 'text-purple-700',
+  },
+  delivered: {
+    label: 'Selesai',
+    bg: 'bg-green-100',
+    text: 'text-green-700',
+  },
+  cancelled: {
+    label: 'Dibatalkan',
+    bg: 'bg-red-100',
+    text: 'text-red-700',
+  },
+  ready: {
+    label: 'Siap dipesan',
+    bg: 'bg-teal-100',
+    text: 'text-teal-700',
+  },
+  converted: {
+    label: 'Sudah jadi pesanan',
+    bg: 'bg-green-100',
+    text: 'text-green-700',
+  },
 }
 
-/**
- * What each status means for the customer, per list.
- *
- * An inquiry has fewer steps than an order because a price only has to land: the
- * portal opens the inquiry by itself once every item carries a price of its own,
- * so nobody has to press a button to make it orderable. The customer-facing
- * wording therefore says who is holding the step up, which is the only thing
- * they can act on.
- */
-export const QUOTE_STATUS_LABELS: Record<OrderStatus, string> = {
-  draft: 'Menunggu sales',
-  pending: 'Menunggu sales',
-  processing: 'Menunggu harga dari sistem',
-  ready: 'Harga siap — silakan pesan',
-  converted: 'Sudah jadi pesanan',
-  delivered: 'Selesai',
-  confirmed: 'Deal / Harga ditawarkan',
-  cancelled: 'Canceled',
-}
-
-export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  draft: 'Draft',
-  pending: 'Menunggu konfirmasi',
-  processing: 'Diproses',
-  confirmed: 'Dikonfirmasi',
-  delivered: 'Selesai',
-  cancelled: 'Canceled',
-  ready: 'Siap dipesan',
-  converted: 'Sudah jadi pesanan',
-}
-
-/** The ordered steps of an inquiry, used for the progress strip. */
-export const QUOTE_STEPS: OrderStatus[] = ['pending', 'processing', 'ready']
-
-/** The ordered steps of an order, used for the progress strip. */
 export const ORDER_STEPS: OrderStatus[] = ['pending', 'confirmed', 'processing', 'delivered']
 
-export const stepsFor = (kind?: RequestKind): OrderStatus[] =>
-  kind === 'quote' ? QUOTE_STEPS : ORDER_STEPS
+export const StatusBadge = ({ status }: { status: OrderStatus }) => {
+  const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.pending
 
-export const StatusBadge = ({ status, kind }: { status: OrderStatus; kind?: string }) => {
-  const s = STATUS_CONFIG[status] ?? STATUS_CONFIG.pending
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${s.bg} ${s.text}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${config.bg} ${config.text}`}
     >
-      {kind === 'quote' ? QUOTE_STATUS_LABELS[status] : ORDER_STATUS_LABELS[status]}
+      {config.label}
     </span>
   )
 }
 
-/**
- * Where a request currently sits in its own flow.
- *
- * Terminal states are reported as such instead of being drawn as a step, so the
- * strip never claims progress that did not happen.
- */
-export const StatusSteps = ({ status, kind }: { status: OrderStatus; kind?: RequestKind }) => {
-  const steps = stepsFor(kind)
-  if (status === 'cancelled' || status === 'converted') return null
+export const StatusSteps = ({ status }: { status: OrderStatus }) => {
+  const currentIndex = ORDER_STEPS.indexOf(status)
 
-  const currentIndex = steps.indexOf(status)
   if (currentIndex === -1) return null
 
   return (
-    <ol className="relative pl-6 space-y-3">
-      {steps.map((step, index) => {
+    <ol className="relative space-y-3 pl-6">
+      {ORDER_STEPS.map((step, index) => {
         const done = index < currentIndex
         const active = index === currentIndex
-        const isLast = index === steps.length - 1
+        const isLast = index === ORDER_STEPS.length - 1
+
         return (
           <li key={step} className="relative flex gap-3">
-            <span className="flex flex-col items-center shrink-0" style={{ width: 10 }}>
+            <span className="flex w-2.5 shrink-0 flex-col items-center">
               <span
-                className={`w-2.5 h-2.5 rounded-full border-2 shrink-0 ${
+                className={`h-2.5 w-2.5 shrink-0 rounded-full border-2 ${
                   active
                     ? 'bg-accent border-accent'
                     : done
@@ -93,22 +81,25 @@ export const StatusSteps = ({ status, kind }: { status: OrderStatus; kind?: Requ
                       : 'bg-white border-border'
                 }`}
               />
+
               {!isLast && (
                 <span
-                  className={`w-0.5 flex-1 rounded-full min-h-6 ${
+                  className={`min-h-6 w-0.5 flex-1 rounded-full ${
                     done ? 'bg-accent/40' : 'bg-border'
                   }`}
                 />
               )}
             </span>
+
             <div className="flex flex-col pt-0.5">
               <span
-                className={`text-[11px] leading-tight font-bold ${
+                className={`text-[11px] font-bold leading-tight ${
                   active ? 'text-foreground' : done ? 'text-foreground/70' : 'text-muted-foreground'
                 }`}
               >
-                {kind === 'quote' ? QUOTE_STATUS_LABELS[step] : ORDER_STATUS_LABELS[step]}
+                {STATUS_CONFIG[step].label}
               </span>
+
               <span className="text-[10px] text-muted-foreground">
                 {active ? 'Sekarang' : done ? 'Selesai' : 'Menunggu'}
               </span>

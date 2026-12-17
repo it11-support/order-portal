@@ -1,4 +1,4 @@
-import { MessageCircle, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { formatRupiah } from '@/lib/formatCurrency'
 import { PriceConfirmDialogProps } from '../types'
 
@@ -9,7 +9,6 @@ const PriceConfirmDialog = (props: PriceConfirmDialogProps) => {
     product,
     hasPrice,
     handleAcceptPrice,
-    handleContactSales,
   } = props
   if (!showPriceConfirm) return null
 
@@ -62,14 +61,12 @@ const PriceConfirmDialog = (props: PriceConfirmDialogProps) => {
 
               <div className="mt-1 text-lg font-bold">{formatRupiah(product.price)}</div>
 
-              <div className="mt-1 text-xs text-muted-foreground">Harga berdasarkan price list</div>
+              <div className="mt-1 text-xs text-muted-foreground">
+                {' '}
+                Anda dapat menggunakan harga price list di atas atau menghubungi sales untuk
+                mendapatkan penawaran harga khusus
+              </div>
             </div>
-
-            <p className="mt-4 text-sm text-muted-foreground">
-              Produk ini belum memiliki harga transaksi aktual Anda. Anda dapat menggunakan harga
-              price list di atas atau menghubungi sales.
-            </p>
-
             <button
               type="button"
               onClick={handleAcceptPrice}
@@ -86,15 +83,6 @@ const PriceConfirmDialog = (props: PriceConfirmDialogProps) => {
             </p>
           </div>
         )}
-
-        <button
-          type="button"
-          onClick={handleContactSales}
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-sm font-semibold transition-colors hover:bg-secondary"
-        >
-          <MessageCircle size={16} />
-          Hubungi Sales
-        </button>
       </div>
     </div>
   )

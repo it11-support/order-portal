@@ -1,6 +1,5 @@
 export { default as AdminOrderDetailPage } from '@components/admin/AdminOrderDetailPage'
 export { default as AdminOrdersPage } from '@components/admin/AdminOrdersPage'
-export { default as AdminInquiriesPage } from '@components/admin/AdminInquiriesPage'
 export { default as AdminCategoriesPage } from '@components/admin/AdminCategoriesPage'
 export { default as AdminProductListPage } from '@components/admin/AdminProductListPage'
 export { default as CartPage } from '@components/cart/CartPage'

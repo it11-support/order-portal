@@ -137,7 +137,7 @@ const view = (row: SapOrderRow): SapStatusView => ({
 /** The portal status as a customer reads it, rather than as the database stores it. */
 const label = (status: string) =>
   ({
-    pending: 'Menunggu konfirmasi',
+    pending: 'Pending',
     confirmed: 'Dikonfirmasi',
     processing: 'Diproses',
     delivered: 'Selesai',
@@ -231,7 +231,6 @@ export const reconcileRequest = async (
   // the first link is news, and it is news about the link, not the status.
   if (next === null || next === request.status) {
     if (firstLink) {
-      await systemNote(request.id, linkNote(row, coverage))
       ws.emitOrderSapSynced(request.id, String(request.customerId), view(row))
     }
     return {
@@ -263,7 +262,7 @@ export const reconcileRequest = async (
     `Status pesanan: ${label(request.status)} → ${label(next)}. ` +
     `Dokumen ${row.docNum}${stamp ? ` ${stamp}` : ''}.` +
     (invoice ? ` ${invoice}` : '')
-  await systemNote(request.id, message)
+
   const customerUser = await customerRecipientFor(request.customerId)
   const staffRecipients = await staffRecipientsFor({ SlpCode: request.customer.SlpCode })
   const targets = [
@@ -296,29 +295,8 @@ export const reconcileRequest = async (
   })
   return { view: { ...view(row), portalStatus: next }, changed: true, status: next }
 }
-const systemNote = async (requestId: string, message: string) => {
-  return prisma.followUpNote.create({
-    data: {
-      requestId,
-      authorId: null,
-      authorName: 'Portal',
-      authorRole: 'system',
-      source: 'system',
-      visibility: 'customer',
-      message,
-    },
-  })
-}
-/** What the invoices say about this document, in one clause or none. */
-const linkNote = (row: SapOrderRow, coverage?: DeliveryCoverage | null) => {
-  const open =
-    row.docStatus?.trim() === 'O' ? 'Open' : row.docStatus?.trim() === 'C' ? 'Closed' : 'Open'
-  const stamp = updatedInSystem(row)
-  return (
-    `Dokumen ${row.docNum} terhubung ke pesanan ini (${open}` +
-    `${stamp ? `, ${stamp}` : ''}${invoiceClause(coverage) ? `. ${invoiceClause(coverage)}` : ''}).`
-  )
-}
+
+
 /**
  * How much of each SAP document has been invoiced.
  *

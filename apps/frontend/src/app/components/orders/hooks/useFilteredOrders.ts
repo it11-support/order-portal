@@ -2,7 +2,7 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import { useAuth, useWSEvent } from '@contexts'
 import { swrFetcher } from '@lib'
-import type { Order, RequestKind } from '@repo/shared'
+import type { Order } from '@repo/shared'
 
 type RequestsResponse = {
   data: Order[]
@@ -16,14 +16,14 @@ const formatDate = (date: Date) => {
   return `${year}-${month}-${day}`
 }
 
-export const useFilteredOrders = (kind: RequestKind) => {
+export const useFilteredOrders = () => {
   const { user } = useAuth()
   const identity = user ? `${user.role.name}:${user.id}` : ''
 
   const [dateFrom, setDateFrom] = useState<Date | null>(null)
   const [dateTo, setDateTo] = useState<Date | null>(null)
 
-  const params = new URLSearchParams({ kind })
+  const params = new URLSearchParams({})
 
   if (dateFrom) {
     params.set('dateFrom', formatDate(dateFrom))

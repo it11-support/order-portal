@@ -7,7 +7,6 @@ import ActiveCartList from '@components/cart/ActiveCartList'
 import CatalogHeader from '@components/catalog/CatalogHeader'
 import SavedDrafts from '@components/catalog/SavedDrafts'
 import CatalogProducts from '@components/catalog/CatalogProducts'
-import InquiryActionBar from '@components/catalog/InquiryActionBar'
 import CartActionBar from '@components/catalog/CartActionBar'
 import { useCatalogDrafts } from '@components/catalog/hooks/useCatalogDrafts'
 import { useCatalogInquiry } from '@components/catalog/hooks/useCatalogInquiry'
@@ -37,10 +36,6 @@ const CatalogPage = () => {
   } = useCatalogDrafts(isCustomer)
 
   const {
-    catalogMode,
-    setCatalogMode,
-    inquiryItems,
-    sendingInquiry,
     catalogProducts,
     catalogLoading,
     catalogFetching,
@@ -48,9 +43,8 @@ const CatalogPage = () => {
     loadMoreCatalog,
     catalogTotal,
     catalogError,
-    addInquiryProduct,
-    submitInquiry,
     isSuggestedResult,
+    otherProducts,
   } = useCatalogInquiry(isNonCustomer)
 
   const error = categoriesError || catalogError
@@ -88,33 +82,22 @@ const CatalogPage = () => {
         <CatalogProducts
           isCustomer={isCustomer}
           isNonCustomer={isNonCustomer}
-          catalogMode={catalogMode}
-          setCatalogMode={setCatalogMode}
           products={catalogProducts}
           loading={catalogLoading}
           fetching={catalogFetching}
           reachingEnd={catalogReachingEnd}
           total={catalogTotal}
           loadMore={loadMoreCatalog}
-          inquiryItems={inquiryItems}
-          onToggleInquiry={addInquiryProduct}
           cart={cart}
           catalogRef={catalogRef}
           isSuggestedResult={isSuggestedResult}
+          otherProducts={otherProducts}
         />
 
-        {isCustomer && catalogMode === 'history' && <ActiveCartList />}
+        {isCustomer && <ActiveCartList />}
       </div>
 
-      {isCustomer && catalogMode === 'inquiry' && (
-        <InquiryActionBar
-          count={inquiryItems.length}
-          sending={sendingInquiry}
-          onSubmit={submitInquiry}
-        />
-      )}
-
-      {isCustomer && catalogMode === 'history' && (
+      {isCustomer && (
         <CartActionBar
           cart={cart}
           editingDraftId={editingDraftId}

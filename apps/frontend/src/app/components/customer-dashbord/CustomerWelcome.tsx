@@ -21,10 +21,6 @@ const CustomerWelcome = ({ currentUser }: CustomerWelcomeProps) => {
       <p className="font-bold text-xl lg:text-2xl mt-0.5">
         {customer?.CardName ?? currentUser?.name}
       </p>
-
-      <p className="text-white/60 text-sm mt-1">Kode Pelanggan: {customer?.CardCode ?? '-'}</p>
-
-      <p className="text-white/60 text-xs mt-2">{customer?.GroupName ?? 'Pelanggan'}</p>
     </div>
   )
 }

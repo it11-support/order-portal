@@ -24,13 +24,6 @@ export type DashboardStat = {
   icon: LucideIcon
 }
 
-export type CreditLimitCardProps = {
-  creditLimit: number
-  balance: number
-  remainingCredit: number
-  isOverCredit: boolean
-  hasCreditLimit: boolean
-}
 
 export type CustomerAlertsProps = {
   alerts: ReturnType<typeof useCustomerDashboard>['alerts']

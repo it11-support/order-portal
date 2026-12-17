@@ -3,7 +3,6 @@ import React from 'react'
 import type { QtyControlProps } from './types'
 import { useQtyControl } from './hooks/useQtyControl'
 
-import CreditWarningDialog from './dialogs/CreditWarningDialog'
 import PriceConfirmDialog from './dialogs/PriceConfirmDialog'
 import QuantityDialog from './dialogs/QuantityDialog'
 
@@ -19,11 +18,6 @@ const QtyControlComponent = (props: QtyControlProps) => {
     disabled,
     qty,
     editing,
-    creditLimit,
-    balance,
-    remainingCredit,
-    showCreditModal,
-    setShowCreditModal,
     showPriceConfirm,
     closeDialog,
     handleAcceptPrice,
@@ -35,15 +29,6 @@ const QtyControlComponent = (props: QtyControlProps) => {
 
   return (
     <>
-      <CreditWarningDialog
-        product={product}
-        showCreditModal={showCreditModal}
-        setShowCreditModal={setShowCreditModal}
-        remainingCredit={remainingCredit}
-        balance={balance}
-        creditLimit={creditLimit}
-      />
-
       <PriceConfirmDialog
         showPriceConfirm={showPriceConfirm}
         closeDialog={closeDialog}

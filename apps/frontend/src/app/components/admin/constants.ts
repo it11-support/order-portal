@@ -1,36 +1,25 @@
-import { OrderStatus, RequestKind } from '@repo/shared'
+import type { OrderStatus } from '@repo/shared'
 
-export const COPY: Record<
-  RequestKind,
-  {
-    title: string
-    empty: string
-    list: string
-    eyebrow: string
-  }
-> = {
+export const COPY = {
   order: {
     title: 'Admin — Pesanan',
     empty: 'Tidak ada pesanan',
     list: 'orders',
     eyebrow: 'Pesanan',
   },
-  quote: {
-    title: 'Admin — Permintaan',
-    empty: 'Tidak ada permintaan',
-    list: 'inquiries',
-    eyebrow: 'Permintaan',
-  },
 }
 
 export const PAGE_SIZE = 20
 
-export const STATUSES: Record<RequestKind, OrderStatus[]> = {
-  order: ['draft', 'pending', 'confirmed', 'processing', 'delivered', 'cancelled'],
-  quote: ['pending', 'processing', 'ready', 'converted', 'cancelled'],
-}
+export const STATUSES: OrderStatus[] = [
+  'draft',
+  'pending',
+  'confirmed',
+  'processing',
+  'delivered',
+  'cancelled',
+]
 
-export const LIST_PATH: Record<RequestKind, string> = {
+export const LIST_PATH = {
   order: '/admin/orders',
-  quote: '/admin/inquiries',
 }

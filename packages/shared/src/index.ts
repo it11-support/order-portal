@@ -123,23 +123,6 @@ export interface CartItem {
   discountOverride?: number
 }
 
-export interface FollowUpNote {
-  id: string
-  requestId: string
-  author: {
-    id: number | null
-    name: string | null
-    username: string
-    role: 'customer' | 'admin' | 'sales_admin' | 'system'
-  }
-  /** user = written by a person, system = written by the portal. */
-  source?: 'user' | 'system'
-  /** internal notes are staff-only and never reach the customer. */
-  visibility?: 'customer' | 'internal'
-  message: string
-  createdAt: Date | string
-}
-
 /**
  * How a request stands in the system.
  *
@@ -159,7 +142,6 @@ export interface SapLink {
 export interface Order {
   kind?: 'order' | 'quote'
   salesNotes?: string
-  followUpNotes?: FollowUpNote[]
   cardCode: string | null
   phone?: string
   salesName?: string

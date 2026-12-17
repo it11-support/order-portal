@@ -1,6 +1,6 @@
 import OrdersPage from '@components/orders/OrdersPage'
 
 /** Customer-facing quote/inquiry list, kept separate from the order list. */
-const InquiriesPage = () => <OrdersPage kind="quote" />
+const InquiriesPage = () => <OrdersPage />
 
 export default InquiriesPage
