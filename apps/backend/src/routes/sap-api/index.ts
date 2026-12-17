@@ -1,13 +1,13 @@
 import { Router } from 'express'
-import { requireAuth } from '@auth'
+import { requireAuth, requireAuthOrIntegration } from '@auth'
 import { checkInventoryHelah, checkPrice, checkStock } from '@/controllers/sap-api'
 
 const router = Router()
 
-router.use(requireAuth)
+router.get('/price', requireAuthOrIntegration('sap:price'), checkPrice)
 
-router.get('/price', checkPrice)
-router.get('/stock', checkStock)
-router.get('/inventory', checkInventoryHelah)
+router.get('/stock', requireAuthOrIntegration('sap:stock'), checkStock)
+
+router.get('/inventory', requireAuth, checkInventoryHelah)
 
 export default router
