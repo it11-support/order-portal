@@ -7,7 +7,7 @@ export const STATUS_CONFIG: Record<OrderStatus, { label: string; bg: string; tex
     text: 'text-slate-700',
   },
   pending: {
-    label: 'Menunggu konfirmasi',
+    label: 'Pending',
     bg: 'bg-amber-100',
     text: 'text-amber-700',
   },

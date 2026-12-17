@@ -137,7 +137,7 @@ const view = (row: SapOrderRow): SapStatusView => ({
 /** The portal status as a customer reads it, rather than as the database stores it. */
 const label = (status: string) =>
   ({
-    pending: 'Menunggu konfirmasi',
+    pending: 'Pending',
     confirmed: 'Dikonfirmasi',
     processing: 'Diproses',
     delivered: 'Selesai',
@@ -262,7 +262,7 @@ export const reconcileRequest = async (
     `Status pesanan: ${label(request.status)} → ${label(next)}. ` +
     `Dokumen ${row.docNum}${stamp ? ` ${stamp}` : ''}.` +
     (invoice ? ` ${invoice}` : '')
- 
+
   const customerUser = await customerRecipientFor(request.customerId)
   const staffRecipients = await staffRecipientsFor({ SlpCode: request.customer.SlpCode })
   const targets = [
