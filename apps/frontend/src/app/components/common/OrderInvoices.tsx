@@ -1,18 +1,9 @@
+import { formatRupiah } from '@/lib/formatCurrency'
 import type { SapInvoice, SapInvoiceItem } from '@repo/shared'
 
 type Props = {
   invoices?: SapInvoice[]
 }
-
-const formatMoney = (value: number | null | undefined) =>
-  value == null
-    ? '-'
-    : new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-      }).format(value)
 
 const formatInvoiceDate = (date: string) =>
   new Date(date).toLocaleDateString('id-ID', {
@@ -62,7 +53,7 @@ const InvoiceItemRow = ({ item }: { item: SapInvoiceItem }) => {
       {/* Harga awal */}
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="text-muted-foreground">
-          {pricing.qty} {item.unit} × {formatMoney(item.price)}
+          {pricing.qty} {item.unit} × {formatRupiah(item.price)}
         </span>
 
         <span
@@ -70,7 +61,7 @@ const InvoiceItemRow = ({ item }: { item: SapInvoiceItem }) => {
             hasDiscount ? 'text-muted-foreground line-through' : 'font-medium tabular-nums'
           }
         >
-          {formatMoney(hasDiscount ? pricing.grossSubtotal : pricing.subtotal)}
+          {formatRupiah(hasDiscount ? pricing.grossSubtotal : pricing.subtotal)}
         </span>
       </div>
 
@@ -85,7 +76,7 @@ const InvoiceItemRow = ({ item }: { item: SapInvoiceItem }) => {
             {pricing.discountAmount != null && (
               <span className="tabular-nums">
                 {pricing.discountAmount >= 0 ? '−' : '+'}
-                {formatMoney(Math.abs(pricing.discountAmount))}
+                {formatRupiah(Math.abs(pricing.discountAmount))}
               </span>
             )}
           </div>
@@ -93,13 +84,13 @@ const InvoiceItemRow = ({ item }: { item: SapInvoiceItem }) => {
           <div className="flex justify-between gap-2 text-xs">
             <span className="text-muted-foreground">Harga net / {item.unit}</span>
 
-            <span className="font-medium">{formatMoney(pricing.netPrice)}</span>
+            <span className="font-medium">{formatRupiah(pricing.netPrice)}</span>
           </div>
 
           <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">Subtotal net</span>
 
-            <span className="font-medium">{formatMoney(pricing.subtotal)}</span>
+            <span className="font-medium">{formatRupiah(pricing.subtotal)}</span>
           </div>
         </>
       )}
@@ -109,7 +100,7 @@ const InvoiceItemRow = ({ item }: { item: SapInvoiceItem }) => {
         <div className="flex justify-between text-xs">
           <span className="text-muted-foreground">PPN {item.vatRate}%</span>
 
-          <span className="tabular-nums">{formatMoney(pricing.vatAmount)}</span>
+          <span className="tabular-nums">{formatRupiah(pricing.vatAmount)}</span>
         </div>
       )}
 
@@ -118,7 +109,7 @@ const InvoiceItemRow = ({ item }: { item: SapInvoiceItem }) => {
         <div className="flex items-center justify-between pt-1">
           <span className="text-[11px] font-medium">Total item</span>
 
-          <span className="text-sm font-bold tabular-nums">{formatMoney(pricing.total)}</span>
+          <span className="text-sm font-bold tabular-nums">{formatRupiah(pricing.total)}</span>
         </div>
       )}
     </div>
@@ -197,7 +188,7 @@ const OrderInvoices = ({ invoices = [] }: Props) => {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Subtotal kotor</span>
 
-                    <span className="tabular-nums">{formatMoney(grossSubtotal)}</span>
+                    <span className="tabular-nums">{formatRupiah(grossSubtotal)}</span>
                   </div>
 
                   <div className="flex justify-between text-emerald-700">
@@ -205,7 +196,7 @@ const OrderInvoices = ({ invoices = [] }: Props) => {
 
                     <span className="tabular-nums">
                       {discountAmount > 0 ? '−' : '+'}
-                      {formatMoney(Math.abs(discountAmount))}
+                      {formatRupiah(Math.abs(discountAmount))}
                     </span>
                   </div>
                 </>
@@ -217,7 +208,7 @@ const OrderInvoices = ({ invoices = [] }: Props) => {
                     {hasDiscount ? 'Subtotal net' : 'Subtotal'}
                   </span>
 
-                  <span className="font-medium tabular-nums">{formatMoney(subtotal)}</span>
+                  <span className="font-medium tabular-nums">{formatRupiah(subtotal)}</span>
                 </div>
               )}
 
@@ -225,7 +216,7 @@ const OrderInvoices = ({ invoices = [] }: Props) => {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Total PPN</span>
 
-                  <span className="font-medium tabular-nums">{formatMoney(vatTotal)}</span>
+                  <span className="font-medium tabular-nums">{formatRupiah(vatTotal)}</span>
                 </div>
               )}
 
@@ -233,7 +224,7 @@ const OrderInvoices = ({ invoices = [] }: Props) => {
                 <span className="text-sm font-bold">Total Faktur</span>
 
                 <span className="text-base font-bold tabular-nums text-emerald-700">
-                  {formatMoney(invoice.docTotal)}
+                  {formatRupiah(invoice.docTotal)}
                 </span>
               </div>
             </div>
