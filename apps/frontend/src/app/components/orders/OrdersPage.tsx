@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Shell } from '@layouts'
 import { Loader, StatusBadge } from '@components'
 import { STATUS_CONFIG } from '../StatusBadge'
-import { fmtDate } from '@lib'
+import { fmtDate, resolveOrderStatus } from '@lib'
 import { useNavigate } from 'react-router-dom'
 import type { OrderStatus } from '@repo/shared'
 
@@ -129,59 +129,63 @@ const OrdersPage = () => {
         {/* Daftar pesanan */}
         {!loading && filteredRows.length > 0 && (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
-            {filteredRows.map((order) => (
-              <button
-                key={order.id}
-                type="button"
-                onClick={() => navigate(`/orders/${encodeURIComponent(order.id)}`)}
-                className="rounded-2xl border border-border bg-white p-4 text-left transition-all hover:border-accent/50 active:scale-[0.99]"
-              >
-                {/* Header */}
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold">{order.id}</span>
+            {filteredRows.map((order) => {
+              const displayStatus = resolveOrderStatus(order)
 
-                  <StatusBadge status={order.status} />
-                </div>
+              return (
+                <button
+                  key={order.id}
+                  type="button"
+                  onClick={() => navigate(`/orders/${encodeURIComponent(order.id)}`)}
+                  className="rounded-2xl border border-border bg-white p-4 text-left transition-all hover:border-accent/50 active:scale-[0.99]"
+                >
+                  {/* Header */}
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold">{order.id}</span>
 
-                {/* Tanggal */}
-                <p className="mb-2 text-xs text-muted-foreground">{fmtDate(order.createdAt)}</p>
+                    <StatusBadge status={displayStatus} />
+                  </div>
 
-                <p className="mb-2 text-sm font-semibold">Pesanan</p>
+                  {/* Tanggal */}
+                  <p className="mb-2 text-xs text-muted-foreground">{fmtDate(order.createdAt)}</p>
 
-                {/* Sumber pesanan */}
-                {order.source === 'sales' && (
-                  <p className="mb-2 text-xs text-muted-foreground">
-                    Dibuat oleh sales
-                    {order.createdByName ? ` ${order.createdByName}` : ''}
-                  </p>
-                )}
+                  <p className="mb-2 text-sm font-semibold">Pesanan</p>
 
-                {order.source === 'sap' && (
-                  <p className="mb-2 text-xs text-muted-foreground">
-                    Dari dokumen sistem
-                    {order.sap?.docNum ? ` ${order.sap.docNum}` : ''}
-                  </p>
-                )}
-
-                {/* Preview produk */}
-                <div className="flex flex-wrap gap-1.5">
-                  {order.items.slice(0, 2).map((item) => (
-                    <span
-                      key={item.product.itemCode}
-                      className="rounded-full bg-secondary px-2 py-0.5 text-xs text-foreground"
-                    >
-                      {item.product.itemName} ×{item.qty}
-                    </span>
-                  ))}
-
-                  {order.items.length > 2 && (
-                    <span className="self-center text-xs text-muted-foreground">
-                      +{order.items.length - 2} lainnya
-                    </span>
+                  {/* Sumber pesanan */}
+                  {order.source === 'sales' && (
+                    <p className="mb-2 text-xs text-muted-foreground">
+                      Dibuat oleh sales
+                      {order.createdByName ? ` ${order.createdByName}` : ''}
+                    </p>
                   )}
-                </div>
-              </button>
-            ))}
+
+                  {order.source === 'sap' && (
+                    <p className="mb-2 text-xs text-muted-foreground">
+                      Dari dokumen sistem
+                      {order.sap?.docNum ? ` ${order.sap.docNum}` : ''}
+                    </p>
+                  )}
+
+                  {/* Preview produk */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {order.items.slice(0, 2).map((item) => (
+                      <span
+                        key={item.product.itemCode}
+                        className="rounded-full bg-secondary px-2 py-0.5 text-xs text-foreground"
+                      >
+                        {item.product.itemName} ×{item.qty}
+                      </span>
+                    ))}
+
+                    {order.items.length > 2 && (
+                      <span className="self-center text-xs text-muted-foreground">
+                        +{order.items.length - 2} lainnya
+                      </span>
+                    )}
+                  </div>
+                </button>
+              )
+            })}
           </div>
         )}
 

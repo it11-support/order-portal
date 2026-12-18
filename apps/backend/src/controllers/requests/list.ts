@@ -299,7 +299,6 @@ export const getRequest = async (req: AuthenticatedRequest, res: Response) => {
   }
 
   const invoiceItems = await getInvoiceDetails(row.id)
-  console.log(invoiceItems)
 
   const invoices = data.invoices.flatMap((invoice) => {
     if (
@@ -326,7 +325,6 @@ export const getRequest = async (req: AuthenticatedRequest, res: Response) => {
     ]
   })
 
-  console.log(invoices)
 
   return res.json({
     data: {

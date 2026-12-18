@@ -1,4 +1,4 @@
-import { OrderStatus, SapLink } from '@repo/shared'
+import { OrderStatus, SapInvoice, SapLink } from '@repo/shared'
 
 export type AdminOrder = {
   id: string
@@ -8,6 +8,7 @@ export type AdminOrder = {
   createdAt: string
   createdByName?: string | null
   source?: string
+  invoices?: SapInvoice[]
   sap?: SapLink | null
   items: {
     qty?: number | null

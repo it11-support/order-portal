@@ -2,7 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Shell } from '@layouts'
 import { Loader, StatusBadge, StatusSteps, SapStatusBadge } from '@components'
 import { useOrders } from '@contexts'
-import { fmtDate } from '@lib'
+import { fmtDate, resolveOrderStatus } from '@lib'
 import { useEffect, useState } from 'react'
 import type { Order } from '@repo/shared'
 
@@ -47,6 +47,8 @@ const OrderDetailPage = () => {
     return <Shell title="Pesanan tidak ditemukan">Pesanan tidak ditemukan</Shell>
   }
 
+  const displayStatus = resolveOrderStatus(order)
+
   return (
     <Shell title={order.id} showBack backTo={-1}>
       <div className="max-w-2xl space-y-4">
@@ -65,7 +67,7 @@ const OrderDetailPage = () => {
                 Status
               </p>
               <div className="mt-1.5">
-                <StatusBadge status={order.status} />
+                <StatusBadge status={displayStatus} />
               </div>
             </div>
             <div className="text-right">
@@ -76,7 +78,7 @@ const OrderDetailPage = () => {
             </div>
           </div>
           <div className="pt-3 space-y-2">
-            <StatusSteps status={order.status} />
+            <StatusSteps status={displayStatus} />
             <SapStatusBadge sap={order.sap} />
           </div>
           {order.notes && (

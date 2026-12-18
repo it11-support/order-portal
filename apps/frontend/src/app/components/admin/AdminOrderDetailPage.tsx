@@ -1,8 +1,9 @@
 import { Shell } from '@layouts'
 import { Loader, StatusBadge, StatusSteps, SapStatusBadge } from '@components'
-import { fmtDate } from '@lib'
+import { fmtDate, resolveOrderStatus } from '@lib'
 import { useAdminOrderDetail } from './hooks'
 import OrderItemsList from '../orders/OrderItemsList'
+import OrderInvoices from '../common/OrderInvoices'
 
 const AdminOrderDetailPage = () => {
   const { order, orderLoading, loading, error } = useAdminOrderDetail()
@@ -17,6 +18,8 @@ const AdminOrderDetailPage = () => {
   if (!order) {
     return <Shell title="Pesanan tidak ditemukan">Pesanan tidak ditemukan</Shell>
   }
+
+  const displayStatus = resolveOrderStatus(order)
 
   return (
     <Shell title={order.id} showBack backTo={'/admin/orders'}>
@@ -38,7 +41,7 @@ const AdminOrderDetailPage = () => {
               <p className="font-bold text-sm mt-1">{order.userName}</p>
               <p className="text-xs text-muted-foreground">{order.company}</p>
             </div>
-            <StatusBadge status={order.status} />
+            <StatusBadge status={displayStatus} />
           </div>
           <div className="pt-3 border-t border-border">
             <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
@@ -48,7 +51,7 @@ const AdminOrderDetailPage = () => {
           </div>
           {order.status !== 'cancelled' && (
             <div className="pt-3 border-t border-border space-y-2">
-              <StatusSteps status={order.status} />
+              <StatusSteps status={displayStatus} />
             </div>
           )}
           {order.sap?.docEntry && (
@@ -66,6 +69,7 @@ const AdminOrderDetailPage = () => {
               </div>
             </div>
           )}
+          <OrderInvoices invoices={order.invoices} />
           {order.source === 'sales' && (
             <div className="pt-3 border-t border-border">
               <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">

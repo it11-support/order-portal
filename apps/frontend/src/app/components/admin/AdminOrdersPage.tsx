@@ -2,7 +2,7 @@ import { ClipboardList, ChevronDown } from 'lucide-react'
 
 import { Loader, StatusBadge } from '@components'
 import { STATUS_CONFIG } from '../StatusBadge'
-import { fmtDate } from '@lib'
+import { fmtDate, resolveOrderStatus } from '@lib'
 import { Shell } from '@layouts'
 
 import type { OrderStatus } from '@repo/shared'
@@ -115,7 +115,7 @@ const AdminOrdersPage = () => {
               const sap = order.sap
 
               const hasSalesOrder = sap?.docEntry != null && sap?.docNum != null
-
+              const displayStatus = resolveOrderStatus(order)
               return (
                 <button
                   key={order.id}
@@ -133,7 +133,7 @@ const AdminOrdersPage = () => {
                       <p className="text-xs text-muted-foreground">{order.userName}</p>
                     </div>
 
-                    <StatusBadge status={order.status} />
+                    <StatusBadge status={displayStatus} />
                   </div>
 
                   {/* Informasi pesanan */}
