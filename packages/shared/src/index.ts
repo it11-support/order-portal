@@ -8,19 +8,51 @@ export interface Category {
   createdAt: Date | string
   updatedAt: Date | string
 }
+export interface OrderInvoice {
+  docEntry: number
+  docNum: number
+  docDate: string
+  docStatus: 'O' | 'C'
+  canceled: 'Y' | 'N' | 'C'
+  docTotal: number
+}
+
+export interface SapInvoice {
+  docEntry: number
+  docNum: number
+  docDate: string
+  docTotal: number | null
+  docStatus: string
+  canceled: string
+
+  items?: SapInvoiceItem[]
+}
+
+export interface SapInvoiceItem {
+  docEntry: number
+  docNum: number
+  lineNum: number
+  itemCode: string | null
+  itemName: string
+  qty: number
+  unit: string | null
+  price: number | null
+  discountApplied: number | null
+  lineTotal: number | null
+}
 
 export type OrderStatus =
   | 'draft'
   | 'pending'
   | 'processing'
-  | 'delivered'
+  | 'invoiced'
   | 'cancelled'
 
 export const ORDER_FLOW: Record<OrderStatus, OrderStatus[]> = {
   draft: ['pending', 'cancelled'],
   pending: ['processing', 'cancelled'],
-  processing: ['delivered', 'cancelled'],
-  delivered: [],
+  processing: ['invoiced', 'cancelled'],
+  invoiced: [],
   cancelled: [],
 }
 
@@ -134,6 +166,7 @@ export interface Order {
   createdAt: Date | string
   updatedAt: Date | string
   notes: string
+  invoices: SapInvoice[]
 }
 
 export interface AppUser {

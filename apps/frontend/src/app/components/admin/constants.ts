@@ -15,7 +15,7 @@ export const STATUSES: OrderStatus[] = [
   'draft',
   'pending',
   'processing',
-  'delivered',
+  'invoiced',
   'cancelled',
 ]
 

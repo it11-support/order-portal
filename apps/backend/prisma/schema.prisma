@@ -401,6 +401,7 @@ model PortalRequest {
 
   customer      Customers      @relation(fields: [customerId], references: [id])
   followUpNotes FollowUpNote[]
+  invoices Json @default("[]") @db.JsonB
 
   @@index([customerId, kind, status])
   @@index([status, kind])
