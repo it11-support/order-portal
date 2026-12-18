@@ -229,12 +229,6 @@ const OrderInvoices = ({ invoices = [] }: Props) => {
                 </div>
               )}
 
-              {hasDetails && !hasVat && (
-                <p className="text-[11px] text-muted-foreground">
-                  Rincian PPN belum tersedia lengkap.
-                </p>
-              )}
-
               <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
                 <span className="text-sm font-bold">Total Faktur</span>
 
