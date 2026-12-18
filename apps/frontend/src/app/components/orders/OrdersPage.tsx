@@ -17,7 +17,7 @@ const STATUS_FILTERS: StatusFilter[] = [
   'draft',
   'pending',
   'processing',
-  'delivered',
+  'invoiced',
   'cancelled',
 ]
 
@@ -34,7 +34,7 @@ const OrdersPage = () => {
       draft: 0,
       pending: 0,
       processing: 0,
-      delivered: 0,
+      invoiced: 0,
       cancelled: 0,
     }
 
