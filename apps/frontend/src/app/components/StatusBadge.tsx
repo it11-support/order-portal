@@ -1,4 +1,5 @@
 import type { OrderStatus } from '@repo/shared'
+import { Check } from 'lucide-react'
 
 export const STATUS_CONFIG: Record<OrderStatus, { label: string; bg: string; text: string }> = {
   draft: {
@@ -7,14 +8,9 @@ export const STATUS_CONFIG: Record<OrderStatus, { label: string; bg: string; tex
     text: 'text-slate-700',
   },
   pending: {
-    label: 'Pending',
+    label: 'Order Diterima',
     bg: 'bg-amber-100',
     text: 'text-amber-700',
-  },
-  confirmed: {
-    label: 'Dikonfirmasi',
-    bg: 'bg-blue-100',
-    text: 'text-blue-700',
   },
   processing: {
     label: 'Diproses',
@@ -22,7 +18,7 @@ export const STATUS_CONFIG: Record<OrderStatus, { label: string; bg: string; tex
     text: 'text-purple-700',
   },
   delivered: {
-    label: 'Selesai',
+    label: 'Faktur Terbit',
     bg: 'bg-green-100',
     text: 'text-green-700',
   },
@@ -31,19 +27,9 @@ export const STATUS_CONFIG: Record<OrderStatus, { label: string; bg: string; tex
     bg: 'bg-red-100',
     text: 'text-red-700',
   },
-  ready: {
-    label: 'Siap dipesan',
-    bg: 'bg-teal-100',
-    text: 'text-teal-700',
-  },
-  converted: {
-    label: 'Sudah jadi pesanan',
-    bg: 'bg-green-100',
-    text: 'text-green-700',
-  },
 }
 
-export const ORDER_STEPS: OrderStatus[] = ['pending', 'confirmed', 'processing', 'delivered']
+export const ORDER_STEPS: OrderStatus[] = ['pending', 'processing', 'delivered']
 
 export const StatusBadge = ({ status }: { status: OrderStatus }) => {
   const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.pending
@@ -63,47 +49,40 @@ export const StatusSteps = ({ status }: { status: OrderStatus }) => {
   if (currentIndex === -1) return null
 
   return (
-    <ol className="relative space-y-3 pl-6">
+    <ol className="flex w-full items-start">
       {ORDER_STEPS.map((step, index) => {
-        const done = index < currentIndex
-        const active = index === currentIndex
+        const completed = index <= currentIndex
         const isLast = index === ORDER_STEPS.length - 1
 
         return (
-          <li key={step} className="relative flex gap-3">
-            <span className="flex w-2.5 shrink-0 flex-col items-center">
-              <span
-                className={`h-2.5 w-2.5 shrink-0 rounded-full border-2 ${
-                  active
-                    ? 'bg-accent border-accent'
-                    : done
-                      ? 'bg-accent/40 border-accent/40'
-                      : 'bg-white border-border'
+          <li key={step} className="relative flex min-w-0 flex-1 flex-col items-center">
+            {!isLast && (
+              <div
+                className={`absolute left-1/2 top-3.5 h-0.5 w-full ${
+                  index < currentIndex ? 'bg-green-500' : 'bg-slate-200'
                 }`}
               />
+            )}
 
-              {!isLast && (
-                <span
-                  className={`min-h-6 w-0.5 flex-1 rounded-full ${
-                    done ? 'bg-accent/40' : 'bg-border'
-                  }`}
-                />
+            <div
+              className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full ${
+                completed ? 'bg-green-600 text-white' : 'bg-slate-100 text-slate-400'
+              }`}
+            >
+              {completed ? (
+                <Check size={15} strokeWidth={2.5} />
+              ) : (
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
               )}
-            </span>
-
-            <div className="flex flex-col pt-0.5">
-              <span
-                className={`text-[11px] font-bold leading-tight ${
-                  active ? 'text-foreground' : done ? 'text-foreground/70' : 'text-muted-foreground'
-                }`}
-              >
-                {STATUS_CONFIG[step].label}
-              </span>
-
-              <span className="text-[10px] text-muted-foreground">
-                {active ? 'Sekarang' : done ? 'Selesai' : 'Menunggu'}
-              </span>
             </div>
+
+            <span
+              className={`mt-2 text-center text-[11px] font-semibold ${
+                completed ? 'text-green-600' : 'text-muted-foreground'
+              }`}
+            >
+              {STATUS_CONFIG[step].label}
+            </span>
           </li>
         )
       })}

@@ -1,7 +1,6 @@
 import {
   ClipboardList,
   ChevronRight,
-  Home,
   LayoutDashboard,
   LogOut,
   Package,
@@ -43,8 +42,8 @@ const Sidebar = () => {
     },
     {
       id: 'catalog',
-      label: 'Home',
-      icon: <Home size={18} />,
+      label: 'Katalog',
+      icon: <Package size={18} />,
       path: '/',
     },
     {

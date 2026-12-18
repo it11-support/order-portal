@@ -12,44 +12,16 @@ export interface Category {
 export type OrderStatus =
   | 'draft'
   | 'pending'
-  | 'confirmed'
   | 'processing'
   | 'delivered'
   | 'cancelled'
-  /** Inquiry only: the customer accepted the quoted price and may order at it. */
-  | 'ready'
-  /** Inquiry only: the inquiry became an order. */
-  | 'converted'
 
-/**
- * The steps each list can take.
- *
- * Orders are admin's to run. An inquiry is a negotiation: it starts with the
- * customer's assigned sales person, and it is opened for ordering by the system
- * once every item carries a price of its own - so no staff button appears here
- * for that step. These lists mirror the server-side flow table so the buttons
- * offered always match what the API will accept.
- */
 export const ORDER_FLOW: Record<OrderStatus, OrderStatus[]> = {
   draft: ['pending', 'cancelled'],
-  pending: ['confirmed', 'cancelled'],
-  confirmed: ['processing', 'cancelled'],
+  pending: ['processing', 'cancelled'],
   processing: ['delivered', 'cancelled'],
   delivered: [],
   cancelled: [],
-  ready: [],
-  converted: [],
-}
-
-export const QUOTE_FLOW: Record<OrderStatus, OrderStatus[]> = {
-  draft: [],
-  pending: ['processing', 'cancelled'],
-  processing: ['cancelled'],
-  ready: ['cancelled'],
-  converted: [],
-  cancelled: [],
-  delivered: [],
-  confirmed: [],
 }
 
 export type View =
@@ -140,7 +112,6 @@ export interface SapLink {
 }
 
 export interface Order {
-  kind?: 'order' | 'quote'
   salesNotes?: string
   cardCode: string | null
   phone?: string
@@ -159,8 +130,6 @@ export interface Order {
   createdByName?: string | null
   /** actual | pricelist | mixed: the basis the line prices were resolved from. */
   priceBasis?: string | null
-  inquiryId?: string | null
-  convertedOrderId?: string | null
   sap?: SapLink | null
   createdAt: Date | string
   updatedAt: Date | string

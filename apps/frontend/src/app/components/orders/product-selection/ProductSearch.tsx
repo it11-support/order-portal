@@ -1,4 +1,6 @@
 import { Search, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { useLayoutEffect, useState } from 'react'
 import { formatRupiah } from '@/lib/formatCurrency'
 import type { Product } from '@repo/shared'
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react'
@@ -25,6 +27,13 @@ type ProductSearchProps = {
   pricelistIsSuggestedResult: boolean
 }
 
+type SuggestionPosition = {
+  top: number
+  left: number
+  width: number
+  maxHeight: number
+}
+
 export const ProductSearch = ({
   productSearchRef,
   productSearch,
@@ -45,13 +54,53 @@ export const ProductSearch = ({
 }: ProductSearchProps) => {
   const showSuggestions = productSuggestionsOpen && searchingProducts
 
+  const [suggestionPosition, setSuggestionPosition] = useState<SuggestionPosition | null>(null)
+
+  useLayoutEffect(() => {
+    if (!showSuggestions) {
+      setSuggestionPosition(null)
+      return
+    }
+
+    const input = productSearchRef.current
+    if (!input) return
+
+    const updatePosition = () => {
+      const rect = input.getBoundingClientRect()
+      const top = rect.bottom + 4
+
+      setSuggestionPosition({
+        top,
+        left: rect.left,
+        width: rect.width,
+        maxHeight: Math.max(0, Math.min(288, window.innerHeight - top - 12)),
+      })
+    }
+
+    updatePosition()
+
+    const observer = new ResizeObserver(updatePosition)
+    observer.observe(input)
+
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
+
+    return () => {
+      observer.disconnect()
+
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+    }
+  }, [showSuggestions, productSearchRef])
+
   const isFuzzyResult = (source: ProductSuggestion['source']) =>
     source === 'History Pembelian' ? historyIsSuggestedResult : pricelistIsSuggestedResult
 
   const hasSuggestedResult = productSuggestions.some(({ source }) => isFuzzyResult(source))
+
   return (
     <div className="p-3 sm:p-4">
-      <div className="relative z-30">
+      <div className="relative">
         <Search
           size={16}
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
@@ -104,17 +153,22 @@ export const ProductSearch = ({
             <X size={16} />
           </button>
         )}
+      </div>
 
-        {showSuggestions && (
+      {showSuggestions &&
+        suggestionPosition &&
+        createPortal(
           <div
             id="product-suggestions"
             role="listbox"
             aria-label="Pilihan produk"
-            className="absolute left-0 right-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-2xl"
+            style={suggestionPosition}
+            className="fixed z-9999 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white shadow-2xl"
           >
             {!suggestionsLoading && !historyError && !pricelistError && hasSuggestedResult && (
               <SearchSuggestionNotice />
             )}
+
             {suggestionsLoading ? (
               <div
                 role="status"
@@ -125,6 +179,7 @@ export const ProductSearch = ({
                   aria-hidden="true"
                   className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-accent/25 border-t-accent"
                 />
+
                 <span className="sr-only">Mencari produk...</span>
               </div>
             ) : historyError || pricelistError ? (
@@ -161,10 +216,12 @@ export const ProductSearch = ({
                         </span>
                       )}
                     </span>
+
                     <span className="mt-0.5 block text-xs text-slate-500">
                       {product.itemCode} · {source}
                     </span>
                   </span>
+
                   <span className="shrink-0 text-xs font-semibold text-slate-700">
                     {typeof product.price === 'number'
                       ? formatRupiah(product.price)
@@ -173,9 +230,9 @@ export const ProductSearch = ({
                 </button>
               ))
             )}
-          </div>
+          </div>,
+          document.body,
         )}
-      </div>
     </div>
   )
 }

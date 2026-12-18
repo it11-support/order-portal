@@ -10,7 +10,6 @@ type CartLine = {
   qty?: number
 }
 
-
 const orderItems = (lines: CartLine[]) =>
   lines
     .filter((item) => Number(item.qty ?? 0) > 0)
@@ -21,14 +20,15 @@ const orderItems = (lines: CartLine[]) =>
 
 export const useCatalogDrafts = (isCustomer: boolean) => {
   const { cart, setCart } = useCart()
-  const { orders, refreshOrders } = useOrders()
+  const { orders, refreshOrders, refreshDetail } = useOrders()
   const { editingDraftId, setEditingDraftId } = useActiveDraft()
 
+  const [notes, setNotes] = useState('')
   const [savingDraft, setSavingDraft] = useState(false)
+
   const [draftActionId, setDraftActionId] = useState<string | null>(null)
   const [expandedDraftId, setExpandedDraftId] = useState<string | null>(null)
 
-  const cartBeforeEditing = useRef<typeof cart | null>(null)
   const catalogRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
@@ -38,14 +38,34 @@ export const useCatalogDrafts = (isCustomer: boolean) => {
   const savedDrafts = useMemo(
     () =>
       orders
-        .filter((order) => order.kind === 'order' && order.status === 'draft')
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+        .filter((order) => order.status === 'draft')
+        .sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() -
+            new Date(a.createdAt).getTime(),
+        ),
     [orders],
   )
 
   type SavedDraft = (typeof savedDrafts)[number]
 
-  const continueDraft = (draft: SavedDraft) => {
+  const resetActiveOrder = () => {
+    setCart([])
+    setNotes('')
+    setEditingDraftId(null)
+    setExpandedDraftId(null)
+  }
+
+  const continueDraft = (selectedDraft: SavedDraft) => {
+    if (savingDraft) return
+
+    const draft = orders.find((order) => order.id === selectedDraft.id)
+
+    if (!draft || draft.status !== 'draft') {
+      toast.error('Draft tidak ditemukan')
+      return
+    }
+
     if (editingDraftId === draft.id) {
       catalogRef.current?.scrollIntoView({
         behavior: 'smooth',
@@ -56,7 +76,9 @@ export const useCatalogDrafts = (isCustomer: boolean) => {
 
     if (
       editingDraftId &&
-      !window.confirm('Ganti draft aktif? Perubahan yang belum disimpan akan hilang.')
+      !window.confirm(
+        'Ganti draft aktif? Perubahan yang belum disimpan akan hilang.',
+      )
     ) {
       return
     }
@@ -71,14 +93,8 @@ export const useCatalogDrafts = (isCustomer: boolean) => {
       return
     }
 
-    if (!editingDraftId) {
-      cartBeforeEditing.current = cart.map((item) => ({
-        ...item,
-      }))
-    }
-
     setCart(mapDraftItemsToCart(draft.items ?? []))
-
+    setNotes(draft.notes ?? '')
     setEditingDraftId(draft.id)
     setExpandedDraftId(null)
 
@@ -93,17 +109,16 @@ export const useCatalogDrafts = (isCustomer: boolean) => {
   }
 
   const exitDraftEdit = () => {
-    setCart([])
-    setEditingDraftId(null)
-    setExpandedDraftId(null)
-    cartBeforeEditing.current = null
+    resetActiveOrder()
   }
 
   const confirmExitDraft = () => {
     if (!editingDraftId || savingDraft) return
 
     if (
-      !window.confirm('Keluar dari draft aktif? Perubahan lokal yang belum disimpan akan dibuang.')
+      !window.confirm(
+        'Keluar dari draft aktif? Perubahan lokal yang belum disimpan akan dibuang.',
+      )
     ) {
       return
     }
@@ -115,11 +130,17 @@ export const useCatalogDrafts = (isCustomer: boolean) => {
   const saveEditedDraft = async (submit = false) => {
     if (!editingDraftId || savingDraft) return
 
+    const items = orderItems(cart)
+
+    if (submit && items.length === 0) {
+      toast.error('Order kosong tidak dapat dikirim.')
+      return
+    }
+
     setSavingDraft(true)
 
     try {
       const id = editingDraftId
-      const items = orderItems(cart)
 
       if (items.length === 0) {
         await api.patch(`/requests/${id}`, {
@@ -128,7 +149,10 @@ export const useCatalogDrafts = (isCustomer: boolean) => {
 
         toast.success('Draft kosong dibatalkan')
       } else {
-        await api.patch(`/requests/${id}`, { items })
+        await api.patch(`/requests/${id}`, {
+          items,
+          notes,
+        })
 
         if (submit) {
           await api.patch(`/requests/${id}`, {
@@ -141,15 +165,18 @@ export const useCatalogDrafts = (isCustomer: boolean) => {
         }
       }
 
-      setCart([])
-      cartBeforeEditing.current = null
-      setEditingDraftId(null)
-      setExpandedDraftId(null)
+      resetActiveOrder()
 
-      await refreshOrders()
+      await Promise.all([
+        refreshOrders(),
+        refreshDetail(id),
+      ])
     } catch (error) {
       console.error('Gagal memproses draft', error)
-      toast.error('Gagal memproses draft. Perubahan tetap berada di keranjang.')
+
+      toast.error(
+        'Gagal memproses draft. Perubahan tetap berada di keranjang.',
+      )
     } finally {
       setSavingDraft(false)
     }
@@ -165,15 +192,15 @@ export const useCatalogDrafts = (isCustomer: boolean) => {
         status: 'cancelled',
       })
 
-      await refreshOrders()
-
       if (expandedDraftId === id) {
         setExpandedDraftId(null)
       }
 
       if (editingDraftId === id) {
-        exitDraftEdit()
+        resetActiveOrder()
       }
+
+      await refreshOrders()
 
       toast.success('Draft dihapus')
     } catch (error) {
@@ -184,16 +211,22 @@ export const useCatalogDrafts = (isCustomer: boolean) => {
     }
   }
 
-  const saveCustomerDraft = async () => {
-    if (editingDraftId) {
-      await saveEditedDraft()
-      return
-    }
+  const processCustomerOrder = async (submit = false) => {
+    if (!isCustomer || savingDraft) return
 
     const items = orderItems(cart)
 
     if (items.length === 0) {
-      toast.error('Draft kosong tidak dapat disimpan atau dikirim.')
+      toast.error(
+        submit
+          ? 'Order kosong tidak dapat dikirim.'
+          : 'Draft kosong tidak dapat disimpan.',
+      )
+      return
+    }
+
+    if (editingDraftId) {
+      await saveEditedDraft(submit)
       return
     }
 
@@ -202,36 +235,63 @@ export const useCatalogDrafts = (isCustomer: boolean) => {
     try {
       await api.post('/requests', {
         kind: 'order',
-        status: 'draft',
+        status: submit ? 'pending' : 'draft',
         items,
+        notes,
       })
 
-      setCart([])
-      await refreshOrders()
+      resetActiveOrder()
 
-      toast.success('Draft berhasil disimpan')
+      toast.success(
+        submit
+          ? 'Order berhasil dikirim'
+          : 'Draft berhasil disimpan',
+      )
+
+      await refreshOrders()
     } catch (error) {
-      console.error('Gagal menyimpan draft customer', error)
-      toast.error('Gagal menyimpan draft. Keranjang tetap tersimpan.')
+      console.error('Gagal memproses order customer', error)
+
+      toast.error(
+        submit
+          ? 'Gagal mengirim order. Keranjang tetap tersimpan.'
+          : 'Gagal menyimpan draft. Keranjang tetap tersimpan.',
+      )
     } finally {
       setSavingDraft(false)
     }
   }
 
+  const saveCustomerDraft = () => {
+    return processCustomerOrder(false)
+  }
+
+  const submitCustomerOrder = async () => {
+    if (savingDraft || !cart.length) return
+
+    await processCustomerOrder(true)
+  }
+
   return {
     cart,
+    notes,
+    setNotes,
+
     savedDrafts,
     savingDraft,
     draftActionId,
     expandedDraftId,
     setExpandedDraftId,
     editingDraftId,
+
     catalogRef,
     continueDraft,
     exitDraftEdit,
     saveEditedDraft,
     cancelSavedDraft,
     saveCustomerDraft,
+    submitCustomerOrder,
     confirmExitDraft,
+    resetActiveOrder,
   }
 }

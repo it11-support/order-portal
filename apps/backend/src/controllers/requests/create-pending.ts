@@ -14,13 +14,7 @@ type PendingContext = {
   input: CreateRequestInput
   products: Product[]
   prices: Map<string, EffectivePrice>
-  parentInquiry: {
-    id: string
-    customerId: bigint
-    status: string
-  } | null
   createdById: number
-
 }
 
 export const createPendingRequest = async ({
@@ -29,7 +23,6 @@ export const createPendingRequest = async ({
   input,
   products,
   prices,
-  parentInquiry,
   createdById,
 }: PendingContext) => {
   const { kind, items, notes } = input
@@ -65,32 +58,10 @@ export const createPendingRequest = async ({
         status: 'pending',
         source: actor.role === 'customer' ? 'customer' : 'sales',
         createdById,
-        priceBasis,
-        inquiryId: parentInquiry?.id ?? null,
+        priceBasis
       },
       include,
     })
-
-    if (parentInquiry) {
-      const updated = await tx.portalRequest.updateMany({
-        where: {
-          id: parentInquiry.id,
-          customerId,
-          kind: 'quote',
-          status: {
-            notIn: ['cancelled', 'converted'],
-          },
-        },
-        data: {
-          status: 'converted',
-          convertedOrderId: created.id,
-        },
-      })
-
-      if (updated.count !== 1) {
-        throw new Error('Inquiry sudah selesai atau berubah.')
-      }
-    }
 
     return created
   })

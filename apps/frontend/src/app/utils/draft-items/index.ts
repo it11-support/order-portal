@@ -32,7 +32,7 @@ export const mapDraftItemsToCart = <T extends DraftProduct>(
       {
         product: {
           ...item.product,
-          itemCode: Number(item.product.itemCode),
+          itemCode: String(item.product.itemCode),
           price:
             discountOverride !== undefined
               ? item.product.price ?? null

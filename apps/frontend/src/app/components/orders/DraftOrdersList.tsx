@@ -24,7 +24,7 @@ const DraftOrdersList = () => {
   const drafts = useMemo(
     () =>
       orders
-        .filter((o) => o.kind === 'order' && o.status === 'draft')
+        .filter((o) => o.status === 'draft')
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
     [orders],
   )

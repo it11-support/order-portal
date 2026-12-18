@@ -24,7 +24,7 @@ const CartDraftSection = ({ onOpenDraft, activeDraftId }: Props) => {
   const drafts = useMemo(
     () =>
       orders
-        .filter((order) => order.kind === 'order' && order.status === 'draft')
+        .filter((order) => order.status === 'draft')
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
     [orders],
   )

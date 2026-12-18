@@ -14,9 +14,6 @@ type DraftContext = {
   input: CreateRequestInput
   products: Product[]
   prices: Map<string, EffectivePrice>
-  parentInquiry: {
-    id: string
-  } | null
   createdById: number
 }
 
@@ -26,7 +23,6 @@ export const createDraftRequest = async ({
   input,
   products,
   prices,
-  parentInquiry,
   createdById,
 }: DraftContext) => {
   if (input.kind !== 'order' || input.status !== 'draft') {
@@ -52,7 +48,6 @@ export const createDraftRequest = async ({
       status: 'draft',
       source: actor.role === 'customer' ? 'customer' : 'sales',
       createdById,
-      inquiryId: parentInquiry?.id ?? null,
     },
     include: {
       customer: { select: customerSelect },

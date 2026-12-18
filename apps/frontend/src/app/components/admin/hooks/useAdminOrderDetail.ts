@@ -42,7 +42,6 @@ export const useAdminOrderDetail = () => {
 
   const threadRef = useRef<HTMLDivElement>(null)
 
-  const isQuote = order?.kind === 'quote'
   const isAdmin = user?.role.name === 'admin'
 
   const toggleThread = useCallback(() => {
@@ -88,7 +87,6 @@ export const useAdminOrderDetail = () => {
     loading,
     error,
     user,
-    isQuote,
     isAdmin,
     noteInput,
     setNoteInput,

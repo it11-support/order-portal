@@ -63,13 +63,15 @@ export const useOrderDraft = ({
   const allDrafts = useMemo(
     () =>
       orders
-        .filter((o) => o.kind === 'order' && o.status === 'draft')
+        .filter((o) => o.status === 'draft')
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
     [orders],
   )
 
-  const resumeDraft = (draft: Order): boolean => {
-    if (draft.status !== 'draft' || draft.kind !== 'order') {
+  const resumeDraft = (selectedDraft: Order): boolean => {
+    const draft = orders.find((order) => order.id === selectedDraft.id)
+
+    if (!draft || draft.status !== 'draft') {
       toast.error('Pesanan ini bukan draft order')
       return false
     }
@@ -118,6 +120,7 @@ export const useOrderDraft = ({
 
   const saveDraft = async () => {
     const cardCode = selectedCustomer?.CardCode
+
     if (!cardCode || !lines.length || posting) return
 
     setPosting(true)
@@ -128,29 +131,29 @@ export const useOrderDraft = ({
         notes,
       }
 
-      const response = activeDraftId
-        ? await api.patch(`/requests/${activeDraftId}`, {
+      if (activeDraftId) {
+        await api.patch(`/requests/${activeDraftId}`, {
           ...payload,
-          ...(activeDraftVersion ? { updatedAt: activeDraftVersion } : {}),
+          ...(activeDraftVersion
+            ? { updatedAt: activeDraftVersion }
+            : {}),
         })
-        : await api.post('/requests', {
+      } else {
+        await api.post('/requests', {
           kind: 'order',
           cardCode,
           ...payload,
           status: 'draft',
         })
-
-      if (!activeDraftId) {
-        setActiveDraftId(response.data.data.id)
       }
 
+      // Reset active order setelah berhasil disimpan
+      setLines([])
+      setNotes('')
+      setActiveDraftId(null)
+      setActiveDraftVersion(null)
+
       await refreshOrders()
-
-      const latest = activeDraftId
-        ? await api.get(`/requests/${activeDraftId}`)
-        : response
-
-      setActiveDraftVersion(latest.data.data.updatedAt ?? null)
 
       toast.success('Draft tersimpan')
     } catch {

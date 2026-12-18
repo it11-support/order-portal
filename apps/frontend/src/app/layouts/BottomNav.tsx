@@ -1,12 +1,12 @@
 import {
   ClipboardList,
-  Home,
   LayoutDashboard,
   Search,
   ShoppingCart,
   Users,
   PlusSquare,
   type LucideIcon,
+  Package,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useAuth, useCart } from '@contexts'
@@ -29,8 +29,8 @@ const BottomNav = () => {
       path: '/customer-dashboard',
     },
     {
-      label: 'Home',
-      icon: Home,
+      label: 'Katalog',
+      icon: Package,
       path: '/',
     },
     {

@@ -1,6 +1,6 @@
 import { ClipboardList, ChevronDown } from 'lucide-react'
 
-import { Loader, StatusBadge, SapStatusBadge } from '@components'
+import { Loader, StatusBadge } from '@components'
 import { STATUS_CONFIG } from '../StatusBadge'
 import { fmtDate } from '@lib'
 import { Shell } from '@layouts'
@@ -56,50 +56,42 @@ const AdminOrdersPage = () => {
         {/* Loading awal */}
         {isLoading && rows.length === 0 && <Loader label="Memuat pesanan..." />}
 
-        {/* Statistik */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {STATUSES.filter((status) => status !== 'draft').map((status) => {
-            const cfg = STATUS_CONFIG[status]
-            const count = stats[status] ?? 0
+        {/* Filter status */}
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none">
+          {STATUS_FILTERS.map((status) => {
             const active = statusFilter === status
+
+            const count =
+              status === 'all'
+                ? STATUSES.reduce((total, key) => total + (stats[key] ?? 0), 0)
+                : (stats[status] ?? 0)
+
+            const label = status === 'all' ? 'Semua' : STATUS_CONFIG[status].label
 
             return (
               <button
                 key={status}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setStatusFilter(active ? 'all' : status)}
-                className={`rounded-xl border bg-white p-3 text-left transition-all ${
+                onClick={() => setStatusFilter(status)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
                   active
-                    ? 'border-accent shadow-sm shadow-accent/10'
-                    : 'border-border hover:border-accent/40'
+                    ? 'border-accent bg-accent text-white'
+                    : 'border-border bg-white text-muted-foreground hover:border-accent/40'
                 }`}
               >
-                <p className={`text-xs font-semibold ${cfg.text}`}>{cfg.label}</p>
+                <span>{label}</span>
 
-                <p className="mt-0.5 text-2xl font-bold text-foreground">{count}</p>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
             )
           })}
-        </div>
-
-        {/* Filter status */}
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none">
-          {STATUS_FILTERS.map((status) => (
-            <button
-              key={status}
-              type="button"
-              aria-pressed={statusFilter === status}
-              onClick={() => setStatusFilter(status)}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
-                statusFilter === status
-                  ? 'border-accent bg-accent text-white'
-                  : 'border-border bg-white text-muted-foreground hover:border-accent/40'
-              }`}
-            >
-              {status === 'all' ? 'Semua' : STATUS_CONFIG[status].label}
-            </button>
-          ))}
         </div>
 
         {/* Filter tanggal */}
@@ -119,50 +111,71 @@ const AdminOrdersPage = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
-            {rows.map((order) => (
-              <button
-                key={order.id}
-                type="button"
-                onClick={() => openOrder(order)}
-                className="rounded-2xl border border-border bg-white p-4 text-left transition-all hover:border-accent/50 active:scale-[0.99]"
-              >
-                <div className="mb-1.5 flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-mono text-xs font-bold">{order.id}</p>
+            {rows.map((order) => {
+              const sap = order.sap
 
-                    <p className="mt-0.5 text-sm font-bold">{order.company}</p>
+              const hasSalesOrder = sap?.docEntry != null && sap?.docNum != null
 
-                    <p className="text-xs text-muted-foreground">{order.userName}</p>
+              return (
+                <button
+                  key={order.id}
+                  type="button"
+                  onClick={() => openOrder(order)}
+                  className="rounded-2xl border border-border bg-white p-4 text-left transition-all hover:border-accent/50 active:scale-[0.99]"
+                >
+                  {/* Header */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-bold">{order.id}</p>
+
+                      <p className="mt-0.5 text-sm font-bold">{order.company}</p>
+
+                      <p className="text-xs text-muted-foreground">{order.userName}</p>
+                    </div>
+
+                    <StatusBadge status={order.status} />
                   </div>
 
-                  <StatusBadge status={order.status} />
-                </div>
+                  {/* Informasi pesanan */}
+                  <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+                    <p>{fmtDate(order.createdAt)}</p>
 
-                {order.sap?.docEntry != null && (
-                  <div className="mt-1.5">
-                    <SapStatusBadge sap={order.sap} />
+                    {order.source === 'sales' && (
+                      <p>
+                        Dibuat sales
+                        {order.createdByName ? `: ${order.createdByName}` : ''}
+                      </p>
+                    )}
+
+                    {order.source === 'sap' && <p>Dari dokumen sistem</p>}
+
+                    <p>{order.items.length} produk</p>
                   </div>
-                )}
 
-                <p className="mt-2 text-xs text-muted-foreground">{fmtDate(order.createdAt)}</p>
+                  {/* Dokumen Sales Order */}
+                  {hasSalesOrder && (
+                    <div className="mt-3 space-y-1.5 border-t border-border pt-3 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">Sales Order</span>
 
-                {order.source === 'sales' && (
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Dibuat sales
-                    {order.createdByName ? `: ${order.createdByName}` : ''}
-                  </p>
-                )}
+                        <span className="font-mono font-semibold text-foreground">
+                          {sap.docNum}
+                        </span>
+                      </div>
 
-                {order.source === 'sap' && (
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Dari dokumen sistem
-                    {order.sap?.docNum != null ? ` ${order.sap.docNum}` : ''}
-                  </p>
-                )}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">DocEntry</span>
 
-                <p className="mt-0.5 text-xs text-muted-foreground">{order.items.length} produk</p>
-              </button>
-            ))}
+                        <span className="font-mono text-muted-foreground">{sap.docEntry}</span>
+                      </div>
+
+                      {/* Nomor faktur ditambahkan setelah
+                          integrasi invoice tersedia */}
+                    </div>
+                  )}
+                </button>
+              )
+            })}
           </div>
         )}
 
@@ -185,6 +198,7 @@ const AdminOrdersPage = () => {
               className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-5 py-2 text-sm font-semibold transition-colors hover:border-accent/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isFetching ? 'Memuat...' : 'Lebih banyak'}
+
               <ChevronDown size={16} />
             </button>
 

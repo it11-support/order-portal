@@ -31,10 +31,12 @@ const SearchPage = () => {
     cart,
     savingDraft,
     editingDraftId,
-    saveEditedDraft,
     cancelSavedDraft,
     saveCustomerDraft,
     confirmExitDraft,
+    notes,
+    setNotes,
+    submitCustomerOrder,
   } = useCatalogDrafts(isCustomer)
 
   const {
@@ -214,9 +216,11 @@ const SearchPage = () => {
           editingDraftId={editingDraftId}
           savingDraft={savingDraft}
           onSave={saveCustomerDraft}
-          onSubmit={() => (editingDraftId ? saveEditedDraft(true) : navigate('/cart'))}
+          onSubmit={submitCustomerOrder}
           onExitDraft={confirmExitDraft}
           onCancelDraft={(id) => void cancelSavedDraft(id)}
+          notes={notes}
+          onNotesChange={setNotes}
         />
       )}
       {isCustomer && <BottomNav />}

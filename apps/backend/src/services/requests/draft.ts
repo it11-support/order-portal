@@ -2,7 +2,6 @@ import type { Response } from 'express'
 import type { AuthenticatedRequest } from '@auth'
 import type { Actor } from './access'
 import { isRecord, normalizeItemCode, prisma, round6, toJsonValue, unique } from '@/utils'
-import { customerPurchasedProductFilter } from '@/services/customer-catalog'
 
 import { priceableCustomer } from '@/services/pricing/customer'
 import { comparePriceIncreases } from '@/services/pricing/order-check'
@@ -106,11 +105,12 @@ const normalizeDraftItems = (
       ? item.product
       : null
 
-    const itemCode = parseItemCode(
+    const rawItemCode =
       source === 'snapshot'
         ? product?.itemCode ?? item.itemCode
-        : item.itemCode,
-    )
+        : item.itemCode
+
+    const itemCode = parseItemCode(rawItemCode)
 
     const qty = parseQuantity(item.qty)
 
@@ -167,6 +167,24 @@ const refreshPrices = async (
   return resolveEffectivePrices(customer, itemCodes)
 }
 
+const findActiveProducts = async (items: NormalizedItem[]) => {
+  const itemCodes = items.map((item) => item.itemCode)
+  const products = await prisma.product.findMany({
+    where: {
+      itemCode: { in: itemCodes },
+      isActive: true,
+    },
+  })
+
+  const productMap = new Map(
+    products.map((product) => [normalizeItemCode(product.itemCode), product]),
+  )
+
+  const missingItemCodes = itemCodes.filter((code) => !productMap.has(code))
+
+  return { products, productMap, missingItemCodes }
+}
+
 // Preserve original reference prices when editing a draft.
 export const prepareDraftItems = async (
   row: PortalRequest,
@@ -205,26 +223,12 @@ export const prepareDraftItems = async (
     return { ok: false }
   }
 
-  const itemCodes = normalized.map((item) => item.itemCode)
+  const { products, productMap, missingItemCodes } = await findActiveProducts(normalized)
 
-  const products = await prisma.product.findMany({
-    where: {
-      itemCode: { in: itemCodes },
-      isActive: true,
-    },
-  })
-
-  if (products.length !== itemCodes.length) {
-    fail(res, 400, 'Produk tidak ditemukan atau tidak aktif.')
+  if (missingItemCodes.length > 0) {
+    fail(res, 400, `Produk tidak ditemukan atau tidak aktif: ${missingItemCodes.join(', ')}`)
     return { ok: false }
   }
-
-  const productMap = new Map(
-    products.map((product) => [
-      normalizeItemCode(product.itemCode),
-      product,
-    ]),
-  )
 
   const previousItems = parsePreviousItems(row.items)
 
@@ -312,40 +316,10 @@ export const prepareDraftItems = async (
   return { ok: true, items: nextItems }
 }
 
-const validateCustomerSubmission = async (
-  req: AuthenticatedRequest,
-  res: Response,
-  items: NormalizedItem[],
-): Promise<boolean> => {
-  const itemCodes = items.map((item) => item.itemCode)
 
-  const allowed = await customerPurchasedProductFilter(req)
-
-  const allowedProducts = await prisma.product.findMany({
-    where: {
-      AND: [
-        allowed,
-        {
-          itemCode: { in: itemCodes },
-        },
-      ],
-    },
-    select: { itemCode: true },
-  })
-
-  if (allowedProducts.length !== itemCodes.length) {
-    return fail(
-      res,
-      403,
-      'Draft berisi produk yang tidak dapat dipesan customer. Hubungi sales.',
-    )
-  }
-
-  return true
-}
 // Revalidate all products and prices before submission.
 export const prepareDraftSubmission = async (
-  req: AuthenticatedRequest,
+  _req: AuthenticatedRequest,
   res: Response,
   row: PortalRequest,
   actor: Actor,
@@ -378,26 +352,10 @@ export const prepareDraftSubmission = async (
     return fail(res, 400, 'Produk duplikat.')
   }
 
-  const itemCodes = normalized.map((item) => item.itemCode)
-  const products = await prisma.product.findMany({
-    where: {
-      itemCode: { in: itemCodes },
-      isActive: true,
-    },
-  })
+  const { products, missingItemCodes } = await findActiveProducts(normalized)
 
-  if (products.length !== itemCodes.length) {
-    return fail(res, 400, 'Produk tidak aktif.')
-  }
-
-  if (actor.role === 'customer') {
-    const valid = await validateCustomerSubmission(
-      req,
-      res,
-      normalized,
-    )
-
-    if (!valid) return false
+  if (missingItemCodes.length > 0) {
+    return fail(res, 400, `Produk tidak ditemukan atau tidak aktif: ${missingItemCodes.join(', ')}`)
   }
 
   const prices = await getRequestPrices(

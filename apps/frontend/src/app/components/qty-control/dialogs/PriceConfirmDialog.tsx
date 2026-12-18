@@ -1,20 +1,15 @@
 import { X } from 'lucide-react'
 import { formatRupiah } from '@/lib/formatCurrency'
 import { PriceConfirmDialogProps } from '../types'
+import { createPortal } from 'react-dom'
 
 const PriceConfirmDialog = (props: PriceConfirmDialogProps) => {
-  const {
-    showPriceConfirm,
-    closeDialog,
-    product,
-    hasPrice,
-    handleAcceptPrice,
-  } = props
+  const { showPriceConfirm, closeDialog, product, hasPrice, handleAcceptPrice } = props
   if (!showPriceConfirm) return null
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-10001 flex items-center justify-center bg-black/40 p-4"
       onClick={closeDialog}
     >
       <div
@@ -84,7 +79,8 @@ const PriceConfirmDialog = (props: PriceConfirmDialogProps) => {
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

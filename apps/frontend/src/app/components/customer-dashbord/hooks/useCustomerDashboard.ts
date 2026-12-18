@@ -81,7 +81,7 @@ export const useCustomerDashboard = () => {
         icon: ClipboardList,
         onClick: () => navigate('/orders'),
         color: 'bg-purple-50 text-purple-600',
-      }    
+      }
     ],
     [navigate, cartCount, cartQty],
   )
@@ -90,7 +90,7 @@ export const useCustomerDashboard = () => {
     () => [
       {
         label: 'Pesanan',
-        value: String(orders.filter((order) => order.kind !== 'quote').length),
+        value: String(orders.length),
         icon: Package,
       }
     ],
@@ -99,7 +99,7 @@ export const useCustomerDashboard = () => {
 
   return {
     currentUser,
-    customer,    
+    customer,
 
     // Frozen
     isFrozen,
