@@ -180,8 +180,8 @@ importers:
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
       '@iconify/react':
-        specifier: ^6.0.4
-        version: 6.0.4(react@19.3.1)
+        specifier: ^6.0.5
+        version: 6.0.5(react@19.3.1)
       '@radix-ui/react-checkbox':
         specifier: 1.4.1
         version: 1.4.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -593,11 +593,6 @@ packages:
 
   '@iconify/css-react@1.0.5':
     resolution: {integrity: sha512-OuRxpWolGq5qaTv6I/fWYxsts22tZmchiPSATuJX2SxfysjygkXscmKT90TseaqE7X+3gF/21E830Uob1MxwmQ==}
-    peerDependencies:
-      react: '>=18.0.0'
-
-  '@iconify/react@6.0.4':
-    resolution: {integrity: sha512-7nKd1eF52E1QGIl46eDWfMNPuTQHUxsXoK2Evgtu5jr386jCWTuWFLHM9vfsTNbUcKp+uq6ao+3skNUalDhH/w==}
     peerDependencies:
       react: '>=18.0.0'
 
@@ -4437,11 +4432,6 @@ snapshots:
       - react
 
   '@iconify/css-react@1.0.5(react@19.3.1)':
-    dependencies:
-      '@iconify/types': 2.0.0
-      react: 19.3.1
-
-  '@iconify/react@6.0.4(react@19.3.1)':
     dependencies:
       '@iconify/types': 2.0.0
       react: 19.3.1
