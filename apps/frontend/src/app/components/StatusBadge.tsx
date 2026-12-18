@@ -17,7 +17,7 @@ export const STATUS_CONFIG: Record<OrderStatus, { label: string; bg: string; tex
     bg: 'bg-purple-100',
     text: 'text-purple-700',
   },
-  delivered: {
+  invoiced: {
     label: 'Faktur Terbit',
     bg: 'bg-green-100',
     text: 'text-green-700',
@@ -29,7 +29,7 @@ export const STATUS_CONFIG: Record<OrderStatus, { label: string; bg: string; tex
   },
 }
 
-export const ORDER_STEPS: OrderStatus[] = ['pending', 'processing', 'delivered']
+export const ORDER_STEPS: OrderStatus[] = ['pending', 'processing', 'invoiced']
 
 export const StatusBadge = ({ status }: { status: OrderStatus }) => {
   const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.pending

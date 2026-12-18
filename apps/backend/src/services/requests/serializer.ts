@@ -40,13 +40,14 @@ export const serialize = (row: RequestRow, views?: RequestViews, viewer?: Actor 
     phone: row.customer.Cellular || row.customer.Phone1,
     salesName: row.customer.SalesName,
     items: row.items,
-    status: views?.get(row.id)?.portalStatus ?? row.status,
+    status: row.status,
     source: row.source ?? 'customer',
     createdByName: row.createdBy?.name ?? null,
     priceBasis: row.priceBasis ?? null,
     inquiryId: row.inquiryId ?? null,
     convertedOrderId: row.convertedOrderId ?? null,
     sap: sapView(row, views),
+    invoices: Array.isArray(row.invoices) ? row.invoices : [],
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     notes: row.notes,
@@ -62,7 +63,7 @@ const summarizeItems = (items: unknown) => {
 
     return {
       qty: item.qty ?? 0,
-      product: {        
+      product: {
         itemCode: product.itemCode,
         itemName: product.itemName,
         salesUnit: product.salesUnit,

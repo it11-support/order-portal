@@ -10,6 +10,7 @@ import type { Actor } from '@/services/requests/access'
 import { serialize, serializeList } from '@/services/requests/serializer'
 import { settleInquiryOrderability } from '@/services/price-alerts'
 import { getCachedRequestStats } from '@/services'
+import { getInvoiceDetails } from '@/services/requests/invoice-details'
 
 // Import dari lokasi implementasi sebenarnya.
 // import { settleInquiryOrderability } from '@/services/...'
@@ -19,7 +20,7 @@ const VALID_STATUSES = new Set([
   'pending',
   'confirmed',
   'processing',
-  'delivered',
+  'invoiced',
   'converted',
   'ready',
   'cancelled',
@@ -291,8 +292,46 @@ export const getRequest = async (req: AuthenticatedRequest, res: Response) => {
   }
 
   const views = await reconcileRequests([row])
+  const data = serialize(row, views, actor)
+
+  if (data.status !== 'invoiced') {
+    return res.json({ data })
+  }
+
+  const invoiceItems = await getInvoiceDetails(row.id)
+  console.log(invoiceItems)
+
+  const invoices = data.invoices.flatMap((invoice) => {
+    if (
+      !invoice ||
+      typeof invoice !== 'object' ||
+      Array.isArray(invoice)
+    ) {
+      return []
+    }
+
+    const items = invoiceItems.filter(
+      (item) =>
+        item.docEntry === invoice.docEntry &&
+        item.docNum === invoice.docNum,
+    )
+
+    if (!items.length) return []
+
+    return [
+      {
+        ...invoice,
+        items,
+      },
+    ]
+  })
+
+  console.log(invoices)
 
   return res.json({
-    data: serialize(row, views, actor),
+    data: {
+      ...data,
+      invoices,
+    },
   })
 }

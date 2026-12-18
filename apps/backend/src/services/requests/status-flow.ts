@@ -10,8 +10,8 @@ export const FLOW: Record<
     },
     pending: { next: { confirmed: ['admin'], cancelled: ['admin'] } },
     confirmed: { next: { processing: ['admin'], cancelled: ['admin'] } },
-    processing: { next: { delivered: ['admin'], cancelled: ['admin'] } },
-    delivered: { next: {} },
+    processing: { next: { invoiced: ['admin'], cancelled: ['admin'] } },
+    invoiced: { next: {} },
     cancelled: { next: {} },
   },
   quote: {

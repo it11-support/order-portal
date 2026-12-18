@@ -86,21 +86,14 @@ export interface SapStatusView {
 export const portalStatusFromSap = (
   row: { docStatus: string | null; canceled: string | null },
   current: string,
-  coverage?: DeliveryCoverage | null,
+  _coverage?: DeliveryCoverage | null,
 ): string | null => {
   const canceled = (row.canceled ?? 'N').trim().toUpperCase() === 'Y'
+
   if (canceled) return 'cancelled'
-  const docStatus = (row.docStatus ?? '').trim().toUpperCase()
-  // Lines are known: the invoices say how much of the order actually went out.
-  if (coverage && coverage.orderedValue > 0) {
-    // Nothing invoiced yet means nothing to announce, closed header or not.
-    if (coverage.invoicedValue <= 0) return null
-    if (coverage.invoicedValue >= coverage.orderedValue) return 'delivered'
-    return 'processing'
-  }
-  // No lines to compare against: the header is all there is, so a closed
-  // document is the only thing that can claim anything.
-  if (docStatus === 'C') return 'delivered'
+
+  if (current === 'invoiced') return 'invoiced'
+
   return null
 }
 /**
@@ -140,7 +133,7 @@ const label = (status: string) =>
     pending: 'Pending',
     confirmed: 'Dikonfirmasi',
     processing: 'Diproses',
-    delivered: 'Selesai',
+    invoiced: 'Faktur Terbit',
     cancelled: 'Dibatalkan',
   })[status] ?? status
 /**
