@@ -29,18 +29,12 @@ export const resolveOrderStatus = ({
     return 'invoiced'
   }
 
-  if (sap?.status === 'closed') {
+  const hasSalesOrder =
+    sap?.docEntry != null || sap?.docNum != null
+
+  if (hasSalesOrder) {
     return 'processing'
   }
 
-  if (sap?.status === 'open') {
-    return 'pending'
-  }
-
-  // Status invoiced tanpa invoice valid.
-  if (status === 'invoiced') {
-    return sap ? 'processing' : 'pending'
-  }
-
-  return status
+  return 'pending'
 }
