@@ -465,6 +465,12 @@ model SalesInvoice {
   dwhUpdatedAt      DateTime? @map("dwh_updated_at") @db.Timestamp(0)
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
+  priceAfterDisc Decimal? @map("price_after_disc") @db.Decimal(19, 6)
+  priceAfterVat  Decimal? @map("price_after_vat") @db.Decimal(19, 6)
+
+  vatGroup       String?  @map("vat_group") @db.VarChar(255)
+  vatRate        Decimal? @map("vat_rate") @db.Decimal(19, 6)
+  vatAmount      Decimal? @map("vat_amount") @db.Decimal(19, 6)
 
   @@unique([companyId, docEntry, lineNum])
   @@index([cardCode, itemCode])

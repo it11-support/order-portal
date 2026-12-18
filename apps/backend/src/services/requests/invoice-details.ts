@@ -14,6 +14,11 @@ export const getInvoiceDetails = async (
       si.quantity::float8 AS "qty",
       si.unit_msr AS "unit",
       si.price_bef_disc::float8 AS "price",
+      si.price_after_disc::float8 AS "netPrice",
+      si.price_after_vat::float8 AS "priceAfterVat",
+      si.vat_group AS "vatGroup",
+      si.vat_rate::float8 AS "vatRate",
+      si.vat_amount::float8 AS "vatAmount",
       si.disc_line::float8 AS "discountApplied",
       si.line_total::float8 AS "lineTotal"
     FROM portal_requests pr
