@@ -2,10 +2,12 @@ import { Package2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { QtyControl } from '../../qty-control/QtyControl'
 import SelectedCustomerHeader from './SelectedCustomerHeader'
-import OrderSummary from './OrderSummary'
+
 import { ProductSearch } from './ProductSearch'
 import ProductCatalogGroup from './ProductCatalogGroup'
 import type { ProductSelectionProps } from './types'
+import { OrderSummary } from '../../common/order-summary'
+import { getLinePricing, getOrderPricing } from '@/lib'
 
 const ProductSelection = ({
   customer,
@@ -52,11 +54,28 @@ const ProductSelection = ({
       {/* Selected lines / order summary */}
       {(order.lines.length > 0 || customer.activeDraftId) && (
         <div className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl border border-border bg-white/95 p-3 shadow-xl backdrop-blur-sm sm:bottom-6">
-          <OrderSummary
+          {/* <OrderSummary
             {...order}
             activeDraftId={customer.activeDraftId}
             posting={customer.posting}
             onSaveDraft={customer.onSaveDraft}
+          /> */}
+
+          <OrderSummary
+            lines={order.lines.map((line) => ({
+              ...line,
+              pricing: getLinePricing(line),
+            }))}
+            totals={getOrderPricing(order.lines)}
+            isSavedDraft={Boolean(customer.activeDraftId)}
+            disabled={customer.posting}
+            notes={order.notes}
+            onNotesChange={order.onNotesChange}
+            onRemove={order.onRemoveLine}
+            onSetQty={order.onSetLineQty}
+            onCancel={order.onClear}
+            onSave={customer.onSaveDraft}
+            onSubmit={order.onSubmit}
           />
         </div>
       )}
@@ -90,8 +109,9 @@ const ProductSelection = ({
               cardcode={selectedCustomer?.CardCode ?? undefined}
               listMode
               qty={
-                order.lines.find((line) => String(line.product.itemCode) === String(cartDialogProduct.itemCode))
-                  ?.qty ?? 0
+                order.lines.find(
+                  (line) => String(line.product.itemCode) === String(cartDialogProduct.itemCode),
+                )?.qty ?? 0
               }
               onAdd={addLine}
               openRequest={cartOpenRequest}

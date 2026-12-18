@@ -67,4 +67,6 @@ export type CartActionBarProps = {
   onSubmit: () => void | Promise<void>
   onExitDraft: () => void
   onCancelDraft: (id: string) => void
+  notes: string
+  onNotesChange: (notes: string) => void
 }

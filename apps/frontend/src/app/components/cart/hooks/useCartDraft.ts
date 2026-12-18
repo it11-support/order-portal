@@ -27,7 +27,7 @@ export const useCartDraft = (onResetPriceChanges: () => void) => {
 
   // Orders remain owned by OrderContext; SWR Mutation handles draft writes.
   const savedDrafts = useMemo(
-    () => orders.filter((o) => o.kind === 'order' && o.status === 'draft'),
+    () => orders.filter((o) => o.status === 'draft'),
     [orders],
   )
   const activeDraftId = savedDrafts.some((o) => o.id === editingDraftId) ? editingDraftId : null

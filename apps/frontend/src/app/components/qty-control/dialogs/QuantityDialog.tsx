@@ -1,6 +1,7 @@
 import { Minus, Pencil, Plus, RotateCcwIcon, X, XCircle } from 'lucide-react'
 import { formatRupiah } from '@/lib/formatCurrency'
 import { QuantityDialogProps } from '../types'
+import { createPortal } from 'react-dom'
 
 const QuantityDialog = (props: QuantityDialogProps) => {
   const {
@@ -71,9 +72,9 @@ const QuantityDialog = (props: QuantityDialogProps) => {
 
   const total = subtotal + vatAmount
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4"
       onClick={closeDialog}
     >
       <div
@@ -148,7 +149,10 @@ const QuantityDialog = (props: QuantityDialogProps) => {
 
         <div className="mt-5 grid grid-cols-[1fr_1fr] gap-3">
           <div>
-            <label htmlFor={`unit-dialog-${product.itemCode}`} className="block text-sm font-medium">
+            <label
+              htmlFor={`unit-dialog-${product.itemCode}`}
+              className="block text-sm font-medium"
+            >
               Satuan
             </label>
 
@@ -393,7 +397,8 @@ const QuantityDialog = (props: QuantityDialogProps) => {
           Tambah ke Keranjang
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

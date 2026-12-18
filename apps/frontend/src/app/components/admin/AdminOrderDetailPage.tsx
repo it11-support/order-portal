@@ -5,7 +5,7 @@ import { useAdminOrderDetail } from './hooks'
 import OrderItemsList from '../orders/OrderItemsList'
 
 const AdminOrderDetailPage = () => {
-  const { order, orderLoading, loading, error, isQuote } = useAdminOrderDetail()
+  const { order, orderLoading, loading, error } = useAdminOrderDetail()
 
   if (loading || orderLoading)
     return (
@@ -19,14 +19,14 @@ const AdminOrderDetailPage = () => {
   }
 
   return (
-    <Shell title={order.id}>
+    <Shell title={order.id} showBack backTo={'/admin/orders'}>
       <div className="max-w-2xl space-y-4">
         {error && (
           <p role="alert" className="text-red-600">
             {error}
           </p>
         )}
-        <h2 className="font-bold">{isQuote ? 'Permintaan' : 'Pesanan'}</h2>
+        <h2 className="font-bold">Pesanan</h2>
 
         {/* Customer info */}
         <div className="bg-white rounded-2xl border border-border p-4 space-y-3">
@@ -51,22 +51,18 @@ const AdminOrderDetailPage = () => {
               <StatusSteps status={order.status} />
             </div>
           )}
-          {!isQuote && (
+          {order.sap?.docEntry && (
             <div className="pt-3 border-t border-border space-y-2">
               <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                 Dokumen Sistem
               </p>
+
               <div className="flex items-center gap-2 flex-wrap">
                 <SapStatusBadge sap={order.sap} />
-                {order.sap?.docEntry ? (
-                  <span className="text-xs text-muted-foreground font-mono">
-                    No. {order.sap.docEntry}
-                  </span>
-                ) : (
-                  <span className="text-xs text-muted-foreground">
-                    Belum terhubung ke dokumen order di sistem internal.
-                  </span>
-                )}
+
+                <span className="text-xs text-muted-foreground font-mono">
+                  No. {order.sap.docEntry}
+                </span>
               </div>
             </div>
           )}
@@ -83,12 +79,7 @@ const AdminOrderDetailPage = () => {
         </div>
 
         {/* Items */}
-        <OrderItemsList
-          items={order.items}
-          source={order.source}
-          isQuote={isQuote}
-          variant="admin"
-        />
+        <OrderItemsList items={order.items} source={order.source} variant="admin" />
 
         {/* The customer's own words, kept apart from the negotiation so a staff
             reader is not tempted to treat it as the agreed price. */}

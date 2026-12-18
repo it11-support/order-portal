@@ -1,5 +1,5 @@
 import { Shell } from '@layouts'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth, useCategories } from '@contexts'
 
 import ActiveCartList from '@components/cart/ActiveCartList'
@@ -10,6 +10,7 @@ import CatalogProducts from '@components/catalog/CatalogProducts'
 import CartActionBar from '@components/catalog/CartActionBar'
 import { useCatalogDrafts } from '@components/catalog/hooks/useCatalogDrafts'
 import { useCatalogInquiry } from '@components/catalog/hooks/useCatalogInquiry'
+import { useEffect } from 'react'
 
 const CatalogPage = () => {
   const { user: currentUser, isAdmin, isSalesAdmin, isCustomer } = useAuth()
@@ -21,6 +22,8 @@ const CatalogPage = () => {
 
   const {
     cart,
+    notes,
+    setNotes,
     savedDrafts,
     savingDraft,
     draftActionId,
@@ -29,9 +32,9 @@ const CatalogPage = () => {
     editingDraftId,
     catalogRef,
     continueDraft,
-    saveEditedDraft,
     cancelSavedDraft,
     saveCustomerDraft,
+    submitCustomerOrder,
     confirmExitDraft,
   } = useCatalogDrafts(isCustomer)
 
@@ -46,6 +49,27 @@ const CatalogPage = () => {
     isSuggestedResult,
     otherProducts,
   } = useCatalogInquiry(isNonCustomer)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const draftId = searchParams.get('draftId')
+
+  useEffect(() => {
+    if (!isCustomer || !draftId || savingDraft) return
+
+    const draft = savedDrafts.find((item) => item.id === draftId)
+
+    if (!draft) return
+
+    continueDraft(draft)
+
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        next.delete('draftId')
+        return next
+      },
+      { replace: true },
+    )
+  }, [isCustomer, draftId, savedDrafts, savingDraft, continueDraft, setSearchParams])
 
   const error = categoriesError || catalogError
 
@@ -103,9 +127,11 @@ const CatalogPage = () => {
           editingDraftId={editingDraftId}
           savingDraft={savingDraft}
           onSave={saveCustomerDraft}
-          onSubmit={() => (editingDraftId ? saveEditedDraft(true) : navigate('/cart'))}
+          onSubmit={submitCustomerOrder}
           onExitDraft={confirmExitDraft}
           onCancelDraft={(id) => void cancelSavedDraft(id)}
+          notes={notes}
+          onNotesChange={setNotes}
         />
       )}
     </Shell>

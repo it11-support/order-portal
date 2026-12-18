@@ -6,11 +6,10 @@ import { formatRupiah } from '@/lib/formatCurrency'
 type OrderItemsListProps = {
   items: Order['items']
   source: Order['source']
-  isQuote: boolean
   variant?: 'customer' | 'admin'
 }
 
-const OrderItemsList = ({ items, source, isQuote, variant = 'customer' }: OrderItemsListProps) => {
+const OrderItemsList = ({ items, source, variant = 'customer' }: OrderItemsListProps) => {
   const { getCategoryIcon } = useCategories()
   const isCustomer = variant === 'customer'
 
@@ -24,7 +23,7 @@ const OrderItemsList = ({ items, source, isQuote, variant = 'customer' }: OrderI
   return (
     <div>
       <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
-        Item {isQuote ? 'Penawaran' : 'Order'}
+        Item Order
       </p>
 
       <div className="bg-white rounded-2xl border border-border divide-y divide-border px-4">
@@ -52,9 +51,7 @@ const OrderItemsList = ({ items, source, isQuote, variant = 'customer' }: OrderI
                 )}
               </div>
 
-              <span className="text-sm font-bold tabular-nums">
-                {isQuote ? (isCustomer ? '-' : '') : `×${item.qty}`}
-              </span>
+              <span className="text-sm font-bold tabular-nums">{`×${item.qty}`}</span>
             </div>
           )
         })}

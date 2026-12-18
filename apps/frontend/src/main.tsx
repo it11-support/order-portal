@@ -32,7 +32,14 @@ createRoot(document.getElementById('root')!).render(
                       <ContactSalesModal />
                     </ContactSalesProvider>
                   </NotificationsProvider>
-                  <Toaster />
+                  <Toaster
+                    closeButton
+                    toastOptions={{
+                      classNames: {
+                        closeButton: '!left-auto !right-0 !translate-x-1/3',
+                      },
+                    }}
+                  />
                 </CartProvider>
               </OrderProvider>
             </ProductsProvider>

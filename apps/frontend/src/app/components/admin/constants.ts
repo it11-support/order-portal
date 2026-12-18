@@ -14,7 +14,6 @@ export const PAGE_SIZE = 20
 export const STATUSES: OrderStatus[] = [
   'draft',
   'pending',
-  'confirmed',
   'processing',
   'delivered',
   'cancelled',

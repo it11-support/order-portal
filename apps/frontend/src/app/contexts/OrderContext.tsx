@@ -30,6 +30,7 @@ type OrderContextType = {
   submitting: boolean
   error: string
   refreshOrders: () => Promise<void>
+  refreshDetail: (id: string) => Promise<void>
   placeOrder: (
     cart: CartItem[],
     notes: string,
@@ -107,7 +108,13 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
   const refreshDetail = useCallback(
     async (id: string) => {
       if (!identity) return
-      await globalMutate(`/requests/${encodeURIComponent(id)}`)
+
+      const key = `/requests/${encodeURIComponent(id)}`
+
+      await globalMutate(key, () => swrFetcher<{ data: Order }>(key), {
+        revalidate: false,
+        populateCache: true,
+      })
     },
     [identity, globalMutate],
   )
@@ -284,6 +291,7 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
         submitting,
         error: displayError,
         refreshOrders: refresh,
+        refreshDetail,
         placeOrder,
         sendQuote: (items, notes) => send('quote', items, notes),
         orderPlaced,
