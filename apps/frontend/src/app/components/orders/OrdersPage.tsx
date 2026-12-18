@@ -1,111 +1,197 @@
+import { useMemo, useState } from 'react'
 import { Shell } from '@layouts'
-import { Loader, StatusBadge, SapStatusBadge } from '@components'
+import { Loader, StatusBadge } from '@components'
+import { STATUS_CONFIG } from '../StatusBadge'
 import { fmtDate } from '@lib'
 import { useNavigate } from 'react-router-dom'
+import type { OrderStatus } from '@repo/shared'
+
 import OrderDateFilter from '../common/OrderDateFilter'
 import { useFilteredOrders } from './hooks'
 import { ClipboardList } from 'lucide-react'
+
+type StatusFilter = OrderStatus | 'all'
+
+const STATUS_FILTERS: StatusFilter[] = [
+  'all',
+  'draft',
+  'pending',
+  'processing',
+  'delivered',
+  'cancelled',
+]
 
 const OrdersPage = () => {
   const { rows, loading, error, dateFrom, dateTo, setDateFrom, setDateTo } = useFilteredOrders()
 
   const navigate = useNavigate()
 
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+
+  const stats = useMemo(() => {
+    const counts: Record<StatusFilter, number> = {
+      all: rows.length,
+      draft: 0,
+      pending: 0,
+      processing: 0,
+      delivered: 0,
+      cancelled: 0,
+    }
+
+    rows.forEach((order) => {
+      counts[order.status] += 1
+    })
+
+    return counts
+  }, [rows])
+
+  const filteredRows = useMemo(() => {
+    if (statusFilter === 'all') return rows
+
+    return rows.filter((order) => order.status === statusFilter)
+  }, [rows, statusFilter])
+
   const hasDateFilter = Boolean(dateFrom || dateTo)
+  const hasStatusFilter = statusFilter !== 'all'
+  const hasFilter = hasDateFilter || hasStatusFilter
 
   return (
-    <Shell title={'Order'} showBack={true}>
-      <div className="mb-4">
+    <Shell title="Order" showBack>
+      <div className="space-y-4">
+        {/* Filter status */}
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none">
+          {STATUS_FILTERS.map((status) => {
+            const active = statusFilter === status
+
+            const label = status === 'all' ? 'Semua' : STATUS_CONFIG[status].label
+
+            return (
+              <button
+                key={status}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStatusFilter(status)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  active
+                    ? 'border-accent bg-accent text-white'
+                    : 'border-border bg-white text-muted-foreground hover:border-accent/40'
+                }`}
+              >
+                <span>{label}</span>
+
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {stats[status]}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Filter tanggal */}
         <OrderDateFilter
           onApply={(from, to) => {
             setDateFrom(from)
             setDateTo(to)
           }}
         />
-      </div>
 
-      {error && (
-        <p role="alert" className="text-red-600">
-          {error}
-        </p>
-      )}
-
-      {loading && <Loader label="Memuat permintaan..." />}
-
-      {!loading && !error && rows.length === 0 && (
-        <div className="text-center py-20 text-muted-foreground">
-          <ClipboardList size={48} className="mx-auto mb-4 opacity-20" />
-
-          <p className="font-semibold text-foreground">
-            {hasDateFilter ? 'Tidak ada hasil' : 'Belum ada order'}
+        {/* Error */}
+        {error && (
+          <p role="alert" className="text-red-600">
+            {error}
           </p>
+        )}
 
-          <p className="text-sm mt-1">
-            {hasDateFilter
-              ? 'Tidak ada permintaan pada rentang tanggal tersebut'
-              : 'Order Anda akan muncul di sini'}
-          </p>
-        </div>
-      )}
+        {/* Loading */}
+        {loading && <Loader label="Memuat pesanan..." />}
 
-      {!loading && rows.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
-          {rows.map((order) => (
-            <button
-              key={order.id}
-              onClick={() => navigate(`/orders/${order.id}`)}
-              className="bg-white rounded-2xl border border-border p-4 text-left hover:border-accent/50 active:scale-[0.99] transition-all"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-mono font-bold">{order.id}</span>
+        {/* Empty state */}
+        {!loading && !error && filteredRows.length === 0 && (
+          <div className="py-20 text-center text-muted-foreground">
+            <ClipboardList size={48} className="mx-auto mb-4 opacity-20" />
 
-                <StatusBadge status={order.status} />
-              </div>
+            <p className="font-semibold text-foreground">
+              {hasFilter ? 'Tidak ada hasil' : 'Belum ada order'}
+            </p>
 
-              {order.sap?.docEntry && (
-                <div className="mb-2">
-                  <SapStatusBadge sap={order.sap} />
+            <p className="mt-1 text-sm">
+              {hasFilter
+                ? 'Tidak ada pesanan yang sesuai dengan filter'
+                : 'Order Anda akan muncul di sini'}
+            </p>
+          </div>
+        )}
+
+        {/* Daftar pesanan */}
+        {!loading && filteredRows.length > 0 && (
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
+            {filteredRows.map((order) => (
+              <button
+                key={order.id}
+                type="button"
+                onClick={() => navigate(`/orders/${encodeURIComponent(order.id)}`)}
+                className="rounded-2xl border border-border bg-white p-4 text-left transition-all hover:border-accent/50 active:scale-[0.99]"
+              >
+                {/* Header */}
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold">{order.id}</span>
+
+                  <StatusBadge status={order.status} />
                 </div>
-              )}
 
-              <p className="text-xs text-muted-foreground mb-2">{fmtDate(order.createdAt)}</p>
+                {/* Tanggal */}
+                <p className="mb-2 text-xs text-muted-foreground">{fmtDate(order.createdAt)}</p>
 
-              <p className="text-sm font-semibold mb-2">Pesanan</p>
+                <p className="mb-2 text-sm font-semibold">Pesanan</p>
 
-              {order.source === 'sales' && (
-                <p className="text-xs text-muted-foreground mb-2">
-                  Dibuat oleh sales
-                  {order.createdByName ? ` ${order.createdByName}` : ''}
-                </p>
-              )}
-
-              {order.source === 'sap' && (
-                <p className="text-xs text-muted-foreground mb-2">
-                  Dari dokumen sistem
-                  {order.sap?.docNum ? ` ${order.sap.docNum}` : ''}
-                </p>
-              )}
-
-              <div className="flex flex-wrap gap-1.5">
-                {order.items.slice(0, 2).map((i) => (
-                  <span
-                    key={i.product.itemCode}
-                    className="text-xs bg-secondary text-foreground px-2 py-0.5 rounded-full"
-                  >
-                    {i.product.itemName} {`×${i.qty}`}
-                  </span>
-                ))}
-
-                {order.items.length > 2 && (
-                  <span className="text-xs text-muted-foreground self-center">
-                    +{order.items.length - 2} lainnya
-                  </span>
+                {/* Sumber pesanan */}
+                {order.source === 'sales' && (
+                  <p className="mb-2 text-xs text-muted-foreground">
+                    Dibuat oleh sales
+                    {order.createdByName ? ` ${order.createdByName}` : ''}
+                  </p>
                 )}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
+
+                {order.source === 'sap' && (
+                  <p className="mb-2 text-xs text-muted-foreground">
+                    Dari dokumen sistem
+                    {order.sap?.docNum ? ` ${order.sap.docNum}` : ''}
+                  </p>
+                )}
+
+                {/* Preview produk */}
+                <div className="flex flex-wrap gap-1.5">
+                  {order.items.slice(0, 2).map((item) => (
+                    <span
+                      key={item.product.itemCode}
+                      className="rounded-full bg-secondary px-2 py-0.5 text-xs text-foreground"
+                    >
+                      {item.product.itemName} ×{item.qty}
+                    </span>
+                  ))}
+
+                  {order.items.length > 2 && (
+                    <span className="self-center text-xs text-muted-foreground">
+                      +{order.items.length - 2} lainnya
+                    </span>
+                  )}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Jumlah pesanan */}
+        {!loading && filteredRows.length > 0 && (
+          <p className="text-center text-xs text-muted-foreground">
+            Menampilkan {filteredRows.length} dari {rows.length} pesanan
+          </p>
+        )}
+      </div>
     </Shell>
   )
 }

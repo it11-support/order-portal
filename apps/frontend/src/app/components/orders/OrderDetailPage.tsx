@@ -48,7 +48,7 @@ const OrderDetailPage = () => {
   }
 
   return (
-    <Shell title={order.id} showBack backTo={"/orders"}>
+    <Shell title={order.id} showBack backTo={-1}>
       <div className="max-w-2xl space-y-4">
         {error && (
           <p role="alert" className="text-red-600">
