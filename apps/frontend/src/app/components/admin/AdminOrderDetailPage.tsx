@@ -1,5 +1,5 @@
 import { Shell } from '@layouts'
-import { Loader, StatusBadge, StatusSteps, SapStatusBadge } from '@components'
+import { Loader, StatusBadge, StatusSteps } from '@components'
 import { fmtDate, resolveOrderStatus } from '@lib'
 import { useAdminOrderDetail } from './hooks'
 import OrderItemsList from '../orders/OrderItemsList'
@@ -54,22 +54,13 @@ const AdminOrderDetailPage = () => {
               <StatusSteps status={displayStatus} />
             </div>
           )}
-          {order.sap?.docEntry && (
-            <div className="pt-3 border-t border-border space-y-2">
-              <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                Dokumen Sistem
-              </p>
+          {order.sap?.docNum != null && (
+            <div>
+              <p className="text-[11px] text-muted-foreground">No. Sales Order</p>
 
-              <div className="flex items-center gap-2 flex-wrap">
-                <SapStatusBadge sap={order.sap} />
-
-                <span className="text-xs text-muted-foreground font-mono">
-                  No. {order.sap.docEntry}
-                </span>
-              </div>
+              <p className="mt-0.5 font-mono text-sm font-semibold">{order.sap.docNum}</p>
             </div>
           )}
-          <OrderInvoices invoices={order.invoices} />
           {order.source === 'sales' && (
             <div className="pt-3 border-t border-border">
               <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
@@ -81,6 +72,8 @@ const AdminOrderDetailPage = () => {
             </div>
           )}
         </div>
+
+        <OrderInvoices invoices={order.invoices} />
 
         {/* Items */}
         <OrderItemsList items={order.items} source={order.source} variant="admin" />

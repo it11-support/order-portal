@@ -1,11 +1,17 @@
-import { FileCheck } from 'lucide-react'
 import type { SapInvoice } from '@repo/shared'
-import { fmtDate } from '@lib'
 import { formatRupiah } from '@/lib/formatCurrency'
 
 type Props = {
   invoices?: SapInvoice[]
 }
+
+const formatInvoiceDate = (date: string) =>
+  new Date(date).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
 
 const OrderInvoices = ({ invoices = [] }: Props) => {
   const validInvoices = invoices.filter((invoice) => invoice.canceled === 'N')
@@ -14,8 +20,6 @@ const OrderInvoices = ({ invoices = [] }: Props) => {
 
   return (
     <section className="space-y-3">
-      <h3 className="text-sm font-bold">Detail Faktur ({validInvoices.length})</h3>
-
       {validInvoices.map((invoice) => {
         const items = invoice.items ?? []
 
@@ -24,76 +28,63 @@ const OrderInvoices = ({ invoices = [] }: Props) => {
         return (
           <div
             key={`${invoice.docEntry}-${invoice.docNum}`}
-            className="overflow-hidden rounded-2xl border border-border bg-white"
+            className="space-y-3 rounded-2xl border border-border bg-white p-4"
           >
-            {/* Invoice Header */}
-            <div className="flex items-center gap-3 border-b border-border p-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-                <FileCheck size={20} />
+            {/* Header */}
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Faktur
+                </p>
+
+                <p className="font-mono text-sm font-bold">{invoice.docNum}</p>
               </div>
 
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] text-muted-foreground">Nomor Faktur</p>
-
-                <p className="font-mono text-base font-bold">{invoice.docNum}</p>
-
-                <p className="text-xs text-muted-foreground">{fmtDate(invoice.docDate)}</p>
-              </div>
-
-              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                Terbit
-              </span>
+              <p className="text-xs text-muted-foreground">{formatInvoiceDate(invoice.docDate)}</p>
             </div>
 
-            {/* Invoice Items */}
+            {/* Products */}
             {items.length > 0 ? (
-              <div className="divide-y divide-border">
+              <div className="divide-y divide-border border-y border-border">
                 {items.map((item) => (
-                  <div key={item.lineNum} className="space-y-1.5 p-4">
-                    <p className="text-sm font-semibold leading-snug">{item.itemName}</p>
+                  <div key={item.lineNum} className="space-y-1 py-3">
+                    <p className="text-sm font-semibold">{item.itemName}</p>
 
-                    <p className="font-mono text-[11px] text-muted-foreground">{item.itemCode}</p>
-
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-xs text-muted-foreground">
-                        {item.qty} {item.unit}
-                        {' × '}
+                        {item.qty} {item.unit} ×{' '}
                         {item.price != null ? formatRupiah(item.price) : '-'}
                       </span>
 
-                      <span className="text-sm font-bold tabular-nums">
+                      <span className="text-sm font-semibold tabular-nums">
                         {item.lineTotal != null ? formatRupiah(item.lineTotal) : '-'}
                       </span>
                     </div>
 
                     {!!item.discountApplied && (
-                      <span className="inline-flex rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        Diskon {item.discountApplied}%
-                      </span>
+                      <p className="text-[11px] text-emerald-600">Diskon {item.discountApplied}%</p>
                     )}
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="p-4 text-xs text-muted-foreground">
-                Detail produk faktur belum tersedia.
-              </p>
+              <p className="text-xs text-muted-foreground">Detail produk belum tersedia.</p>
             )}
 
-            {/* Invoice Totals */}
-            <div className="space-y-3 border-t border-border bg-slate-50 p-4">
+            {/* Total */}
+            <div className="space-y-2">
               {items.length > 0 && (
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">Subtotal item</span>
 
-                  <span className="font-semibold tabular-nums">{formatRupiah(subtotal)}</span>
+                  <span className="font-medium tabular-nums">{formatRupiah(subtotal)}</span>
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 p-3">
-                <span className="text-sm font-semibold text-emerald-800">Total Faktur</span>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold">Total Faktur</span>
 
-                <span className="text-lg font-bold tabular-nums text-emerald-700">
+                <span className="text-base font-bold tabular-nums text-emerald-700">
                   {invoice.docTotal != null ? formatRupiah(invoice.docTotal) : '-'}
                 </span>
               </div>
