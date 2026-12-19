@@ -1,6 +1,6 @@
-import { ArrowLeft, LogOut, Package, Search, ShoppingCart } from 'lucide-react'
-import { useNavigate, useLocation } from 'react-router-dom'
-import { useAuth, useCart, useCategories } from '@contexts'
+import { ArrowLeft, LogOut, Package, ShoppingCart } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth, useCart } from '@contexts'
 import NotificationPanel from '@/app/components/notifications/NotificationPanel'
 
 type AppHeaderProps = {
@@ -11,12 +11,8 @@ type AppHeaderProps = {
 
 const AppHeader = ({ title, showBack = false, backTo }: AppHeaderProps) => {
   const navigate = useNavigate()
-  const location = useLocation()
   const { user: currentUser, logout } = useAuth()
   const { cartCount } = useCart()
-  const { search } = useCategories()
-
-  const isSearchPage = location.pathname === '/search'
 
   const goBack = () => {
     if (typeof backTo === 'number') {
@@ -44,7 +40,7 @@ const AppHeader = ({ title, showBack = false, backTo }: AppHeaderProps) => {
         </div>
       )}
       <h1 className="flex-1 text-[15px] font-bold text-foreground truncate">{title}</h1>
-    
+
       <NotificationPanel />
       {/* Cart icon — mobile only, in sidebar on desktop */}
       {currentUser?.role.name === 'customer' && !showBack && (
