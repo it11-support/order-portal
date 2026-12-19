@@ -11,7 +11,7 @@ const AdminOrderDetailPage = () => {
 
   if (loading || orderLoading)
     return (
-      <Shell title="Memuat permintaan">
+      <Shell title="Memuat pesanan">
         <Loader />
       </Shell>
     )
@@ -99,35 +99,33 @@ const AdminOrderDetailPage = () => {
         {hasInvoice && !hasCompleteDetails && (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">
-              Detail faktur belum lengkap. Menampilkan item order asli.
+              Detail faktur belum lengkap. Menampilkan rincian pesanan awal.
             </p>
 
-            <OrderItemsList items={order.items} source={order.source} variant="admin" />
+            <OrderItemsList
+              title="Pesanan Awal"
+              items={order.items}
+              source={order.source}
+              variant="admin"
+            />
           </div>
         )}
 
         {/* Sisa item yang belum difakturkan */}
         {hasInvoice && hasCompleteDetails && remainingItems.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Belum Difakturkan
-              </h3>
-
-              <span className="rounded-full bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-700">
-                {remainingItems.length} item
-              </span>
-            </div>
-
-            <OrderItemsList items={remainingItems} source={order.source} variant="admin" />
-          </div>
+          <OrderItemsList
+            title="Sisa Pesanan"
+            items={remainingItems}
+            source={order.source}
+            variant="admin"
+          />
         )}
 
         {/* Catatan customer */}
         {order.notes && (
           <div className="bg-white rounded-2xl border border-border p-4">
             <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-              Catatan Customer
+              Catatan Pelanggan
             </p>
             <p className="text-sm mt-1 whitespace-pre-wrap">{order.notes}</p>
           </div>
