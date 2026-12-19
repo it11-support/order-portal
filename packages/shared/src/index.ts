@@ -140,6 +140,7 @@ export interface CartItem {
   acceptedPrice?: number | null
   /** Unit price recorded on a submitted order line, snapshotted server-side. */
   price?: number | null
+  discountApplied?: number | null
   currency?: string | null
   lineTotal?: number | null
   priceSource?: 'actual' | 'pricelist' | null

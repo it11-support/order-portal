@@ -45,73 +45,82 @@ const InvoiceItemRow = ({ item }: { item: SapInvoiceItem }) => {
   const hasDiscount = discount !== 0
 
   return (
-    <div className="space-y-1.5 py-3">
-      <p className="text-[13px] font-semibold leading-snug">{item.itemName}</p>
+    <div className="space-y-3 py-4">
+      {/* Product header */}
+      <div className="flex items-center gap-3">
+        <div className="flex-1">
+          <p className="text-sm font-semibold">{item.itemName}</p>
 
-      <p className="font-mono text-[10px] text-muted-foreground">{item.itemCode}</p>
+          <p className="font-mono text-[10px] text-muted-foreground">{item.itemCode}</p>
+        </div>
 
-      {/* Harga awal */}
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="text-muted-foreground">
-          {pricing.qty} {item.unit} × {formatRupiah(item.price)}
-        </span>
-
-        <span
-          className={
-            hasDiscount ? 'text-muted-foreground line-through' : 'font-medium tabular-nums'
-          }
-        >
-          {formatRupiah(hasDiscount ? pricing.grossSubtotal : pricing.subtotal)}
-        </span>
+        <span className="text-sm font-bold tabular-nums">×{pricing.qty}</span>
       </div>
 
-      {/* Diskon atau markup */}
-      {hasDiscount && (
-        <>
-          <div className="flex justify-between text-xs text-emerald-700">
-            <span className="font-medium">
-              {discount > 0 ? 'Diskon' : 'Markup'} {Math.abs(discount)}%
-            </span>
+      {/* Pricing */}
+      <div className="space-y-1.5 text-xs">
+        <div className="flex justify-between gap-2">
+          <span className="text-muted-foreground">
+            {pricing.qty} {item.unit} × {formatRupiah(item.price)}
+          </span>
 
-            {pricing.discountAmount != null && (
-              <span className="tabular-nums">
-                {pricing.discountAmount >= 0 ? '−' : '+'}
-                {formatRupiah(Math.abs(pricing.discountAmount))}
+          <span className="font-medium tabular-nums">
+            {formatRupiah(hasDiscount ? pricing.grossSubtotal : pricing.subtotal)}
+          </span>
+        </div>
+
+        {/* Discount / markup */}
+        {hasDiscount && (
+          <>
+            <div
+              className={`flex justify-between ${
+                discount > 0 ? 'text-emerald-700' : 'text-amber-700'
+              }`}
+            >
+              <span className="font-medium">
+                {discount > 0 ? 'Diskon' : 'Markup'} {Math.abs(discount)}%
               </span>
-            )}
+
+              {pricing.discountAmount != null && (
+                <span className="tabular-nums">
+                  {pricing.discountAmount >= 0 ? '−' : '+'}
+                  {formatRupiah(Math.abs(pricing.discountAmount))}
+                </span>
+              )}
+            </div>
+
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Harga net / {item.unit}</span>
+
+              <span className="font-medium tabular-nums">{formatRupiah(pricing.netPrice)}</span>
+            </div>
+
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Subtotal net</span>
+
+              <span className="font-medium tabular-nums">{formatRupiah(pricing.subtotal)}</span>
+            </div>
+          </>
+        )}
+
+        {/* PPN aktual SAP */}
+        {item.vatRate != null && (
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">PPN {item.vatRate}%</span>
+
+            <span className="tabular-nums">{formatRupiah(pricing.vatAmount)}</span>
           </div>
+        )}
 
-          <div className="flex justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">Harga net / {item.unit}</span>
+        {/* Total item */}
+        {pricing.total != null && (
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-[11px] font-medium">Total item</span>
 
-            <span className="font-medium">{formatRupiah(pricing.netPrice)}</span>
+            <span className="text-sm font-bold tabular-nums">{formatRupiah(pricing.total)}</span>
           </div>
-
-          <div className="flex justify-between text-xs">
-            <span className="text-muted-foreground">Subtotal net</span>
-
-            <span className="font-medium">{formatRupiah(pricing.subtotal)}</span>
-          </div>
-        </>
-      )}
-
-      {/* PPN asli dari SAP */}
-      {item.vatRate != null && (
-        <div className="flex justify-between text-xs">
-          <span className="text-muted-foreground">PPN {item.vatRate}%</span>
-
-          <span className="tabular-nums">{formatRupiah(pricing.vatAmount)}</span>
-        </div>
-      )}
-
-      {/* Total per item */}
-      {pricing.total != null && (
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-[11px] font-medium">Total item</span>
-
-          <span className="text-sm font-bold tabular-nums">{formatRupiah(pricing.total)}</span>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }
