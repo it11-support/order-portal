@@ -44,15 +44,7 @@ const AppHeader = ({ title, showBack = false, backTo }: AppHeaderProps) => {
         </div>
       )}
       <h1 className="flex-1 text-[15px] font-bold text-foreground truncate">{title}</h1>
-      {!isSearchPage && (
-        <button
-          onClick={() => navigate('/search')}
-          className="hidden lg:flex items-center gap-2 bg-input-background border border-border rounded-xl px-3 py-2 text-sm text-muted-foreground hover:border-accent/40 transition-colors shrink-0 max-w-md"
-        >
-          <Search size={15} className="shrink-0" />
-          <span className="truncate">{search ? search : 'Cari semua produk ...'}</span>
-        </button>
-      )}
+    
       <NotificationPanel />
       {/* Cart icon — mobile only, in sidebar on desktop */}
       {currentUser?.role.name === 'customer' && !showBack && (
