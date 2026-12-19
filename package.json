@@ -38,7 +38,7 @@
     "prettier": "^3.10.3",
     "prisma": "^7.10.1",
     "rollup-plugin-visualizer": "^7.3.0",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "^5.9.3"
   },
   "dependencies": {
@@ -51,7 +51,7 @@
     "axios": "^1.22.0",
     "express-rate-limit": "^8.7.6",
     "react-datepicker": "^9.1.0",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "sonner": "2.0.8",
     "swr": "^2.5.1",
     "typescript-eslint": "^8.76.0"
