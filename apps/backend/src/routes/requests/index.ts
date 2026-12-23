@@ -10,9 +10,9 @@ import {
 
 const router = Router()
 
-router.get('/', requireAuth, listRequests)
+router.get('/', requireAuthOrIntegration('order:read'), listRequests)
 
-router.get('/:id', requireAuth, getRequest)
+router.get('/:id', requireAuthOrIntegration('order:read'), getRequest)
 
 router.post(
   '/',
