@@ -23,7 +23,37 @@ app.use(defaultLimiter)
 
 const port = Number(process.env.PORT ?? 3001)
 
-app.use(cors())
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Izinkan server-to-server, Postman, dan curl
+      if (!origin) {
+        return callback(null, true)
+      }
+
+      try {
+        const { hostname, protocol } = new URL(origin)
+
+        const isCentralBali =
+          protocol === 'https:' &&
+          (
+            hostname === 'centralbali.com' ||
+            hostname.endsWith('.centralbali.com')
+          )
+
+        const isLocalhost =
+          process.env.NODE_ENV !== 'production' &&
+          ['localhost', '127.0.0.1'].includes(hostname)
+
+        return callback(null, isCentralBali || isLocalhost)
+      } catch {
+        return callback(null, false)
+      }
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  }),
+)
 app.use(express.json())
 
 app.use('/api/v1', routes)

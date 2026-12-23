@@ -10,7 +10,9 @@ export type IntegrationScope =
   | 'sap:stock'
   | 'sap:price'
   | 'catalog:read'
+  | 'customers:read'
   | 'order:create'
+  | 'products:read'
 
 export interface IntegrationClaims {
   iss: string

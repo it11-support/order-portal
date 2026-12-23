@@ -24,6 +24,7 @@ jobs:
           FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
           SAP_API_URL: ${{ secrets.SAP_API_URL }}
           SAP_SERVICE_TOKEN: ${{ secrets.SAP_SERVICE_TOKEN }}
+          SALESHUB_INTEGRATION_SECRET: ${{ secrets.SALESHUB_INTEGRATION_SECRET }}
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
           VITE_WS_URL: ${{ secrets.VITE_WS_URL }}
         with:
@@ -31,7 +32,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.SSH_PORT }}
-          envs: DATABASE_URL,JWT_SECRET,FRONTEND_URL,SAP_API_URL,SAP_SERVICE_TOKEN,VITE_API_URL,VITE_WS_URL
+          envs: DATABASE_URL,JWT_SECRET,FRONTEND_URL,SAP_API_URL,SAP_SERVICE_TOKEN,SALESHUB_INTEGRATION_SECRET,VITE_API_URL,VITE_WS_URL
           command_timeout: 20m
           script: |
             set -eu
@@ -64,6 +65,7 @@ jobs:
               printf 'FRONTEND_URL=%s\n' "$FRONTEND_URL"
               printf 'SAP_API_URL=%s\n' "$SAP_API_URL"
               printf 'SAP_SERVICE_TOKEN=%s\n' "$SAP_SERVICE_TOKEN"
+              printf 'SALESHUB_INTEGRATION_SECRET=%s\n' "$SALESHUB_INTEGRATION_SECRET"
               printf 'REDIS_URL=redis://127.0.0.1:6379\n'
               printf 'TZ=Asia/Makassar\n'
               printf 'NODE_ENV=production\n'
