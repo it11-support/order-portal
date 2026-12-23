@@ -288,24 +288,35 @@ export const useQtyControl = ({
     setDiscountInputMode('percent')
   }
 
-  const resetDialog = () => {
-    setDialogQty('1')
-    setSelectedUnit('salesUnit')
+  const resetDialog = useCallback(() => {
+    const currentQty = Number(qty ?? 0)
+
+    const usePurchaseUnit =
+      canConvert &&
+      currentQty > 0 &&
+      currentQty % purchasePackSize === 0
+
+    if (usePurchaseUnit) {
+      setSelectedUnit('purchaseUnit')
+      setDialogQty(String(currentQty / purchasePackSize))
+    } else {
+      setSelectedUnit('salesUnit')
+      setDialogQty(String(Math.max(1, currentQty)))
+    }
+
     resetDiscount()
-  }
+  }, [qty, canConvert, purchasePackSize, resetDiscount])
 
   const handleAdd = useCallback(() => {
-    resetDiscount()
+    resetDialog()
 
     if (isActualPrice && hasPrice) {
-      setDialogQty('1')
-      setSelectedUnit('salesUnit')
       setShowQtyDialog(true)
       return
     }
 
     setShowPriceConfirm(true)
-  }, [isActualPrice, hasPrice, resetDiscount])
+  }, [isActualPrice, hasPrice, resetDialog])
 
   const handleAcceptPrice = () => {
     // if (isOverCredit) {
@@ -399,12 +410,6 @@ export const useQtyControl = ({
       return
     }
 
-    // if (isOverCredit) {
-    //   closeDialog()
-    //   setShowCreditModal(true)
-    //   return
-    // }
-
     const pricedProduct = {
       ...product,
       price: sapPrice,
@@ -414,14 +419,13 @@ export const useQtyControl = ({
       propsOnAdd(
         pricedProduct,
         convertedQty,
-        canEditDiscount ? discountOverride : undefined
+        canEditDiscount ? discountOverride : undefined,
       )
     } else {
-      onQtyChange(product.itemCode, qty + convertedQty)
+      onQtyChange(product.itemCode, convertedQty)
     }
 
     closeDialog()
-    resetDialog()
   }
 
   const handleContactSales = () => {
@@ -490,10 +494,23 @@ export const useQtyControl = ({
       return
     }
 
-    setSelectedUnit(value)
-    setDialogQty('1')
-  }
+    if (value === selectedUnit) return
 
+    if (value === 'purchaseUnit' && !canConvert) return
+
+    const currentQty = convertedQty
+
+    const nextFactor =
+      value === 'purchaseUnit' ? purchasePackSize : 1
+
+    const nextQty = Math.max(
+      1,
+      Math.ceil(currentQty / nextFactor),
+    )
+
+    setSelectedUnit(value)
+    setDialogQty(String(nextQty))
+  }
   const decreaseDialogQty = () => {
     setDialogQty(String(Math.max(1, (validDialogQty ? dialogQuantity : 1) - 1)))
   }

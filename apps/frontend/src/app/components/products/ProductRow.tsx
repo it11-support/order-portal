@@ -1,6 +1,8 @@
 import type { Product } from '@repo/shared'
 import { QtyControl } from '../qty-control/QtyControl'
 import { formatRupiah } from '@/lib/formatCurrency'
+import { useCart } from '@/app/contexts'
+import { ShoppingCart } from 'lucide-react'
 
 type ProductRowProps = {
   product: Product
@@ -16,15 +18,17 @@ type ProductPriceInfo = Product & {
 }
 
 const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
+  const { getQty } = useCart()
+
+  const qty = getQty(product.itemCode)
+  const existing = qty > 0
   const priceInfo = product as ProductPriceInfo
 
   const currentPrice = priceInfo.currentPrice ?? product.price
   const oldPrice = priceInfo.lastInvoiceBasePrice
 
   const hasPrice =
-    typeof currentPrice === 'number' &&
-    Number.isFinite(currentPrice) &&
-    currentPrice > 0
+    typeof currentPrice === 'number' && Number.isFinite(currentPrice) && currentPrice > 0
 
   const increased =
     priceInfo.priceIncreased === true &&
@@ -35,11 +39,7 @@ const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
 
   const discountPercent = Number(priceInfo.discountApplied ?? 0)
 
-  const discounted =
-    !increased &&
-    hasPrice &&
-    discountPercent > 0 &&
-    discountPercent < 100
+  const discounted = !increased && hasPrice && discountPercent > 0 && discountPercent < 100
 
   const lastInvoicePrice = priceInfo.lastInvoicePrice
 
@@ -51,9 +51,7 @@ const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
 
   const vatRate = Number(product.vatRate ?? 0)
 
-  const lastInvoiceDate = priceInfo.lastInvoiceDate
-    ? new Date(priceInfo.lastInvoiceDate)
-    : null
+  const lastInvoiceDate = priceInfo.lastInvoiceDate ? new Date(priceInfo.lastInvoiceDate) : null
 
   const formattedLastInvoiceDate =
     lastInvoiceDate && !Number.isNaN(lastInvoiceDate.getTime())
@@ -68,9 +66,7 @@ const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
   return (
     <div className="flex items-center gap-3 py-3">
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold leading-snug text-foreground">
-          {product.itemName}
-        </p>
+        <p className="text-sm font-semibold leading-snug text-foreground">{product.itemName}</p>
 
         {hasPrice && (
           <div className="mt-1">
@@ -105,15 +101,20 @@ const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
                 Terakhir dibeli: {formattedLastInvoiceDate}
               </p>
             )}
+            {existing && (
+              <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
+                <ShoppingCart size={12} className="shrink-0" />
+
+                <span>
+                  {qty.toLocaleString('id-ID')} {product.salesUnit || 'unit'} dalam keranjang
+                </span>
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      <QtyControl
-        product={product}
-        onContactSales={onContactSales}
-        listMode
-      />
+      <QtyControl product={product} onContactSales={onContactSales} listMode />
     </div>
   )
 }

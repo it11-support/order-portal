@@ -10,11 +10,17 @@ export const useOrderLines = (
 ) => {
   const [lines, setLines] = useState<OrderLine[]>([])
 
-  const addLine = (product: Product, qty = 1, discountOverride?: number) => {
+  const addLine = (
+    product: Product,
+    qty = 1,
+    discountOverride?: number,
+  ) => {
     const itemCode = String(product.itemCode)
 
     setLines((previous) => {
-      const exists = previous.some((line) => String(line.product.itemCode) === itemCode)
+      const exists = previous.some(
+        (line) => String(line.product.itemCode) === itemCode,
+      )
 
       if (!exists) {
         return [...previous, { product, qty, discountOverride }]
@@ -25,7 +31,7 @@ export const useOrderLines = (
           ? {
             ...line,
             product,
-            qty: line.qty + qty,
+            qty,
             discountOverride: discountOverride ?? line.discountOverride,
           }
           : line,

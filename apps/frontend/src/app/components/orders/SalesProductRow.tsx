@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { ShoppingCart } from 'lucide-react'
 import type { Product } from '@repo/shared'
 import { QtyControl } from '@components'
 import { formatRupiah } from '@/lib/formatCurrency'
@@ -81,8 +81,6 @@ export const SalesProductRow = memo(
               </p>
             )}
           </div>
-
-          {existing && <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />}
         </div>
 
         <div className="mt-2 flex items-center justify-between gap-3">
@@ -122,6 +120,14 @@ export const SalesProductRow = memo(
                   <p className="mt-0.5 text-[10px] text-muted-foreground">
                     Belum termasuk PPN {vatRate}%
                   </p>
+                )}
+                {existing && (
+                  <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
+                    <ShoppingCart size={12} className="shrink-0" />
+                    <span>
+                      {qty.toLocaleString('id-ID')} {product.salesUnit || 'unit'} dalam keranjang
+                    </span>
+                  </div>
                 )}
               </>
             ) : (
