@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { requireAuth } from '@auth'
+import { requireAuth, requireAuthOrIntegration } from '@auth'
 import {
   listRequests,
   createRequest,
@@ -7,12 +7,21 @@ import {
   updateRequest,
   linkRequestToSap,
 } from '@/controllers/requests'
-const router = Router()
-router.use(requireAuth)
-router.get('/', listRequests)
-router.get('/:id', getRequest)
-router.post('/', createRequest)
-router.patch('/:id', updateRequest)
 
-router.post('/:id/sap-link', linkRequestToSap)
+const router = Router()
+
+router.get('/', requireAuthOrIntegration('order:read'), listRequests)
+
+router.get('/:id', requireAuthOrIntegration('order:read'), getRequest)
+
+router.post(
+  '/',
+  requireAuthOrIntegration('order:create'),
+  createRequest,
+)
+
+router.patch('/:id', requireAuth, updateRequest)
+
+router.post('/:id/sap-link', requireAuth, linkRequestToSap)
+
 export default router

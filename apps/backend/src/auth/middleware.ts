@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express'
 import type { User } from '@repo/shared'
 import dotenv from 'dotenv'
 import jwt from 'jsonwebtoken'
+import { IntegrationClaims } from './integration'
 
 dotenv.config()
 
@@ -13,6 +14,7 @@ const JWT_SECRET = process.env.JWT_SECRET
 
 export interface AuthenticatedRequest extends Request {
   user?: User
+  integration?: IntegrationClaims
 }
 
 export const requireAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {

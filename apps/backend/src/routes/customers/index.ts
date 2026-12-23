@@ -5,12 +5,12 @@ import {
   resetCustomerPassword,
   getCustomerStats,
 } from '@controllers'
-import { requireAuth, requireSalesAdmin } from '@auth'
+import { requireAuth, requireAuthOrIntegration, requireSalesAdmin } from '@auth'
 import { Router } from 'express'
 
 const router = Router()
 
-router.get('/', requireAuth, getCustomers)
+router.get('/', requireAuthOrIntegration('customers:read'), getCustomers)
 router.get('/stats', requireAuth, getCustomerStats)
 router.post('/:cardCode/login', requireAuth, requireSalesAdmin, enableCustomerLogin)
 router.delete('/:cardCode/login', requireAuth, requireSalesAdmin, disableCustomerLogin)
