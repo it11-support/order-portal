@@ -9,5 +9,4 @@ export { default as NotificationsProvider, useNotifications } from './Notificati
 export * from './NotificationsContext'
 export { default as WebSocketProvider, useWebSocket, useWSEvent } from './WebSocketContext'
 export * from './WebSocketContext'
-export { ContactSalesProvider, useContactSales } from './ContactSalesContext'
 export * from './AccessDeniedContext'

@@ -5,15 +5,18 @@ import type { PortalRequestWhereInput } from '@/generated/prisma/models'
 import { parseDateRange, prisma } from '@/utils'
 import { currentCustomer } from '@/services/customer-catalog'
 import { reconcileRequests } from '@/services/sap-sync'
-import { actorOf, deniedMessage, customerSelect } from '@/services/requests/access'
+import {
+  actorOf,
+  deniedMessage,
+  customerSelect,
+} from '@/services/requests/access'
 import type { Actor } from '@/services/requests/access'
-import { serialize, serializeList } from '@/services/requests/serializer'
-import { settleInquiryOrderability } from '@/services/price-alerts'
+import {
+  serialize,
+  serializeList,
+} from '@/services/requests/serializer'
 import { getCachedRequestStats } from '@/services'
 import { getInvoiceDetails } from '@/services/requests/invoice-details'
-
-// Import dari lokasi implementasi sebenarnya.
-// import { settleInquiryOrderability } from '@/services/...'
 
 const VALID_STATUSES = new Set([
   'draft',
@@ -21,8 +24,6 @@ const VALID_STATUSES = new Set([
   'confirmed',
   'processing',
   'invoiced',
-  'converted',
-  'ready',
   'cancelled',
 ])
 
@@ -30,7 +31,10 @@ const DEFAULT_PAGE_SIZE = 20
 const MAX_PAGE_SIZE = 100
 const SAP_RECONCILE_INTERVAL_MS = 10 * 60_000
 
-const parsePositiveInt = (value: unknown, fallback: number): number => {
+const parsePositiveInt = (
+  value: unknown,
+  fallback: number,
+): number => {
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) {
     return fallback
   }
@@ -45,7 +49,11 @@ const requestInclude = {
   createdBy: { select: { name: true } },
 } as const
 
-const deny = (res: Response, message: string, status = 403) => res.status(status).json({ message })
+const deny = (
+  res: Response,
+  message: string,
+  status = 403,
+) => res.status(status).json({ message })
 
 const validateStatus = (value: unknown): value is string =>
   typeof value === 'string' && VALID_STATUSES.has(value)
@@ -86,18 +94,27 @@ const checkRowAccess = (
     customer: { SlpCode: number | null }
   },
 ): string | null => {
-  if (actor.role === 'customer' && String(row.customerId) !== String(req.user?.customerId)) {
+  if (
+    actor.role === 'customer' &&
+    String(row.customerId) !== String(req.user?.customerId)
+  ) {
     return 'Akses ditolak.'
   }
 
-  if (actor.role === 'sales_admin' && row.customer.SlpCode !== actor.slpCode) {
+  if (
+    actor.role === 'sales_admin' &&
+    row.customer.SlpCode !== actor.slpCode
+  ) {
     return 'Akses ditolak. Hanya pelanggan dengan SlpCode Anda.'
   }
 
   return null
 }
 
-export const listRequests = async (req: AuthenticatedRequest, res: Response) => {
+export const listRequests = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
   const actor = actorOf(req)
 
   if (!actor) {
@@ -108,17 +125,6 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
 
   if (!where) {
     return deny(res, 'Akun pelanggan tidak aktif.')
-  }
-
-  // Filter jenis permintaan
-  const kind = req.query.kind
-
-  if (kind !== undefined) {
-    if (kind !== 'order' && kind !== 'quote') {
-      return deny(res, 'Jenis permintaan tidak valid.', 400)
-    }
-
-    where.kind = kind
   }
 
   // Filter customer
@@ -140,7 +146,10 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
       return deny(res, 'Pelanggan tidak ditemukan.', 404)
     }
 
-    if (actor.role === 'customer' && where.customerId !== customer.id) {
+    if (
+      actor.role === 'customer' &&
+      where.customerId !== customer.id
+    ) {
       return deny(res, 'Akses ditolak.')
     }
 
@@ -163,7 +172,7 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
     return deny(res, 'Rentang tanggal tidak valid.', 400)
   }
 
-  // Statistik tanpa filter status, tetapi tetap mengikuti filter tanggal
+  // Statistik tanpa filter status
   const statsWhere: PortalRequestWhereInput = { ...where }
 
   // Filter status
@@ -196,7 +205,10 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
       prisma.portalRequest.findMany({
         where,
         include: requestInclude,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: [
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
         skip,
         take: limit,
       }),
@@ -212,7 +224,7 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
   const cutoff = Date.now() - SAP_RECONCILE_INTERVAL_MS
 
   const staleRows = rows.filter((row) => {
-    if (row.kind !== 'order' || row.status === 'draft') {
+    if (row.status === 'draft') {
       return false
     }
 
@@ -242,7 +254,10 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response) => 
   })
 }
 
-export const getRequest = async (req: AuthenticatedRequest, res: Response) => {
+export const getRequest = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
   const actor = actorOf(req)
 
   if (!actor) {
@@ -266,7 +281,7 @@ export const getRequest = async (req: AuthenticatedRequest, res: Response) => {
   })
 
   if (!row) {
-    return deny(res, 'Permintaan tidak ditemukan.', 404)
+    return deny(res, 'Pesanan tidak ditemukan.', 404)
   }
 
   const accessError = checkRowAccess(req, actor, row)
@@ -276,20 +291,6 @@ export const getRequest = async (req: AuthenticatedRequest, res: Response) => {
   }
 
   res.setHeader('Cache-Control', 'no-store')
-
-  // Periksa apakah inquiry sudah dapat dikonversi menjadi order.
-  const settled = await settleInquiryOrderability(row.id)
-
-  if (settled) {
-    const updatedRow = await prisma.portalRequest.findUniqueOrThrow({
-      where: { id: row.id },
-      include: requestInclude,
-    })
-
-    return res.json({
-      data: serialize(updatedRow, undefined, actor),
-    })
-  }
 
   const views = await reconcileRequests([row])
   const data = serialize(row, views, actor)
@@ -324,7 +325,6 @@ export const getRequest = async (req: AuthenticatedRequest, res: Response) => {
       },
     ]
   })
-
 
   return res.json({
     data: {

@@ -40,9 +40,7 @@ export type NormalizedItem = {
 
 export type DraftItemsResult = { ok: true; items: DraftItemSnapshot[] | null } | { ok: false }
 
-export type RequestKind = 'order' | 'quote'
-
-export type RequestStatusRow = Pick<PortalRequest, 'id' | 'customerId' | 'status' | 'kind'> & {
+export type RequestStatusRow = Pick<PortalRequest, 'id' | 'customerId' | 'status'> & {
   customer: {
     SlpCode: number | null
   }
@@ -119,5 +117,4 @@ export type SnapshotOptions = {
   products: Product[]
   items: RequestItem[]
   prices: Map<string, LinePrice>
-  kind: 'order' | 'quote'
 }

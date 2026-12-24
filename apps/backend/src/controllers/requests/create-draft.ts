@@ -25,18 +25,17 @@ export const createDraftRequest = async ({
   prices,
   createdById,
 }: DraftContext) => {
-  if (input.kind !== 'order' || input.status !== 'draft') {
+  if (input.status !== 'draft') {
     throw new Error('Draft hanya tersedia untuk order.')
   }
 
   const { snapshot } = buildRequestSnapshot({
     products,
     items: input.items,
-    prices,
-    kind: 'order',
+    prices
   })
 
-  const id = await generateRequestNumber('order')
+  const id = await generateRequestNumber()
 
   const order = await prisma.portalRequest.create({
     data: {

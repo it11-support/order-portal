@@ -4,7 +4,7 @@ import { useCartSummary } from './useCartSummary'
 import { useCartCheckout } from './useCartCheckout'
 
 export const useCartPage = () => {
-  const { cart, cartQty, inquiryId } = useCart()
+  const { cart, cartQty } = useCart()
   const { refreshOrders, orderPlaced, setOrderPlaced, submitting, error } = useOrders()
   const { getCategoryIcon } = useCategories()
   const { total } = useCartSummary()
@@ -18,7 +18,6 @@ export const useCartPage = () => {
   return {
     cart,
     cartQty,
-    inquiryId,
     orderPlaced,
     submitting,
     error,

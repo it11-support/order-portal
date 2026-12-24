@@ -15,12 +15,12 @@ const BATCH_SIZE = 50
 
 let stopping = false
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms))
 
 const processPendingOrders = async (): Promise<void> => {
   const orders = await prisma.portalRequest.findMany({
     where: {
-      kind: 'order',
       status: 'pending',
       sapDocEntry: null,
     },
@@ -48,7 +48,6 @@ const processPendingOrders = async (): Promise<void> => {
         const result = await prisma.portalRequest.updateMany({
           where: {
             id: order.id,
-            kind: 'order',
             status: 'pending',
             sapDocEntry: null,
           },

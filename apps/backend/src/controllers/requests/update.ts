@@ -2,18 +2,28 @@ import type { Response } from 'express'
 import type { AuthenticatedRequest } from '@auth'
 import { isRecord, normalizeItemCode, parseItemCode, prisma } from '@/utils'
 import { currentCustomer } from '@/services/customer-catalog'
-import { actorOf, deniedMessage, customerSelect } from '@/services/requests/access'
+import {
+  actorOf,
+  deniedMessage,
+  customerSelect,
+} from '@/services/requests/access'
 import type { Actor } from '@/services/requests/access'
 import { FLOW, actorRoleName } from '@/services/requests/status-flow'
-import { prepareDraftItems, prepareDraftSubmission } from '@/services/requests/draft'
+import {
+  prepareDraftItems,
+  prepareDraftSubmission,
+} from '@/services/requests/draft'
 import { publishRequestStatusChange } from '@/services/requests/notifications'
 import type {
   PortalRequestGetPayload,
   PortalRequestUpdateManyMutationInput,
 } from '@/generated/prisma/models'
-import { hasDuplicateItemCodes, invalidateRequestStats, parseQuantity } from '@/services'
-import { DraftItemInput } from '@/services/requests/types'
-
+import {
+  hasDuplicateItemCodes,
+  invalidateRequestStats,
+  parseQuantity,
+} from '@/services'
+import type { DraftItemInput } from '@/services/requests/types'
 
 type UpdateRequestBody = {
   status?: string
@@ -32,8 +42,9 @@ type RequestWithCustomer = PortalRequestGetPayload<{
   }
 }>
 
-type ValidationResult = { ok: true; body: UpdateRequestBody } | { ok: false; message: string }
-
+type ValidationResult =
+  | { ok: true; body: UpdateRequestBody }
+  | { ok: false; message: string }
 
 const invalid = (message: string): ValidationResult => ({
   ok: false,
@@ -79,20 +90,31 @@ const parseItems = (value: unknown): DraftItemInput[] | null => {
   return hasDuplicateItemCodes(items) ? null : items
 }
 
-
 const isInvalidText = (value: unknown): boolean =>
-  value !== undefined && (typeof value !== 'string' || value.length > 5000)
+  value !== undefined &&
+  (typeof value !== 'string' || value.length > 5000)
 
 const isInvalidDate = (value: unknown): boolean =>
   value !== undefined &&
-  (typeof value !== 'string' || !value.trim() || Number.isNaN(Date.parse(value)))
+  (
+    typeof value !== 'string' ||
+    !value.trim() ||
+    Number.isNaN(Date.parse(value))
+  )
 
 const validateBody = (value: unknown): ValidationResult => {
   if (!isRecord(value)) {
     return invalid('Body request tidak valid.')
   }
 
-  const { status, salesNotes, items, notes, updatedAt, priceAccepted = false } = value
+  const {
+    status,
+    salesNotes,
+    items,
+    notes,
+    updatedAt,
+    priceAccepted = false,
+  } = value
 
   if (isInvalidText(salesNotes)) {
     return invalid('Catatan sales tidak valid.')
@@ -114,7 +136,8 @@ const validateBody = (value: unknown): ValidationResult => {
     return invalid('Status tidak valid.')
   }
 
-  const parsedItems = items === undefined ? undefined : parseItems(items)
+  const parsedItems =
+    items === undefined ? undefined : parseItems(items)
 
   if (items !== undefined && parsedItems === null) {
     return invalid('Item pesanan tidak valid atau duplikat.')
@@ -138,20 +161,25 @@ const canAccessRequest = (
   actor: Actor,
   row: {
     customerId: bigint
-    kind: string
     status: string
     customer: { SlpCode: number | null }
   },
 ): string | null => {
-  if (actor.role === 'customer' && String(row.customerId) !== String(req.user?.customerId)) {
+  if (
+    actor.role === 'customer' &&
+    String(row.customerId) !== String(req.user?.customerId)
+  ) {
     return 'Akses ditolak.'
   }
 
-  if (actor.role === 'sales_admin' && String(row.customer.SlpCode) !== String(actor.slpCode)) {
+  if (
+    actor.role === 'sales_admin' &&
+    String(row.customer.SlpCode) !== String(actor.slpCode)
+  ) {
     return 'Akses ditolak. Hanya pelanggan dengan SlpCode Anda.'
   }
 
-  if (row.kind === 'order' && actor.role !== 'admin' && row.status !== 'draft') {
+  if (actor.role !== 'admin' && row.status !== 'draft') {
     return 'Hanya admin yang dapat memperbarui pesanan.'
   }
 
@@ -160,7 +188,7 @@ const canAccessRequest = (
 
 const validateUpdateAccess = async (
   req: AuthenticatedRequest,
-  actor: NonNullable<ReturnType<typeof actorOf>>,
+  actor: Actor,
   row: RequestWithCustomer,
   hasDraftChanges: boolean,
 ): Promise<string | null> => {
@@ -176,19 +204,15 @@ const validateUpdateAccess = async (
     return 'Hanya draft yang dapat diedit.'
   }
 
-  if (actor.role === 'customer' && row.status !== 'draft') {
-    return 'Customer hanya dapat mengubah draft.'
-  }
-
   return null
 }
 
 const validateStatusTransition = (
-  row: { kind: string; status: string },
+  row: { status: string },
   effectiveStatus: string,
-  actor: NonNullable<ReturnType<typeof actorOf>>,
+  actor: Actor,
 ): string | null => {
-  const flow = FLOW[row.kind]?.[row.status]
+  const flow = FLOW[row.status]
 
   if (!flow) {
     return 'Status saat ini tidak valid.'
@@ -198,11 +222,12 @@ const validateStatusTransition = (
     return null
   }
 
-  const allowedRoles: readonly string[] = flow.next[effectiveStatus] ?? []
+  const allowedRoles = flow.next[effectiveStatus] ?? []
 
   if (!allowedRoles.includes(actorRoleName(actor))) {
     return (
-      `Status ${row.status} tidak dapat diubah menjadi ` + `${effectiveStatus} oleh peran Anda.`
+      `Status ${row.status} tidak dapat diubah menjadi ` +
+      `${effectiveStatus} oleh peran Anda.`
     )
   }
 
@@ -210,8 +235,8 @@ const validateStatusTransition = (
 }
 
 const buildUpdateData = (
-  body: Extract<ValidationResult, { ok: true }>['body'],
-  actor: NonNullable<ReturnType<typeof actorOf>>,
+  body: UpdateRequestBody,
+  actor: Actor,
   currentStatus: string,
 ): PortalRequestUpdateManyMutationInput => {
   const data: PortalRequestUpdateManyMutationInput = {}
@@ -254,7 +279,10 @@ const saveRequestUpdate = async (
   return true
 }
 
-export const updateRequest = async (req: AuthenticatedRequest, res: Response) => {
+export const updateRequest = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
   const validation = validateBody(req.body)
 
   if (!validation.ok) {
@@ -282,7 +310,7 @@ export const updateRequest = async (req: AuthenticatedRequest, res: Response) =>
 
   if (!row) {
     return res.status(404).json({
-      message: 'Permintaan tidak ditemukan.',
+      message: 'Pesanan tidak ditemukan.',
     })
   }
 
@@ -301,7 +329,11 @@ export const updateRequest = async (req: AuthenticatedRequest, res: Response) =>
 
   const effectiveStatus = body.status ?? row.status
 
-  const statusError = validateStatusTransition(row, effectiveStatus, actor)
+  const statusError = validateStatusTransition(
+    row,
+    effectiveStatus,
+    actor,
+  )
 
   if (statusError) {
     return res.status(400).json({
@@ -334,11 +366,15 @@ export const updateRequest = async (req: AuthenticatedRequest, res: Response) =>
 
   if (!canSubmit) return
 
-  const saved = await saveRequestUpdate(row, body.updatedAt, data)
+  const saved = await saveRequestUpdate(
+    row,
+    body.updatedAt,
+    data,
+  )
 
   if (!saved) {
     return res.status(409).json({
-      message: 'Draft telah berubah. Muat ulang sebelum menyimpan.',
+      message: 'Pesanan telah berubah. Muat ulang sebelum menyimpan.',
     })
   }
 

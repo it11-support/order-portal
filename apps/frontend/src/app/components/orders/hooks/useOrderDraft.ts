@@ -16,7 +16,6 @@ type Args = {
   incomingDraft?: Order
   refreshOrders: () => Promise<unknown>
   submitForCustomer: (payload: {
-    kind: 'order'
     cardCode: string
     items: ReturnType<typeof buildOrderItems>
     notes: string
@@ -25,6 +24,7 @@ type Args = {
   cart: ReturnType<typeof useOrderLines>
   customerSearch: ReturnType<typeof useCustomerSearch>
 }
+
 export const useOrderDraft = ({
   orders,
   customers,
@@ -69,9 +69,11 @@ export const useOrderDraft = ({
   )
 
   const resumeDraft = (selectedDraft: Order): boolean => {
-    const draft = orders.find((order) => order.id === selectedDraft.id)
+    const draft =
+      orders.find((order) => order.id === selectedDraft.id) ??
+      selectedDraft
 
-    if (!draft || draft.status !== 'draft') {
+    if (draft.status !== 'draft') {
       toast.error('Pesanan ini bukan draft order')
       return false
     }
@@ -140,14 +142,12 @@ export const useOrderDraft = ({
         })
       } else {
         await api.post('/requests', {
-          kind: 'order',
           cardCode,
           ...payload,
           status: 'draft',
         })
       }
 
-      // Reset active order setelah berhasil disimpan
       setLines([])
       setNotes('')
       setActiveDraftId(null)
@@ -192,6 +192,7 @@ export const useOrderDraft = ({
 
   const submit = async () => {
     const cardCode = selectedCustomer?.CardCode
+
     if (!cardCode || !lines.length || posting) return
 
     setPosting(true)
@@ -206,7 +207,9 @@ export const useOrderDraft = ({
         await api.patch(`/requests/${activeDraftId}`, {
           ...payload,
           status: 'pending',
-          ...(activeDraftVersion ? { updatedAt: activeDraftVersion } : {}),
+          ...(activeDraftVersion
+            ? { updatedAt: activeDraftVersion }
+            : {}),
         })
 
         await refreshOrders()
@@ -215,7 +218,6 @@ export const useOrderDraft = ({
       } else {
         await toast.promise(
           submitForCustomer({
-            kind: 'order',
             cardCode,
             ...payload,
           }),

@@ -10,11 +10,9 @@ import AuthProvider, {
   ProductsProvider,
   NotificationsProvider,
   WebSocketProvider,
-  ContactSalesProvider,
   AccessDeniedProvider,
 } from '@contexts'
 import { Toaster } from '@/app/components/ui/sonner'
-import ContactSalesModal from '@/app/components/ContactSalesModal'
 import AccessDeniedBoundary from '@/app/components/AccessDeniedBoundary'
 
 createRoot(document.getElementById('root')!).render(
@@ -27,10 +25,7 @@ createRoot(document.getElementById('root')!).render(
               <OrderProvider>
                 <CartProvider>
                   <NotificationsProvider>
-                    <ContactSalesProvider>
-                      <RouterProvider router={router} />
-                      <ContactSalesModal />
-                    </ContactSalesProvider>
+                    <RouterProvider router={router} />
                   </NotificationsProvider>
                   <Toaster
                     closeButton

@@ -4,7 +4,6 @@ import type { Product } from '@repo/shared'
 import useSWR from 'swr'
 
 import { useAuth, useCart } from '@contexts'
-import { useContactSales } from '@contexts/ContactSalesContext'
 import { swrFetcher } from '@lib'
 import { QtyControlProps, SapPayload, DiscountInputMode } from '../types'
 
@@ -22,7 +21,6 @@ const getSapPayload = (response: unknown): SapPayload => {
 export const useQtyControl = ({
   product,
   cardcode,
-  onContactSales,
   qty: propsQty,
   onQtyChange: propsOnQtyChange,
   onIncrease: propsOnIncrease,
@@ -34,8 +32,7 @@ export const useQtyControl = ({
   openRequest = 0,
   onDialogClose,
 }: QtyControlProps) => {
-  const { user: currentUser, isCustomer } = useAuth()
-  const { open: openContactSales } = useContactSales()
+  const { user: currentUser, isCustomer } = useAuth() 
 
   const canEditDiscount =
     currentUser?.role?.name === 'admin' ||
@@ -428,11 +425,6 @@ export const useQtyControl = ({
     closeDialog()
   }
 
-  const handleContactSales = () => {
-    setShowPriceConfirm(false)
-      ; (onContactSales ?? openContactSales)(product)
-  }
-
   const handleQtyChange = (event: ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value
     setInputValue(value)
@@ -573,8 +565,6 @@ export const useQtyControl = ({
     handleAdd,
     handleAcceptPrice,
     handleConfirmQty,
-    handleContactSales,
-
     // Units
     salesUnit,
     purchaseUnit,

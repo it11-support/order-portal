@@ -252,8 +252,7 @@ export const prepareDraftItems = async (
       const { snapshot } = buildRequestSnapshot({
         products,
         items: normalized,
-        prices: currentPrices,
-        kind: 'order',
+        prices: currentPrices
       })
 
       data.items = toJsonValue(snapshot)
@@ -385,8 +384,7 @@ export const prepareDraftSubmission = async (
     const { snapshot, priceBasis } = buildRequestSnapshot({
       products,
       items: normalized,
-      prices,
-      kind: 'order',
+      prices
     })
 
     data.items = toJsonValue(snapshot)

@@ -10,7 +10,6 @@ const CartPage = () => {
   const {
     cart,
     cartQty,
-    inquiryId,
     orderPlaced,
     submitting,
     error,
@@ -67,13 +66,6 @@ const CartPage = () => {
         {activeDraftId && (
           <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
             Cart Aktif: Draft Tersimpan — perubahan dapat disimpan atau dikirim.
-          </p>
-        )}
-
-        {inquiryId && (
-          <p className="rounded-xl bg-secondary p-3 text-xs text-muted-foreground">
-            Pesanan ini berasal dari inquiry{' '}
-            <span className="font-mono font-bold text-foreground">{inquiryId}</span>.
           </p>
         )}
         {error && (

@@ -10,8 +10,6 @@ import { toast } from 'sonner'
 type CartContextType = {
   cart: CartItem[]
   setCart: Dispatch<SetStateAction<CartItem[]>>
-  inquiryId: string | null
-  setInquiryId: Dispatch<SetStateAction<string | null>>
   getQty: (itemCode: string) => number
   setQty: (product: Product, qty: number) => void
   increase: (product: Product) => void
@@ -46,13 +44,12 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const identity = user ? `${user.role.name}:${user.id}` : ''
   const [items, setItems] = useState<CartItem[]>([])
   const [owner, setOwner] = useState(identity)
-  const [inquiryId, setInquiryId] = useState<string | null>(null)
+ 
   const cart = isCustomer && owner === identity ? items : []
 
   useEffect(() => {
     setItems([])
     setOwner(identity)
-    setInquiryId(null)
     setEditingDraftId(null)
   }, [identity, setEditingDraftId])
 
@@ -135,8 +132,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
         })
 
         setEditingDraftId(null)
-        setCart([])
-        setInquiryId(null)
+        setCart([])       
 
         toast.success('Draft berhasil dihapus')
       } catch (error) {
@@ -161,8 +157,6 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
       value={{
         cart,
         setCart,
-        inquiryId,
-        setInquiryId,
         getQty,
         setQty,
         increase,

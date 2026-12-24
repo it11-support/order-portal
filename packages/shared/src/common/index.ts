@@ -36,7 +36,7 @@ export const notificationTarget = (
   // Price changes point at a product, not a request, so there is nothing to open.
   if (type === 'price_increase') return null
 
-  const list = kind === 'quote' ? 'inquiries' : 'orders'
+  const list = 'orders'
   // A customer has no /admin view, so every request-scoped notification lands
   // in their own detail page instead.
   const base = isCustomer ? '' : '/admin'

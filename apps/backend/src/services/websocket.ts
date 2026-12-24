@@ -154,7 +154,6 @@ class WebSocketService {
     orderId: string,
     customerId: string,
     customerName: string,
-    kind: 'order' | 'quote',
     items: Array<{
       itemCode: string
       productName: string
@@ -165,10 +164,17 @@ class WebSocketService {
     totalAmount: number,
   ) {
     const payload: WSEventPayload = {
-      type: kind === 'order' ? 'order.created' : 'quote.created',
-      data: { orderId, customerId, customerName, kind, items, totalAmount },
+      type: 'order.created',
+      data: {
+        orderId,
+        customerId,
+        customerName,
+        items,
+        totalAmount,
+      },
       timestamp: new Date().toISOString(),
     }
+
     this.emitToAdmins('notification', payload)
   }
 
@@ -177,14 +183,20 @@ class WebSocketService {
     customerId: string,
     oldStatus: string,
     newStatus: string,
-    kind: 'order' | 'quote',
     salesNotes?: string,
   ) {
     const payload: WSEventPayload = {
       type: 'order.status_changed',
-      data: { orderId, customerId, oldStatus, newStatus, kind, salesNotes },
+      data: {
+        orderId,
+        customerId,
+        oldStatus,
+        newStatus,
+        salesNotes,
+      },
       timestamp: new Date().toISOString(),
     }
+
     this.emitToAdmins('notification', payload)
     this.emitToCustomer(customerId, 'notification', payload)
   }

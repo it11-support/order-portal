@@ -11,8 +11,7 @@ export type Notification = {
   title: string
   message: string
   type: string
-  relatedId: string | null
-  /** 'order' | 'quote' — which list this belongs to. Null on older rows. */
+  relatedId: string | null  
   kind: string | null
   read: boolean
   dismissed: boolean

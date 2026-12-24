@@ -3,7 +3,6 @@ import type { Prisma, Product } from '@/generated/prisma/client'
 import type { CreateRequestInput } from './validation'
 import { generateRequestNumber } from '@/services/order-number'
 import { actorOf, customerSelect } from '@/services/requests/access'
-import { settleInquiryOrderability } from '@/services/price-alerts'
 import { buildRequestSnapshot } from '@/services/requests/request-snapshot'
 import { invalidateRequestStats } from '@/services'
 import type { EffectivePrice } from '@/services/pricing/types'
@@ -25,56 +24,41 @@ export const createPendingRequest = async ({
   prices,
   createdById,
 }: PendingContext) => {
-  const { kind, items, notes } = input
+  const { items, notes } = input
 
   if (input.status !== 'pending') {
-    throw new Error('Status request harus pending.')
+    throw new Error('Status pesanan harus pending.')
   }
 
   const { snapshot, priceBasis } = buildRequestSnapshot({
     products,
     items,
     prices,
-    kind,
   })
 
-
-  const id = await generateRequestNumber(kind)
+  const id = await generateRequestNumber()
 
   const include = {
     customer: { select: customerSelect },
     createdBy: { select: { name: true } },
   } satisfies Prisma.PortalRequestInclude
 
-  // Save request and convert parent inquiry atomically.
-  const row = await prisma.$transaction(async (tx) => {
-    const created = await tx.portalRequest.create({
-      data: {
-        id,
-        customerId,
-        kind,
-        notes,
-        items: toJsonValue(snapshot),
-        status: 'pending',
-        source: actor.role === 'customer' ? 'customer' : 'sales',
-        createdById,
-        priceBasis
-      },
-      include,
-    })
-
-    return created
+  const row = await prisma.portalRequest.create({
+    data: {
+      id,
+      customerId,
+      kind: 'order',
+      notes,
+      items: toJsonValue(snapshot),
+      status: 'pending',
+      source: actor.role === 'customer' ? 'customer' : 'sales',
+      createdById,
+      priceBasis,
+    },
+    include,
   })
 
   await invalidateRequestStats()
-
-  // Only pending inquiries need automatic orderability settlement.
-  if (kind === 'quote' && (await settleInquiryOrderability(row.id))) {
-    return prisma.portalRequest.findUniqueOrThrow({
-      where: { id: row.id },
-      include,
-    })
-  }
 
   return row
 }

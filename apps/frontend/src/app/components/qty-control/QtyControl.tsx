@@ -21,7 +21,6 @@ const QtyControlComponent = (props: QtyControlProps) => {
     showPriceConfirm,
     closeDialog,
     handleAcceptPrice,
-    handleContactSales,
     hasPrice,
   } = state
 
@@ -35,7 +34,6 @@ const QtyControlComponent = (props: QtyControlProps) => {
         product={product}
         hasPrice={hasPrice}
         handleAcceptPrice={handleAcceptPrice}
-        handleContactSales={handleContactSales}
       />
 
       <QuantityDialog {...state} />

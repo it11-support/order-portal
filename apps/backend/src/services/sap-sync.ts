@@ -173,8 +173,7 @@ const invoiceClause = (coverage?: DeliveryCoverage | null): string | null => {
   return rest > 0 ? `Invoice ${shown}, dan ${rest} invoice lainnya.` : `Invoice ${shown}.`
 }
 interface RequestRow {
-  id: string
-  kind: string
+  id: string  
   status: string
   customerId: bigint | string
   sapCompanyId: string | null
@@ -269,8 +268,7 @@ export const reconcileRequest = async (
         title: `Status pesanan ${request.id} diperbarui dari sistem`,
         message,
         type: 'status_update',
-        relatedId: request.id,
-        kind: request.kind,
+        relatedId: request.id        
       })),
     })
     for (const notification of notifications) ws.emitNotificationCreated(notification)
@@ -279,8 +277,7 @@ export const reconcileRequest = async (
     request.id,
     String(request.customerId),
     request.status,
-    next,
-    request.kind as 'order' | 'quote',
+    next
   )
   ws.emitOrderSapSynced(request.id, String(request.customerId), {
     ...view(row),

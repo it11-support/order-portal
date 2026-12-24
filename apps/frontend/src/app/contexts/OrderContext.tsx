@@ -36,14 +36,10 @@ type OrderContextType = {
     notes: string,
     setNotes: Dispatch<SetStateAction<string>>,
     clearCart: () => void,
-    options?: { priceAccepted?: boolean; inquiryId?: string | null },
+    options?: { priceAccepted?: boolean },
   ) => Promise<void>
-  /**
-   * Raises a request on behalf of a customer. Used by sales, who enter orders
-   * and inquiries for their own customers.
-   */
+
   submitForCustomer: (input: {
-    kind: 'order' | 'quote'
     cardCode: string
     items: Array<{
       itemCode: string
@@ -52,14 +48,18 @@ type OrderContextType = {
     }>
     notes: string
   }) => Promise<Order>
-  sendQuote: (items: CartItem[], notes: string) => Promise<void>
   orderPlaced: boolean
   setOrderPlaced: Dispatch<SetStateAction<boolean>>
   updateStatus: (id: string, status: OrderStatus, salesNotes?: string) => Promise<void>
   linkSapDocument: (id: string, docEntry: number) => Promise<string | null>
   fetchOrder: (id: string) => Promise<Order | null>
 }
+
 const OrderContext = createContext<OrderContextType | null>(null)
+
+const getOrderDetailKey = (id: string, identity: string) =>
+  [`/requests/${encodeURIComponent(id)}`, identity] as const
+
 export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
   const { user } = useAuth()
   const identity = user ? `${user.role.name}:${user.id}` : ''
@@ -93,7 +93,7 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
   )
   const orders = response?.data ?? []
   const loading = Boolean(identity) && isLoading
-  const displayError = error || (swrError ? 'Gagal memuat pesanan dan penawaran.' : '')
+  const displayError = error || (swrError ? 'Gagal memuat pesanan.' : '')
 
   const refresh = useCallback(async () => {
     if (!identity) return
@@ -109,9 +109,9 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
     async (id: string) => {
       if (!identity) return
 
-      const key = `/requests/${encodeURIComponent(id)}`
+      const key = getOrderDetailKey(id, identity)
 
-      await globalMutate(key, () => swrFetcher<{ data: Order }>(key), {
+      await globalMutate(key, () => swrFetcher<{ data: Order }>(key[0]), {
         revalidate: false,
         populateCache: true,
       })
@@ -133,38 +133,31 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
     const orderId = String(event.data?.orderId ?? '')
     if (orderId) void refreshDetail(orderId)
   })
-  const send = async (
-    kind: 'order' | 'quote',
-    items: CartItem[],
-    notes: string,
-    priceAccepted = false,
-    inquiryId: string | null = null,
-  ) => {
-    if (busy.current) throw new Error('Permintaan sedang dikirim.')
+
+  const send = async (items: CartItem[], notes: string, priceAccepted = false) => {
+    if (busy.current) {
+      throw new Error('Permintaan sedang dikirim.')
+    }
+
     busy.current = true
     setSubmitting(true)
     setError('')
-    const payload = {
-      kind,
-      items: items.map((i) => ({
-        itemCode: i.product.itemCode,
-        qty: i.qty,
-        ...(kind === 'order'
-          ? {
-              price: i.acceptedPrice ?? i.product.price ?? undefined,
-            }
-          : {}),
-        ...(kind === 'order' && i.discountOverride !== undefined
-          ? { discountApplied: i.discountOverride }
-          : {}),
-      })),
-      notes,
-      ...(inquiryId ? { inquiryId } : {}),
-      ...(kind === 'order' ? { priceAccepted } : {}),
-    }
+
     try {
+      const payload = {
+        items: items.map((i) => ({
+          itemCode: i.product.itemCode,
+          qty: i.qty,
+          price: i.acceptedPrice ?? i.price ?? i.product.price ?? undefined,
+          ...(i.discountOverride !== undefined ? { discountApplied: i.discountOverride } : {}),
+        })),
+        notes,
+        priceAccepted,
+      }
+
       const response = await api.post('/requests', payload)
       const order: Order = response.data.data
+
       await mutate(
         (current) => ({
           data: [order, ...(current?.data ?? []).filter((o) => o.id !== order.id)],
@@ -173,10 +166,11 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
       )
     } catch (e: any) {
       if (e.response?.data?.code === 'PRICE_INCREASED') {
-        // The order was never created, so the retry key must stay valid.
         throw new PriceIncreasedError(e.response.data.priceChanges ?? [])
       }
-      const message = e.response?.data?.message ?? 'Gagal mengirim. Silakan coba lagi.'
+
+      const message = e.response?.data?.message ?? 'Gagal mengirim pesanan. Silakan coba lagi.'
+
       setError(message)
       throw new Error(message)
     } finally {
@@ -184,6 +178,7 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
       setSubmitting(false)
     }
   }
+
   const placeOrder: OrderContextType['placeOrder'] = async (
     cart,
     notes,
@@ -191,51 +186,53 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
     clearCart,
     options,
   ) => {
-    await send('order', cart, notes, options?.priceAccepted ?? false, options?.inquiryId ?? null)
+    await send(cart, notes, options?.priceAccepted ?? false)
+
     clearCart()
     setNotes('')
     setOrderPlaced(true)
   }
-  const submitForCustomer = useCallback(
-    async (input: {
-      kind: 'order' | 'quote'
-      cardCode: string
-      items: Array<{
-        itemCode: string
-        qty: number
-        discountApplied?: number
-      }>
-      notes: string
-    }) => {
+
+  const submitForCustomer: OrderContextType['submitForCustomer'] = useCallback(
+    async (input) => {
+      if (busy.current) {
+        throw new Error('Permintaan sedang dikirim.')
+      }
+
+      busy.current = true
+      setSubmitting(true)
       setError('')
 
       try {
         const response = await api.post('/requests', {
-          kind: input.kind,
           cardCode: input.cardCode,
           items: input.items,
           notes: input.notes,
         })
 
-        const request: Order = response.data.data
+        const order: Order = response.data.data
 
         await mutate(
           (current) => ({
-            data: [request, ...(current?.data ?? []).filter((o) => o.id !== request.id)],
+            data: [order, ...(current?.data ?? []).filter((o) => o.id !== order.id)],
           }),
           { revalidate: false },
         )
 
-        return request
+        return order
       } catch (e: any) {
-        const message = e.response?.data?.message ?? 'Gagal menyimpan. Silakan coba lagi.'
+        const message = e.response?.data?.message ?? 'Gagal menyimpan pesanan. Silakan coba lagi.'
 
         setError(message)
         throw new Error(message)
+      } finally {
+        busy.current = false
+        setSubmitting(false)
       }
     },
     [mutate],
   )
+
   const updateStatus: OrderContextType['updateStatus'] = useCallback(
     async (id, status, salesNotes = '') => {
       setError('')
@@ -264,14 +261,15 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
     },
     [refresh, refreshDetail],
   )
+
   const fetchOrder = useCallback(
     async (id: string): Promise<Order | null> => {
       if (!identity) return null
 
-      const key = `/requests/${encodeURIComponent(id)}`
+      const key = getOrderDetailKey(id, identity)
 
       try {
-        const response = await globalMutate(key, () => swrFetcher<{ data: Order }>(key), {
+        const response = await globalMutate(key, () => swrFetcher<{ data: Order }>(key[0]), {
           revalidate: false,
           populateCache: true,
         })
@@ -283,6 +281,7 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
     },
     [identity, globalMutate],
   )
+
   return (
     <OrderContext.Provider
       value={{
@@ -293,7 +292,6 @@ export const OrderProvider = ({ children }: { children: React.ReactNode }) => {
         refreshOrders: refresh,
         refreshDetail,
         placeOrder,
-        sendQuote: (items, notes) => send('quote', items, notes),
         orderPlaced,
         setOrderPlaced,
         submitForCustomer,

@@ -5,7 +5,6 @@ export const buildRequestSnapshot = ({
   products,
   items,
   prices,
-  kind,
 }: SnapshotOptions) => {
   const productMap = new Map(
     products.map((product) => [
@@ -95,10 +94,7 @@ export const buildRequestSnapshot = ({
       ...(discountOverride !== undefined
         ? { discountOverride }
         : {}),
-      lineTotal:
-        kind === 'order'
-          ? round6(qty * finalPrice)
-          : null,
+      lineTotal: round6(qty * finalPrice),
     }
   })
 

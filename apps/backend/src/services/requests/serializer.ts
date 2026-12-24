@@ -44,7 +44,6 @@ export const serialize = (row: RequestRow, views?: RequestViews, viewer?: Actor 
     source: row.source ?? 'customer',
     createdByName: row.createdBy?.name ?? null,
     priceBasis: row.priceBasis ?? null,
-    inquiryId: row.inquiryId ?? null,
     convertedOrderId: row.convertedOrderId ?? null,
     sap: sapView(row, views),
     invoices: Array.isArray(row.invoices) ? row.invoices : [],

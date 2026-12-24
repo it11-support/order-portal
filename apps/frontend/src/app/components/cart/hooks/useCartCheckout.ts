@@ -6,7 +6,7 @@ import { PriceIncreasedError } from '@/app/contexts/OrderContext'
 import { useCartDraft } from './useCartDraft'
 
 export const useCartCheckout = () => {
-  const { cart, setCart, inquiryId, setInquiryId } = useCart()
+  const { cart, setCart } = useCart()
   const { placeOrder } = useOrders()
   const [orderNotes, setOrderNotes] = useState('')
   const [priceChanges, setPriceChanges] = useState<PriceChange[]>([])
@@ -17,9 +17,7 @@ export const useCartCheckout = () => {
     try {
       await placeOrder(cart, orderNotes, setOrderNotes, () => setCart([]), {
         priceAccepted,
-        inquiryId,
-      })
-      setInquiryId(null)
+      })      
       setPriceChanges([])
       return true
     } catch (e) {

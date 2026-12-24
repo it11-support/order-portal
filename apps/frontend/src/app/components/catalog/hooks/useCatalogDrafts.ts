@@ -234,7 +234,6 @@ export const useCatalogDrafts = (isCustomer: boolean) => {
 
     try {
       await api.post('/requests', {
-        kind: 'order',
         status: submit ? 'pending' : 'draft',
         items,
         notes,
