@@ -8,6 +8,7 @@ import { prepareRequestContext } from './request-context'
 import { createDraftRequest } from './create-draft'
 import { createPendingRequest } from './create-pending'
 import { notifyRequestCreated } from './notify-request'
+import { OrderChannel } from '@repo/shared'
 
 export const createRequest = async (req: AuthenticatedRequest, res: Response) => {
   const actor = actorOf(req)
@@ -26,6 +27,20 @@ export const createRequest = async (req: AuthenticatedRequest, res: Response) =>
     })
   }
 
+  const expectedChannel: OrderChannel =
+    req.integration?.iss === 'saleshub' ? 'saleshub' : 'portal'
+
+  if (
+    input.data.channel !== undefined &&
+    input.data.channel !== expectedChannel
+  ) {
+    return res.status(403).json({
+      message: 'Channel tidak sesuai dengan autentikasi.',
+    })
+  }
+
+  input.data.channel = expectedChannel
+
   const target = await targetCustomer(req, actor, req.body)
 
   if ('error' in target) {
@@ -34,7 +49,6 @@ export const createRequest = async (req: AuthenticatedRequest, res: Response) =>
     })
   }
 
-  // Resolve inquiry, allowed products and prices.
   const context = await prepareRequestContext(req, actor, target.id, input.data)
 
   if (!context.ok) {

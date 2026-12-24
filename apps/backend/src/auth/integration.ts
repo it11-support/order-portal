@@ -132,6 +132,8 @@ export const requireIntegrationAuth =
         return
       }
 
+      req.integration = claims
+
       next()
     }
 

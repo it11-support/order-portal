@@ -1,5 +1,4 @@
 import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { SortableCategoryRow } from './SortableCategoryRow'
 import CategoryIcon from './CategoryIcon'
 import { Pencil, Trash2 } from 'lucide-react'
 import { Loader } from '../common'
@@ -12,6 +11,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core'
 import { useCategories } from './hooks'
+import SortableCategoryRow from './SortableCategoryRow'
 
 type CategoryTableProps = {
   cat: ReturnType<typeof useCategories>

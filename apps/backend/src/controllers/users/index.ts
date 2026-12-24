@@ -4,13 +4,19 @@ import * as bcrypt from 'bcrypt'
 import { RoleType, User } from '@repo/shared'
 import { UserWhereInput } from '@/generated/prisma/models'
 
-function serializeUser<
+const serializeUser = <
   T extends {
     password: string
     encryptedPassword: string | null
   },
->(user: T): Omit<T, 'password' | 'encryptedPassword'> {
-  const { password: _password, encryptedPassword: _encryptedPassword, ...rest } = user
+>(
+  user: T,
+): Omit<T, 'password' | 'encryptedPassword'> => {
+  const {
+    password: _password,
+    encryptedPassword: _encryptedPassword,
+    ...rest
+  } = user
 
   return rest
 }

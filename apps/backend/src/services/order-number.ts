@@ -1,18 +1,25 @@
 import { prisma } from '@/utils'
+import type { OrderChannel } from '@repo/shared'
 
-const DATE_PREFIX = 'ORD-'
+const PREFIXES: Record<OrderChannel, string> = {
+  portal: 'ORD-',
+  saleshub: 'ORD-SH-',
+}
 
-function getDatePrefix(): string {
+const getDatePrefix = (channel: OrderChannel): string => {
   const now = new Date()
+
   const year = String(now.getFullYear()).slice(2)
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
 
-  return `${DATE_PREFIX}${year}${month}${day}-`
+  return `${PREFIXES[channel]}${year}${month}${day}-`
 }
 
-export async function generateOrderNumber(): Promise<string> {
-  const prefix = getDatePrefix()
+export const generateOrderNumber = async (
+  channel: OrderChannel = 'portal',
+): Promise<string> => {
+  const prefix = getDatePrefix(channel)
 
   const lastOrder = await prisma.portalRequest.findFirst({
     where: {
@@ -35,6 +42,8 @@ export async function generateOrderNumber(): Promise<string> {
   return `${prefix}${String(sequence).padStart(4, '0')}`
 }
 
-export async function generateRequestNumber(): Promise<string> {
-  return generateOrderNumber()
+export const generateRequestNumber = async (
+  channel: OrderChannel = 'portal',
+): Promise<string> => {
+  return generateOrderNumber(channel)
 }

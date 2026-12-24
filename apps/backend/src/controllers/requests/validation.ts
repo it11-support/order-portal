@@ -1,9 +1,11 @@
 import { parseQuantity } from '@/services'
 import { isRecord, parseItemCode } from '@/utils'
+import type { OrderChannel } from '@repo/shared'
 
 type RequestStatus = 'draft' | 'pending'
 
 export type CreateRequestInput = {
+  channel?: OrderChannel
   items: {
     itemCode: string
     qty: number
@@ -152,9 +154,21 @@ export const validateRequestInput = (
     return invalid(normalized.message)
   }
 
+  const channel = input.channel
+
+  if (
+    channel !== undefined &&
+    channel !== 'portal' &&
+    channel !== 'saleshub'
+  ) {
+    return invalid('Channel tidak valid.')
+  }
+
+
   return {
     ok: true,
     data: {
+      channel,
       items: normalized.data,
       notes: (input.notes as string | undefined) ?? '',
       priceAccepted:

@@ -35,7 +35,7 @@ export const createDraftRequest = async ({
     prices
   })
 
-  const id = await generateRequestNumber()
+  const id = await generateRequestNumber(input.channel)
 
   const order = await prisma.portalRequest.create({
     data: {

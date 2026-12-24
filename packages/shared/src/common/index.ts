@@ -42,3 +42,5 @@ export const notificationTarget = (
   const base = isCustomer ? '' : '/admin'
   return `${base}/${list}/${relatedId}`
 }
+
+export type OrderChannel = 'portal' | 'saleshub'

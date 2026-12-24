@@ -9,7 +9,7 @@ type Props = {
   disabled?: boolean
 }
 
-export function SortableCategoryRow({ id, children, disabled = false }: Props) {
+const SortableCategoryRow = ({ id, children, disabled = false }: Props) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
     disabled,
@@ -47,3 +47,5 @@ export function SortableCategoryRow({ id, children, disabled = false }: Props) {
     </tr>
   )
 }
+
+export default SortableCategoryRow

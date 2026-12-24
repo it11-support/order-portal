@@ -36,7 +36,7 @@ export const createPendingRequest = async ({
     prices,
   })
 
-  const id = await generateRequestNumber()
+  const id = await generateRequestNumber(input.channel)
 
   const include = {
     customer: { select: customerSelect },
