@@ -59,9 +59,13 @@ export const useAdminOrders = () => {
     error,
     mutate,
   } = useSWRInfinite<OrdersResponse>(getKey, swrFetcher, {
-    revalidateFirstPage: false,
+    revalidateFirstPage: true,
     persistSize: false,
     revalidateOnFocus: true,
+    revalidateOnReconnect: true,
+    refreshInterval: 30_000,
+    refreshWhenHidden: false,
+    refreshWhenOffline: false,
     dedupingInterval: 5000,
   })
 
