@@ -1,6 +1,6 @@
 import { CustomersWhereInput } from '@/generated/prisma/models'
 import { parsePagination, prisma, searchWithFallback } from '@utils'
-import { Request, Response } from 'express'
+import { Response } from 'express'
 import { DEFAULT_LIMIT } from '@repo/shared'
 import { AuthenticatedRequest } from '@auth'
 import {
@@ -18,33 +18,86 @@ import {
 } from '@/services/customer-login'
 import { CustomerLoginError } from '@/services/customer-login/validation'
 import { getCustomerActivity, suggestCustomers } from '@/services'
+import { ws } from '@/services/websocket'
 
-export const disableCustomerLogin = async (req: Request, res: Response): Promise<void> => {
+
+const canManageCustomerLogin = (
+  req: AuthenticatedRequest,
+  customer: { SlpCode: number | null },
+): boolean => {
+  const role = req.user?.role.name
+
+  if (role === 'admin') return true
+
+  return (
+    role === 'sales_admin' &&
+    req.user?.slpCode != null &&
+    req.user.slpCode === customer.SlpCode
+  )
+}
+
+export const disableCustomerLogin = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<void> => {
   const cardCode = String(req.params.cardCode ?? '').trim()
 
   if (!cardCode) {
-    res.status(400).json({ message: 'CardCode tidak valid.' })
+    res.status(400).json({
+      message: 'CardCode tidak valid.',
+    })
     return
   }
 
   const customer = await prisma.customers.findUnique({
     where: { CardCode: cardCode },
-    select: { id: true },
+    select: {
+      id: true,
+      SlpCode: true,
+      user: {
+        select: { id: true },
+      },
+    },
   })
+
   if (!customer) {
-    res.status(404).json({ message: 'Pelanggan tidak ditemukan.' })
+    res.status(404).json({
+      message: 'Pelanggan tidak ditemukan.',
+    })
+    return
+  }
+
+  if (!canManageCustomerLogin(req, customer)) {
+    res.status(403).json({
+      message: 'Akses pelanggan ditolak.',
+    })
     return
   }
 
   await prisma.user.updateMany({
-    where: { customerId: customer.id },
-    data: { isActive: false },
+    where: {
+      customerId: customer.id,
+      isActive: true,
+    },
+    data: {
+      isActive: false,
+      authVersion: {
+        increment: 1,
+      },
+    },
   })
+
+  if (customer.user) {
+    ws.disconnectUser(customer.user.id)
+  }
+
   res.setHeader('Cache-Control', 'no-store')
-  res.status(200).json({ data: { hasLogin: false } })
+  res.status(200).json({
+    data: { hasLogin: false },
+  })
 }
 
-export const enableCustomerLogin = async (req: Request, res: Response): Promise<void> => {
+export const enableCustomerLogin = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const cardCode = String(req.params.cardCode ?? '').trim()
 
   if (!cardCode) {
@@ -54,6 +107,14 @@ export const enableCustomerLogin = async (req: Request, res: Response): Promise<
 
   try {
     const customer = await getEligibleCustomer(cardCode)
+
+    if (!canManageCustomerLogin(req, customer)) {
+      res.status(403).json({
+        message: 'Akses pelanggan ditolak.',
+      })
+      return
+    }
+
     const account = await getCustomerAccount(customer)
     const role = await getCustomerRole()
 
@@ -65,6 +126,10 @@ export const enableCustomerLogin = async (req: Request, res: Response): Promise<
       existingUser: account.existingUser,
       credentials,
     })
+
+    if (account.existingUser) {
+      ws.disconnectUser(account.existingUser.id)
+    }
 
     res.setHeader('Cache-Control', 'no-store')
     res.status(200).json({
@@ -85,11 +150,16 @@ export const enableCustomerLogin = async (req: Request, res: Response): Promise<
   }
 }
 
-export const resetCustomerPassword = async (req: Request, res: Response): Promise<void> => {
+export const resetCustomerPassword = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<void> => {
   const cardCode = String(req.params.cardCode ?? '').trim()
 
   if (!cardCode) {
-    res.status(400).json({ message: 'CardCode tidak valid.' })
+    res.status(400).json({
+      message: 'CardCode tidak valid.',
+    })
     return
   }
 
@@ -99,38 +169,83 @@ export const resetCustomerPassword = async (req: Request, res: Response): Promis
       id: true,
       CardCode: true,
       NonActive: true,
+      SlpCode: true,
     },
   })
 
   if (!customer) {
-    res.status(404).json({ message: 'Pelanggan tidak ditemukan.' })
+    res.status(404).json({
+      message: 'Pelanggan tidak ditemukan.',
+    })
     return
   }
+
+  if (!canManageCustomerLogin(req, customer)) {
+    res.status(403).json({
+      message: 'Akses pelanggan ditolak.',
+    })
+    return
+  }
+
   if (customer.NonActive === 'Y' || !customer.CardCode) {
-    res.status(400).json({ message: 'Login pelanggan harus aktif dan memiliki CardCode.' })
+    res.status(400).json({
+      message: 'Login pelanggan harus aktif dan memiliki CardCode.',
+    })
     return
   }
 
   const user = await prisma.user.findFirst({
-    where: { customerId: customer.id, isActive: true },
-    select: { id: true, username: true },
+    where: {
+      customerId: customer.id,
+      isActive: true,
+    },
+    select: {
+      id: true,
+      username: true,
+      authVersion: true,
+    },
   })
+
   if (!user) {
-    res.status(409).json({ message: 'Login pelanggan belum diaktifkan.' })
+    res.status(409).json({
+      message: 'Login pelanggan belum diaktifkan.',
+    })
     return
   }
 
   const password = generateCustomerPassword()
-  await prisma.user.update({
-    where: { id: user.id },
+
+  const result = await prisma.user.updateMany({
+    where: {
+      id: user.id,
+      isActive: true,
+      authVersion: user.authVersion,
+    },
     data: {
       password: await hashCustomerPassword(password),
       encryptedPassword: encryptCustomerPassword(password),
+      authVersion: {
+        increment: 1,
+      },
     },
   })
 
+  if (result.count !== 1) {
+    res.status(409).json({
+      message: 'Akun pelanggan telah berubah. Silakan coba kembali.',
+    })
+    return
+  }
+
+  ws.disconnectUser(user.id)
+
   res.setHeader('Cache-Control', 'no-store')
-  res.status(200).json({ data: { username: user.username, password } })
+  res.status(200).json({
+    data: {
+      username: user.username,
+      password,
+    },
+  })
 }
 
 export const getCustomers = async (
@@ -280,7 +395,7 @@ export const getCustomers = async (
         select: {
           isActive: true,
           username: isAdmin,
-          encryptedPassword: true,
+          encryptedPassword: isAdmin,
         },
       },
     },
@@ -297,9 +412,7 @@ export const getCustomers = async (
 
     const { user, ...customer } = record
 
-    const hasLogin = Boolean(
-      user?.isActive && user.encryptedPassword,
-    )
+    const hasLogin = Boolean(user?.isActive)
 
     return [
       {
@@ -378,10 +491,7 @@ export const getCustomerStats = async (
         ...where,
         user: {
           is: {
-            isActive: true,
-            encryptedPassword: {
-              not: null,
-            },
+            isActive: true,            
           },
         },
       },

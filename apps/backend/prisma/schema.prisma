@@ -35,11 +35,30 @@ model User {
   salesPerson     SalesPerson?    @relation(fields: [slpCode], references: [slpCode])
   slpCode         Int?            @map("slp_code") @db.SmallInt
   requestsCreated PortalRequest[] @relation("PortalRequestCreator")
+  authVersion     Int             @default(0) @map("auth_version")
+  sessions UserSession[]
 
   @@index([username])
   @@index([roleId])
   @@index([slpCode])
   @@map("users")
+}
+
+model UserSession {
+  id          String    @id @db.Uuid
+  userId      Int       @map("user_id")
+  authVersion Int       @map("auth_version")
+  userAgent   String?   @map("user_agent") @db.VarChar(255)
+  ipAddress   String?   @map("ip_address") @db.VarChar(64)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+
+  user        User      @relation(fields: [userId],references: [id],onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, revokedAt, expiresAt])
+  @@map("user_sessions")
 }
 
 model Customers {

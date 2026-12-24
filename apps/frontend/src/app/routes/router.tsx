@@ -27,6 +27,7 @@ const CategoryPage = lazy(() => import('@components/categories/CategoryPage'))
 const NotificationsPage = lazy(() => import('@components/notifications/NotificationsPage'))
 
 const NotFoundPage = lazy(() => import('@pages/NotFoundPage'))
+const ProfilePage = lazy(() => import('@pages/ProfilePage'))
 
 export const router = createBrowserRouter([
   {
@@ -75,7 +76,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'orders',
-        element: <OrdersPage  />,
+        element: <OrdersPage />,
       },
       {
         path: 'inquiries',
@@ -87,17 +88,17 @@ export const router = createBrowserRouter([
       },
       {
         path: 'inquiries/:orderId',
-        element: <OrderDetailPage  />,
+        element: <OrderDetailPage />,
       },
       {
         path: 'admin/orders',
         element: (
           <ProtectedRoute allowedRoles={['admin', 'sales_admin']}>
-            <AdminOrdersPage  />
+            <AdminOrdersPage />
           </ProtectedRoute>
         ),
       },
-     
+
       {
         path: 'admin/orders/:orderId',
         element: (
@@ -110,7 +111,7 @@ export const router = createBrowserRouter([
         path: 'admin/inquiries/:orderId',
         element: (
           <ProtectedRoute allowedRoles={['admin', 'sales_admin']}>
-            <AdminOrderDetailPage  />
+            <AdminOrderDetailPage />
           </ProtectedRoute>
         ),
       },
@@ -167,6 +168,15 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={['admin', 'customer', 'sales_admin']}>
             <NotificationsPage />
+          </ProtectedRoute>
+        ),
+      },
+
+      {
+        path: 'profile',
+        element: (
+          <ProtectedRoute allowedRoles={['admin', 'customer', 'sales_admin']}>
+            <ProfilePage />
           </ProtectedRoute>
         ),
       },

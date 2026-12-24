@@ -1,3 +1,4 @@
+import { AuthenticatedRequest } from '@/auth'
 import { rateLimit } from 'express-rate-limit'
 
 export const defaultLimiter = rateLimit({
@@ -27,4 +28,18 @@ export const imageUploadLimiter = rateLimit({
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
+})
+
+
+export const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) =>
+    String((req as AuthenticatedRequest).user!.id),
+  message: {
+    message: 'Terlalu banyak percobaan. Silakan coba lagi nanti.',
+  },
 })

@@ -70,11 +70,19 @@ export const saveCustomerLogin = async ({
       where: { id: existingUser.id },
       data: {
         ...userData,
+
+        authVersion: {
+          increment: 1,
+        },
+
         ...(credentials.needsPasswordUpdate
           ? {
-              password: await hashCustomerPassword(credentials.password),
-              encryptedPassword: credentials.encryptedPassword,
-            }
+            password: await hashCustomerPassword(
+              credentials.password,
+            ),
+            encryptedPassword:
+              credentials.encryptedPassword,
+          }
           : {}),
       },
     })

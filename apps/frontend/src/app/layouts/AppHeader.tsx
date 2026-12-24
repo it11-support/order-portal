@@ -1,6 +1,6 @@
-import { ArrowLeft, LogOut, Package, ShoppingCart } from 'lucide-react'
+import { ArrowLeft, LogOut, Package, UserRound } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth, useCart } from '@contexts'
+import { useAuth } from '@contexts'
 import NotificationPanel from '@/app/components/notifications/NotificationPanel'
 
 type AppHeaderProps = {
@@ -11,8 +11,7 @@ type AppHeaderProps = {
 
 const AppHeader = ({ title, showBack = false, backTo }: AppHeaderProps) => {
   const navigate = useNavigate()
-  const { user: currentUser, logout } = useAuth()
-  const { cartCount } = useCart()
+  const { logout } = useAuth()
 
   const goBack = () => {
     if (typeof backTo === 'number') {
@@ -40,23 +39,16 @@ const AppHeader = ({ title, showBack = false, backTo }: AppHeaderProps) => {
         </div>
       )}
       <h1 className="flex-1 text-[15px] font-bold text-foreground truncate">{title}</h1>
-
       <NotificationPanel />
-      {/* Cart icon — mobile only, in sidebar on desktop */}
-      {currentUser?.role.name === 'customer' && !showBack && (
-        <button
-          onClick={() => navigate('/cart')}
-          className="lg:hidden relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-secondary transition-colors"
-        >
-          <ShoppingCart size={19} />
-          {cartCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-accent text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-              {cartCount > 99 ? '99+' : cartCount}
-            </span>
-          )}
-        </button>
-      )}
-      {/* Logout — mobile only, in sidebar on desktop */}
+      <button
+        type="button"
+        onClick={() => navigate('/profile')}
+        aria-label="Profil saya"
+        title="Profil saya"
+        className="lg:hidden w-9 h-9 flex items-center justify-center rounded-full hover:bg-secondary transition-colors text-muted-foreground"
+      >
+        <UserRound size={19} />
+      </button>
       <button
         onClick={logout}
         className="lg:hidden w-9 h-9 flex items-center justify-center rounded-full hover:bg-secondary transition-colors text-muted-foreground"

@@ -235,17 +235,29 @@ const Sidebar = () => {
 
       {/* User */}
       <div className="px-3 pb-4 shrink-0 border-t border-border pt-3">
-        <div className="flex items-center gap-3 px-3 py-2 mb-1">
+        <NavLink
+          to="/profile"
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2 mb-1 rounded-xl transition-colors ${
+              isActive ? 'bg-secondary' : 'hover:bg-secondary'
+            }`
+          }
+        >
           <div className="w-8 h-8 bg-secondary rounded-full flex items-center justify-center shrink-0">
             <User size={14} className="text-muted-foreground" />
           </div>
+
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold truncate">{currentUser?.name}</p>
+
             <p className="text-xs text-muted-foreground truncate">
-              {currentUser?.customer?.CardCode}
+              {currentUser?.customer?.CardCode || (isAdmin ? 'Administrator' : 'Sales')}
             </p>
           </div>
-        </div>
+
+          <ChevronRight size={16} className="text-muted-foreground shrink-0" />
+        </NavLink>
+
         <button
           onClick={logout}
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"

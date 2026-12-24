@@ -12,13 +12,43 @@ export const generateToken = (payload: { id: string }) => {
   })
 }
 
-export const verifyAccessToken = (token: string): { userId: number } | null => {
+export const verifyAccessToken = (
+  token: string,
+): {
+  userId: number
+  authVersion: number
+  sessionId: string
+  expiresAt: number
+} | null => {
   try {
-    const payload = jwt.verify(token, JWT_SECRET)
+    const payload = jwt.verify(token, JWT_SECRET, {
+      algorithms: ['HS256'],
+    })
+
     if (typeof payload === 'string') return null
+
     const userId = Number(payload.id)
-    if (!Number.isSafeInteger(userId) || userId <= 0) return null
-    return { userId }
+
+    if (
+      !Number.isSafeInteger(userId) ||
+      userId <= 0 ||
+      !Number.isSafeInteger(payload.authVersion) ||
+      payload.authVersion < 0 ||
+      typeof payload.sessionId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        payload.sessionId,
+      ) ||
+      typeof payload.exp !== 'number'
+    ) {
+      return null
+    }
+
+    return {
+      userId,
+      authVersion: payload.authVersion,
+      sessionId: payload.sessionId,
+      expiresAt: payload.exp * 1000,
+    }
   } catch {
     return null
   }

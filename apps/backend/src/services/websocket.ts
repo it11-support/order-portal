@@ -2,6 +2,7 @@ import { Server as HttpServer } from 'http'
 import { Server, Socket } from 'socket.io'
 import { verifyAccessToken } from '@/utils/jwt'
 import { prisma } from '@/utils'
+import { staffRecipientsFor } from './audience'
 
 export interface WSEventPayload {
   type: string
@@ -14,6 +15,9 @@ interface AuthenticatedSocket extends Socket {
   userId?: number
   userRole?: string
   customerId?: string
+  authVersion?: number
+  expiresAt?: number
+  sessionId?: string
 }
 
 class WebSocketService {
@@ -35,7 +39,7 @@ class WebSocketService {
         const token =
           socket.handshake.auth.token ??
           socket.handshake.headers.authorization?.replace('Bearer ', '')
-        if (!token) {
+        if (typeof token !== 'string' || !token) {
           console.log('[WS Auth] No token provided')
           return next(new Error('Authentication required'))
         }
@@ -44,22 +48,49 @@ class WebSocketService {
           console.log('[WS Auth] Invalid token')
           return next(new Error('Invalid token'))
         }
-        const user = await prisma.user.findUnique({
-          where: { id: payload.userId },
-          select: { id: true, role: { select: { name: true } }, customerId: true, isActive: true },
+        const session = await prisma.userSession.findFirst({
+          where: {
+            id: payload.sessionId,
+            userId: payload.userId,
+            authVersion: payload.authVersion,
+            revokedAt: null,
+            expiresAt: {
+              gt: new Date(),
+            },
+            user: {
+              isActive: true,
+              authVersion: payload.authVersion,
+            },
+          },
+          select: {
+            id: true,
+            expiresAt: true,
+            user: {
+              select: {
+                id: true,
+                customerId: true,
+                role: {
+                  select: { name: true },
+                },
+              },
+            },
+          },
         })
 
-        if (!user) {
-          console.log('[WS Auth] User not found')
-          return next(new Error('User not found or inactive'))
+        if (!session) {
+          return next(new Error('Invalid or expired session'))
         }
-        if (!user.isActive) {
-          console.log('[WS Auth] User not active')
-          return next(new Error('User not found or inactive'))
-        }
-        socket.userId = user.id
-        socket.userRole = user.role.name
-        socket.customerId = user.customerId?.toString()
+
+        socket.userId = session.user.id
+        socket.userRole = session.user.role.name
+        socket.customerId = session.user.customerId?.toString()
+        socket.authVersion = payload.authVersion
+        socket.sessionId = session.id
+        socket.expiresAt = Math.min(
+          payload.expiresAt,
+          session.expiresAt.getTime(),
+        )
+
         next()
       } catch (e) {
         console.log('[WS Auth] Error:', e)
@@ -102,51 +133,145 @@ class WebSocketService {
     }
   }
 
-  private emitToUser(userId: number, event: string, payload: WSEventPayload) {
-    const sockets = this.userSockets.get(userId)
-    if (sockets && this.io) {
-      sockets.forEach((socketId) => {
-        this.io!.to(socketId).emit(event, payload)
+  private async emitToUser(
+    userId: number,
+    event: string,
+    payload: WSEventPayload,
+  ) {
+    const io = this.io
+    const socketIds = this.userSockets.get(userId)
+
+    if (!io || !socketIds?.size) return
+
+    try {
+      const sockets = [...socketIds]
+        .map(
+          (id) =>
+            io.sockets.sockets.get(id) as
+            | AuthenticatedSocket
+            | undefined,
+        )
+        .filter(
+          (socket): socket is AuthenticatedSocket =>
+            socket !== undefined,
+        )
+
+      const sessionIds = sockets.flatMap((socket) =>
+        socket.sessionId ? [socket.sessionId] : [],
+      )
+
+      const sessions = await prisma.userSession.findMany({
+        where: {
+          id: {
+            in: sessionIds,
+          },
+          userId,
+          revokedAt: null,
+          expiresAt: {
+            gt: new Date(),
+          },
+          user: {
+            isActive: true,
+          },
+        },
+        select: {
+          id: true,
+          authVersion: true,
+          user: {
+            select: {
+              authVersion: true,
+            },
+          },
+        },
       })
+
+      const validSessions = new Map(
+        sessions
+          .filter(
+            (session) =>
+              session.authVersion === session.user.authVersion,
+          )
+          .map((session) => [
+            session.id,
+            session.authVersion,
+          ]),
+      )
+
+      for (const socket of sockets) {
+        const version = socket.sessionId
+          ? validSessions.get(socket.sessionId)
+          : undefined
+
+        if (
+          version === undefined ||
+          socket.authVersion !== version ||
+          (socket.expiresAt ?? 0) <= Date.now()
+        ) {
+          socket.disconnect(true)
+          continue
+        }
+
+        socket.emit(event, payload)
+      }
+    } catch {
+      console.error('[WS] Session validation failed')
     }
   }
 
-  private async emitToAdmins(
+  private async emitToStaff(
+    customerId: string,
     event: string,
     payload: WSEventPayload,
   ) {
     if (!this.io || !this.userSockets.size) return
 
-    const admins = await prisma.user.findMany({
-      where: {
-        id: {
-          in: [...this.userSockets.keys()],
+    try {
+      const customer = await prisma.customers.findUnique({
+        where: {
+          id: BigInt(customerId),
         },
-        role: {
-          name: {
-            in: ['admin', 'sales_admin'],
-          },
+        select: {
+          SlpCode: true,
         },
-        isActive: true,
-      },
-      select: {
-        id: true,
-      },
-    })
+      })
 
-    for (const admin of admins) {
-      this.emitToUser(admin.id, event, payload)
+      if (!customer) return
+
+      const recipients = await staffRecipientsFor(customer)
+
+      await Promise.all(
+        recipients.map(({ id }) =>
+          this.emitToUser(id, event, payload),
+        ),
+      )
+    } catch {
+      console.error('[WS] Staff notification failed')
     }
   }
 
-  private async emitToCustomer(customerId: string, event: string, payload: WSEventPayload) {
+  private async emitToCustomer(
+    customerId: string,
+    event: string,
+    payload: WSEventPayload,
+  ) {
     if (!this.io || !this.userSockets.size) return
-    const user = await prisma.user.findFirst({
-      where: { customerId: BigInt(customerId), isActive: true },
-      select: { id: true },
-    })
-    if (user) {
-      this.emitToUser(user.id, event, payload)
+
+    try {
+      const user = await prisma.user.findFirst({
+        where: {
+          customerId: BigInt(customerId),
+          isActive: true,
+        },
+        select: {
+          id: true,
+        },
+      })
+
+      if (!user) return
+
+      await this.emitToUser(user.id, event, payload)
+    } catch {
+      console.error('[WS] Customer notification failed')
     }
   }
 
@@ -175,7 +300,11 @@ class WebSocketService {
       timestamp: new Date().toISOString(),
     }
 
-    this.emitToAdmins('notification', payload)
+    void this.emitToStaff(
+      customerId,
+      'notification',
+      payload,
+    )
   }
 
   emitOrderStatusChanged(
@@ -197,8 +326,8 @@ class WebSocketService {
       timestamp: new Date().toISOString(),
     }
 
-    this.emitToAdmins('notification', payload)
-    this.emitToCustomer(customerId, 'notification', payload)
+    void this.emitToStaff(customerId, 'notification', payload)
+    void this.emitToCustomer(customerId, 'notification', payload)
   }
 
 
@@ -213,32 +342,8 @@ class WebSocketService {
       data: { orderId, customerId, sap },
       timestamp: new Date().toISOString(),
     }
-    this.emitToAdmins('notification', payload)
-    this.emitToCustomer(customerId, 'notification', payload)
-  }
-
-  /**
-   * Scoped to the customer's own sales person. Falls back to every staff
-   * member only when the customer has no SlpCode, matching the read scope used
-   * by the requests controller.
-   */
-  private async emitToCustomerSales(customerId: string, event: string, payload: WSEventPayload) {
-    if (!this.io || !this.userSockets.size) return
-    const customer = await prisma.customers.findUnique({
-      where: { id: BigInt(customerId) },
-      select: { SlpCode: true },
-    })
-    const sales = await prisma.user.findMany({
-      where: {
-        role: { name: { in: ['admin', 'sales_admin'] } },
-        isActive: true,
-        ...(customer?.SlpCode != null ? { slpCode: customer.SlpCode } : {}),
-      },
-      select: { id: true },
-    })
-    for (const user of sales) {
-      this.emitToUser(user.id, event, payload)
-    }
+    void this.emitToStaff(customerId, 'notification', payload)
+    void this.emitToCustomer(customerId, 'notification', payload)
   }
 
   emitPriceIncreased(
@@ -257,8 +362,16 @@ class WebSocketService {
       data: { customerId, changes },
       timestamp: new Date().toISOString(),
     }
-    this.emitToCustomer(customerId, 'notification', payload)
-    this.emitToCustomerSales(customerId, 'notification', payload)
+    void this.emitToCustomer(
+      customerId,
+      'notification',
+      payload,
+    )
+    void this.emitToStaff(
+      customerId,
+      'notification',
+      payload,
+    )
   }
 
   emitNotificationCreated(notification: {
@@ -278,7 +391,7 @@ class WebSocketService {
       timestamp: new Date().toISOString(),
       userId: notification.userId,
     }
-    this.emitToUser(notification.userId, 'notification', payload)
+    void this.emitToUser(notification.userId, 'notification', payload)
   }
 
   emitNotificationRead(notificationId: string, userId: number) {
@@ -288,7 +401,7 @@ class WebSocketService {
       timestamp: new Date().toISOString(),
       userId,
     }
-    this.emitToUser(userId, 'notification', payload)
+    void this.emitToUser(userId, 'notification', payload)
   }
 
   emitAllNotificationsRead(userId: number) {
@@ -299,7 +412,7 @@ class WebSocketService {
       userId,
     }
 
-    this.emitToUser(userId, 'notification', payload)
+    void this.emitToUser(userId, 'notification', payload)
   }
 
   emitNotificationDismissed(notificationId: string, userId: number) {
@@ -309,7 +422,7 @@ class WebSocketService {
       timestamp: new Date().toISOString(),
       userId,
     }
-    this.emitToUser(userId, 'notification', payload)
+    void this.emitToUser(userId, 'notification', payload)
   }
 
   getConnectedUsersCount(): number {
@@ -318,6 +431,31 @@ class WebSocketService {
 
   getUserSocketCount(userId: number): number {
     return this.userSockets.get(userId)?.size ?? 0
+  }
+
+  disconnectUser(userId: number) {
+    const sockets = this.userSockets.get(userId)
+
+    if (!sockets || !this.io) return
+
+    for (const socketId of [...sockets]) {
+      this.io.sockets.sockets
+        .get(socketId)
+        ?.disconnect(true)
+    }
+  }
+
+  disconnectSession(sessionId: string) {
+    if (!this.io) return
+
+    for (const socket of this.io.sockets.sockets.values()) {
+      const authenticatedSocket =
+        socket as AuthenticatedSocket
+
+      if (authenticatedSocket.sessionId === sessionId) {
+        socket.disconnect(true)
+      }
+    }
   }
 }
 

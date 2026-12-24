@@ -3,6 +3,7 @@ import { Request, Response } from 'express'
 import * as bcrypt from 'bcrypt'
 import { RoleType, User } from '@repo/shared'
 import { UserWhereInput } from '@/generated/prisma/models'
+import { ws } from '@/services/websocket'
 
 const serializeUser = <
   T extends {
@@ -270,14 +271,43 @@ export const updateUser = async (
     return
   }
 
-  const data = {
-    ...(fields.username && { username: fields.username }),
-    ...(fields.name && { name: fields.name }),
-    ...(fields.isActive !== undefined && { isActive: fields.isActive }),
-    ...(roleId !== undefined && { roleId }),
-    ...(slp.slpCode !== undefined && { slpCode: slp.slpCode }),
+  const shouldRevokeSessions = Boolean(
+    password ||
+    (fields.username &&
+      fields.username !== existing.username) ||
+    (fields.isActive !== undefined &&
+      fields.isActive !== existing.isActive) ||
+    (roleId !== undefined &&
+      roleId !== existing.roleId) ||
+    (slp.slpCode !== undefined &&
+      slp.slpCode !== existing.slpCode),
+  )
 
-    // Password staf tidak boleh disimpan dalam bentuk asli
+  const data = {
+    ...(fields.username && {
+      username: fields.username,
+    }),
+
+    ...(fields.name && {
+      name: fields.name,
+    }),
+
+    ...(fields.isActive !== undefined && {
+      isActive: fields.isActive,
+    }),
+
+    ...(roleId !== undefined && { roleId }),
+
+    ...(slp.slpCode !== undefined && {
+      slpCode: slp.slpCode,
+    }),
+
+    ...(shouldRevokeSessions && {
+      authVersion: {
+        increment: 1,
+      },
+    }),
+
     encryptedPassword: null,
 
     ...(password && {
@@ -290,6 +320,10 @@ export const updateUser = async (
     data,
     include: { role: true, customer: true },
   })
+
+  if (shouldRevokeSessions) {
+    ws.disconnectUser(id)
+  }
 
   res.status(200).json({ data: serializeUser(user) })
 }
@@ -305,6 +339,7 @@ export const deleteUser = async (req: Request, res: Response): Promise<void> => 
   }
 
   await prisma.user.delete({ where: { id: userId } })
+  ws.disconnectUser(userId)
   res.status(204).send()
 }
 

@@ -20,15 +20,22 @@ export const getEligibleCustomer = async (cardCode: string) => {
       CardName: true,
       CntctPrsn: true,
       NonActive: true,
+      SlpCode: true,
     },
   })
 
   if (!customer) {
-    throw new CustomerLoginError(404, 'Pelanggan tidak ditemukan.')
+    throw new CustomerLoginError(
+      404,
+      'Pelanggan tidak ditemukan.',
+    )
   }
 
   if (!customer.CardCode || customer.NonActive === 'Y') {
-    throw new CustomerLoginError(400, 'Pelanggan tidak aktif atau tidak memiliki CardCode.')
+    throw new CustomerLoginError(
+      400,
+      'Pelanggan tidak aktif atau tidak memiliki CardCode.',
+    )
   }
 
   return {

@@ -3,6 +3,8 @@ import { useState, type ReactNode } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
 import { api, swrFetcher } from '@lib'
 import { AuthContext, type AuthContextType } from './authHook'
+import { isAxiosError } from 'axios'
+import { toast } from 'sonner'
 
 const AuthProvider = ({ children }: { children: ReactNode }) => {
   const { mutate } = useSWRConfig()
@@ -62,15 +64,37 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }
 
-  const logout = () => {
+  const clearSession = () => {
     localStorage.removeItem('token')
     setToken(null)
     setLoginError({})
 
-    // Bersihkan seluruh data SWR.
     void mutate(() => true, undefined, {
       revalidate: false,
     })
+  }
+
+  const logout = async () => {
+    const currentToken = localStorage.getItem('token')
+
+    if (!currentToken) {
+      clearSession()
+      return
+    }
+
+    try {
+      await api.post('/auth/logout')
+    } catch (error) {
+      if (!isAxiosError(error) || error.response?.status !== 401) {
+        toast.warning('Logout lokal berhasil, tetapi sesi server belum dapat dipastikan tercabut.')
+      }
+    } finally {
+      const latestToken = localStorage.getItem('token')
+
+      if (!latestToken || latestToken === currentToken) {
+        clearSession()
+      }
+    }
   }
 
   const currentUser = token ? (user ?? null) : null
@@ -86,6 +110,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
         accessToken: token,
         login,
         logout,
+        clearSession,
         loading: Boolean(token && isLoading),
         loginError,
         setLoginError,

@@ -1,4 +1,4 @@
-import { Search, X, Package, ArrowLeft, ChevronDown, LogOut } from 'lucide-react'
+import { Search, X, Package, ArrowLeft, ChevronDown, LogOut, UserRound } from 'lucide-react'
 import { NotificationPanel, ProductList } from '@components'
 import { BottomNav } from '@layouts'
 import { memo, useMemo, useRef } from 'react'
@@ -120,7 +120,17 @@ const SearchPage = () => {
             </button>
           )}
         </div>
+
         <NotificationPanel />
+        <button
+          type="button"
+          onClick={() => navigate('/profile')}
+          aria-label="Profil saya"
+          title="Profil saya"
+          className="lg:hidden w-9 h-9 flex items-center justify-center rounded-full hover:bg-secondary transition-colors text-muted-foreground"
+        >
+          <UserRound size={19} />
+        </button>
         <button
           onClick={logout}
           className="lg:hidden w-9 h-9 flex items-center justify-center rounded-full hover:bg-secondary transition-colors text-muted-foreground"

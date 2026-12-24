@@ -21,6 +21,7 @@ export type AuthContextType = {
     }>
   >
   logout: () => void
+  clearSession: () => void
   loading: boolean
 }
 
