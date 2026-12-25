@@ -243,7 +243,7 @@ const OrderItemsList = ({
           </div>
 
           <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-            <span className="text-sm font-bold">Estimasi Total</span>
+            <span className="text-sm font-bold">Total</span>
 
             <span className="text-base font-bold tabular-nums text-emerald-700">
               {formatRupiah(total)}
