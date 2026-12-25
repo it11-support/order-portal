@@ -65,7 +65,7 @@ const Sidebar = () => {
       id: 'dashboard',
       label: 'Dashboard',
       icon: <LayoutDashboard size={18} />,
-      path: '/dashboard',
+      path: '/',
     },
     {
       id: 'admin-orders',

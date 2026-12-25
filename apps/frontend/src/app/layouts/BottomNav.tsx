@@ -55,7 +55,7 @@ const BottomNav = () => {
     {
       label: 'Dashboard',
       icon: LayoutDashboard,
-      path: '/dashboard',
+      path: '/',
     },
     {
       label: 'Input Order',

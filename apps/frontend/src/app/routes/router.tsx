@@ -5,7 +5,6 @@ import { ProtectedRoute } from '@contexts'
 import { lazy } from 'react'
 
 const Login = lazy(() => import('@pages/auth/Login'))
-const CatalogPage = lazy(() => import('@pages/CatalogPage'))
 const SearchPage = lazy(() => import('@pages/SearchPage'))
 const CustomersPage = lazy(() => import('@pages/CustomersPage'))
 const DashboardPage = lazy(() => import('@pages/DashboardPage'))
@@ -48,10 +47,6 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <CatalogPage />,
-      },
-      {
-        path: 'dashboard',
         element: (
           <ProtectedRoute allowedRoles={['admin', 'sales_admin']}>
             <DashboardPage />
