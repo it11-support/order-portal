@@ -1,6 +1,7 @@
 import { isRecord } from '@/utils'
 import type { Actor } from './access'
 import { RequestRow, RequestViews, SapView, SapViewData } from './types'
+import { canReorder } from '@/controllers/requests/reorder'
 
 export const sapView = (row: RequestRow, views?: RequestViews): SapView | null => {
   if (row.sapDocEntry === null) return null
@@ -27,8 +28,13 @@ export const sapView = (row: RequestRow, views?: RequestViews): SapView | null =
   }
 }
 
-export const serialize = (row: RequestRow, views?: RequestViews, viewer?: Actor | null) => {
+export const serialize = (
+  row: RequestRow,
+  views?: RequestViews,
+  viewer?: Actor | null,
+) => {
   const forCustomer = viewer?.role === 'customer'
+  const sap = sapView(row, views)
 
   return {
     id: row.id,
@@ -45,12 +51,20 @@ export const serialize = (row: RequestRow, views?: RequestViews, viewer?: Actor 
     createdByName: row.createdBy?.name ?? null,
     priceBasis: row.priceBasis ?? null,
     convertedOrderId: row.convertedOrderId ?? null,
-    sap: sapView(row, views),
+    sap,
+    canReorder:
+      forCustomer &&
+      canReorder({
+        status: row.status,
+        sap,
+      }),
     invoices: Array.isArray(row.invoices) ? row.invoices : [],
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     notes: row.notes,
-    ...(forCustomer ? {} : { salesNotes: row.salesNotes ?? null }),
+    ...(forCustomer
+      ? {}
+      : { salesNotes: row.salesNotes ?? null }),
   }
 }
 

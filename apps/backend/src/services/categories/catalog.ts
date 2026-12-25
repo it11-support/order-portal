@@ -8,6 +8,7 @@ import {
 } from '@/services/customer-catalog'
 import { CACHE_KEYS, CACHE_TTL } from '../cache'
 import { suggestProducts } from '../products'
+import { filterAndSortProducts, resolveCatalogPrices } from './pricing'
 
 export type CatalogProduct = Awaited<ReturnType<typeof prisma.product.findMany>>[number]
 
@@ -18,6 +19,7 @@ export type CatalogOptions = {
   search: string
   cardCode?: string
   fuzzy?: boolean
+  itemCodes?: string[]
 }
 
 const searchWhere = (search: string): ProductWhereInput =>
@@ -94,6 +96,29 @@ const findCatalogProducts = async (
 ): Promise<CatalogProduct[]> => {
   const where = productWhere(options)
 
+  if (options.itemCodes !== undefined) {
+    const itemCodes = [
+      ...new Set(
+        options.itemCodes
+          .map((code) => code.trim())
+          .filter(Boolean),
+      ),
+    ]
+
+    if (!itemCodes.length) return []
+
+    return findProducts({
+      AND: [
+        where,
+        {
+          itemCode: {
+            in: itemCodes,
+          },
+        },
+      ],
+    })
+  }
+
   if (!options.fuzzy) {
     return findProducts(where)
   }
@@ -104,7 +129,7 @@ const findCatalogProducts = async (
 
   const suggestions = await suggestProducts({
     keyword: options.search,
-    category: options.category
+    category: options.category,
   })
 
   if (!suggestions.length) {
@@ -234,7 +259,7 @@ export const loadCatalog = async (
       }
     }
 
-    if (category) {
+    if (category || options.itemCodes !== undefined) {
       return {
         products: await findCatalogProducts(options),
         priceCustomerId: customer.id,
@@ -275,5 +300,39 @@ export const loadCatalog = async (
   return {
     products: await findCatalogProducts(options),
     priceCustomerId: null,
+  }
+}
+
+export const prepareCatalogProducts = async (
+  catalog: Awaited<ReturnType<typeof loadCatalog>>,
+  priceSource = '',
+) => {
+  const prices = await resolveCatalogPrices(
+    catalog.priceCustomerId,
+    catalog.products,
+  )
+
+  const filtered = filterAndSortProducts(
+    catalog.products,
+    prices,
+    catalog.priceCustomerId !== null,
+    priceSource,
+  )
+
+  if (priceSource === 'actual') {
+    filtered.sort((a, b) => {
+      const dateA =
+        prices.get(a.itemCode)?.lastInvoiceDate ?? ''
+
+      const dateB =
+        prices.get(b.itemCode)?.lastInvoiceDate ?? ''
+
+      return dateB.localeCompare(dateA)
+    })
+  }
+
+  return {
+    prices,
+    filtered,
   }
 }

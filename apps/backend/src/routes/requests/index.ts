@@ -7,18 +7,16 @@ import {
   updateRequest,
   linkRequestToSap,
 } from '@/controllers/requests'
+import { getReorder } from '@/controllers/requests/list'
 
 const router = Router()
 
 router.get('/', requireAuthOrIntegration('order:read'), listRequests)
 
 router.get('/:id', requireAuthOrIntegration('order:read'), getRequest)
+router.get('/:id/reorder', requireAuthOrIntegration('order:read'), getReorder)
 
-router.post(
-  '/',
-  requireAuthOrIntegration('order:create'),
-  createRequest,
-)
+router.post('/', requireAuthOrIntegration('order:create'), createRequest)
 
 router.patch('/:id', requireAuth, updateRequest)
 

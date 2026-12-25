@@ -4,11 +4,13 @@ import { Loader, StatusBadge } from '@components'
 import { STATUS_CONFIG } from '../StatusBadge'
 import { fmtDate, resolveOrderStatus } from '@lib'
 import { useNavigate } from 'react-router-dom'
-import type { OrderStatus } from '@repo/shared'
+import type { OrderStatus, ReorderItem } from '@repo/shared'
 
 import OrderDateFilter from '../common/OrderDateFilter'
 import { useFilteredOrders } from './hooks'
 import { ClipboardList } from 'lucide-react'
+import ReorderButton from '../reorder/ReorderButton'
+import { useCart } from '@/app/contexts'
 
 type StatusFilter = OrderStatus | 'all'
 
@@ -25,7 +27,7 @@ const OrdersPage = () => {
   const { rows, loading, error, dateFrom, dateTo, setDateFrom, setDateTo } = useFilteredOrders()
 
   const navigate = useNavigate()
-
+  const { getQty, setQty } = useCart()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
 
   const stats = useMemo(() => {
@@ -54,6 +56,28 @@ const OrdersPage = () => {
   const hasDateFilter = Boolean(dateFrom || dateTo)
   const hasStatusFilter = statusFilter !== 'all'
   const hasFilter = hasDateFilter || hasStatusFilter
+
+  const handleAddReorderItems = (items: ReorderItem[]): void => {
+    const grouped = new Map<string, ReorderItem>()
+
+    for (const { product, qty } of items) {
+      if (!Number.isFinite(qty) || qty <= 0) continue
+
+      const itemCode = String(product.itemCode)
+      const existing = grouped.get(itemCode)
+
+      grouped.set(itemCode, {
+        product,
+        qty: (existing?.qty ?? 0) + qty,
+      })
+    }
+
+    for (const [itemCode, { product, qty }] of grouped) {
+      const currentQty = getQty(itemCode)
+
+      setQty(product, currentQty + qty)
+    }
+  }
 
   return (
     <Shell title="Order" showBack>
@@ -133,57 +157,70 @@ const OrdersPage = () => {
               const displayStatus = resolveOrderStatus(order)
 
               return (
-                <button
+                <div
                   key={order.id}
-                  type="button"
-                  onClick={() => navigate(`/orders/${encodeURIComponent(order.id)}`)}
-                  className="rounded-2xl border border-border bg-white p-4 text-left transition-all hover:border-accent/50 active:scale-[0.99]"
+                  className="flex flex-col rounded-2xl border border-border bg-white transition-colors hover:border-accent/50"
                 >
-                  {/* Header */}
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold">{order.id}</span>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/orders/${encodeURIComponent(order.id)}`)}
+                    className="w-full flex-1 cursor-pointer p-4 text-left"
+                  >
+                    {/* Header */}
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold">{order.id}</span>
 
-                    <StatusBadge status={displayStatus} />
-                  </div>
+                      <StatusBadge status={displayStatus} />
+                    </div>
 
-                  {/* Tanggal */}
-                  <p className="mb-2 text-xs text-muted-foreground">{fmtDate(order.createdAt)}</p>
+                    {/* Tanggal */}
+                    <p className="mb-2 text-xs text-muted-foreground">{fmtDate(order.createdAt)}</p>
 
-                  <p className="mb-2 text-sm font-semibold">Pesanan</p>
+                    <p className="mb-2 text-sm font-semibold">Pesanan</p>
 
-                  {/* Sumber pesanan */}
-                  {order.source === 'sales' && (
-                    <p className="mb-2 text-xs text-muted-foreground">
-                      Dibuat oleh sales
-                      {order.createdByName ? ` ${order.createdByName}` : ''}
-                    </p>
-                  )}
-
-                  {order.source === 'sap' && (
-                    <p className="mb-2 text-xs text-muted-foreground">
-                      Dari dokumen sistem
-                      {order.sap?.docNum ? ` ${order.sap.docNum}` : ''}
-                    </p>
-                  )}
-
-                  {/* Preview produk */}
-                  <div className="flex flex-wrap gap-1.5">
-                    {order.items.slice(0, 2).map((item) => (
-                      <span
-                        key={item.product.itemCode}
-                        className="rounded-full bg-secondary px-2 py-0.5 text-xs text-foreground"
-                      >
-                        {item.product.itemName} ×{item.qty}
-                      </span>
-                    ))}
-
-                    {order.items.length > 2 && (
-                      <span className="self-center text-xs text-muted-foreground">
-                        +{order.items.length - 2} lainnya
-                      </span>
+                    {/* Sumber pesanan */}
+                    {order.source === 'sales' && (
+                      <p className="mb-2 text-xs text-muted-foreground">
+                        Dibuat oleh sales
+                        {order.createdByName ? ` ${order.createdByName}` : ''}
+                      </p>
                     )}
-                  </div>
-                </button>
+
+                    {order.source === 'sap' && (
+                      <p className="mb-2 text-xs text-muted-foreground">
+                        Dari dokumen sistem
+                        {order.sap?.docNum ? ` ${order.sap.docNum}` : ''}
+                      </p>
+                    )}
+
+                    {/* Preview produk */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {order.items.slice(0, 2).map((item) => (
+                        <span
+                          key={item.product.itemCode}
+                          className="rounded-full bg-secondary px-2 py-0.5 text-xs text-foreground"
+                        >
+                          {item.product.itemName} ×{item.qty}
+                        </span>
+                      ))}
+
+                      {order.items.length > 2 && (
+                        <span className="self-center text-xs text-muted-foreground">
+                          +{order.items.length - 2} lainnya
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                  {order.canReorder && (
+                    <div className="flex justify-end border-t border-border px-4 py-3">
+                      <ReorderButton
+                        orderId={order.id}
+                        canReorder={order.canReorder}
+                        onAddItems={handleAddReorderItems}
+                      />
+                    </div>
+                  )}
+                </div>
               )
             })}
           </div>

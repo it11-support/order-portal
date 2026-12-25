@@ -17,6 +17,7 @@ import {
 } from '@/services/requests/serializer'
 import { getCachedRequestStats } from '@/services'
 import { getInvoiceDetails } from '@/services/requests/invoice-details'
+import { prepareReorder } from '@/services/requests/reorder'
 
 const VALID_STATUSES = new Set([
   'draft',
@@ -330,6 +331,75 @@ export const getRequest = async (
     data: {
       ...data,
       invoices,
+    },
+  })
+}
+
+export const getReorder = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const actor = actorOf(req)
+
+  if (!actor) {
+    return deny(res, deniedMessage(req))
+  }
+
+  if (actor.role !== 'customer') {
+    return deny(
+      res,
+      'Pesan ulang hanya tersedia untuk pelanggan.',
+    )
+  }
+
+  const accessFilter = await buildAccessFilter(req, actor)
+
+  if (!accessFilter) {
+    return deny(res, 'Akun pelanggan tidak aktif.')
+  }
+
+  const id = String(req.params.id)
+
+  const row = await prisma.portalRequest.findFirst({
+    where: {
+      id,
+      ...accessFilter,
+    },
+    include: requestInclude,
+  })
+
+  if (!row) {
+    return deny(res, 'Pesanan tidak ditemukan.', 404)
+  }
+
+  const accessError = checkRowAccess(req, actor, row)
+
+  if (accessError) {
+    return deny(res, accessError)
+  }
+
+  const views = await reconcileRequests([row])
+  const data = serialize(row, views, actor)
+
+  if (!data.canReorder) {
+    return res.status(409).json({
+      message: 'Pesanan ini belum dapat dipesan ulang.',
+    })
+  }
+
+  const result = await prepareReorder(req, row.items)
+
+  if (!result) {
+    return deny(res, 'Akun pelanggan tidak aktif.')
+  }
+
+  res.setHeader('Cache-Control', 'no-store')
+
+  return res.json({
+    data: {
+      orderId: row.id,
+      items: result.items,
+      unavailableItems: result.unavailableItems,
     },
   })
 }
