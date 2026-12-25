@@ -113,6 +113,7 @@ export const getSessions = async (
     orderBy: {
       createdAt: 'desc',
     },
+    take: 15,
   })
 
   res.setHeader('Cache-Control', 'no-store')

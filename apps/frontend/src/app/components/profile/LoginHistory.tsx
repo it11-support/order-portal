@@ -8,7 +8,7 @@ type Props = {
 const STATUS_LABEL = {
   active: 'Aktif',
   expired: 'Kedaluwarsa',
-  revoked: 'Dicabut',
+  revoked: 'Logout',
 }
 
 const LoginHistory = ({ profile }: Props) => {
