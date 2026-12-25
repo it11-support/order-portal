@@ -42,7 +42,7 @@ export const useCartDraft = (onResetPriceChanges: () => void) => {
 
     // Jika draft sudah aktif, langsung kembali ke katalog.
     if (activeDraftId === id) {
-      navigate('/')
+      navigate('/katalog')
       return
     }
 
@@ -71,7 +71,7 @@ export const useCartDraft = (onResetPriceChanges: () => void) => {
     toast.success('Draft dipilih sebagai keranjang aktif')
 
     // Pindah ke katalog produk
-    navigate('/')
+    navigate('/katalog')
   }
 
   const saveActiveDraft = async (send = false) => {

@@ -56,7 +56,7 @@ const ReorderButton = ({ orderId, canReorder = false, onAddItems }: ReorderButto
 
       setVisible(false)
       reset()
-      navigate('/')
+      navigate('/katalog')
     } catch {
       setSubmitError('Gagal menambahkan produk ke keranjang.')
     } finally {

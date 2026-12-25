@@ -65,7 +65,7 @@ export const useCustomerDashboard = () => {
         label: 'Belanja',
         description: 'Lihat katalog produk',
         icon: Package,
-        onClick: () => navigate('/'),
+        onClick: () => navigate('/katalog'),
         color: 'bg-blue-50 text-blue-600',
       },
       {

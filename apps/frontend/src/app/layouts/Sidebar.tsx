@@ -44,7 +44,7 @@ const Sidebar = () => {
       id: 'catalog',
       label: 'Katalog',
       icon: <Package size={18} />,
-      path: '/',
+      path: '/katalog',
     },
     {
       id: 'cart',

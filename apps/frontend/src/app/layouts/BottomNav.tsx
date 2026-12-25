@@ -31,7 +31,7 @@ const BottomNav = () => {
     {
       label: 'Katalog',
       icon: Package,
-      path: '/',
+      path: '/katalog',
     },
     {
       label: 'Cari',
