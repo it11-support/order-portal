@@ -1,6 +1,11 @@
 import { useCatalogProducts } from '@contexts'
 
-export const useCatalogInquiry = (isNonCustomer: boolean) => {
+export const useCatalogInquiry = (
+  isNonCustomer: boolean,
+  favoriteOnly = false,
+) => {
+  const filterFavorite = !isNonCustomer && favoriteOnly
+
   const {
     products: catalogProducts,
     loading: catalogLoading,
@@ -12,6 +17,7 @@ export const useCatalogInquiry = (isNonCustomer: boolean) => {
     isSuggestedResult,
   } = useCatalogProducts(
     isNonCustomer ? undefined : 'actual',
+    filterFavorite,
   )
 
   const {
@@ -23,7 +29,7 @@ export const useCatalogInquiry = (isNonCustomer: boolean) => {
     total: otherCatalogTotal,
     error: otherCatalogError,
     isSuggestedResult: isOtherSuggestedResult,
-  } = useCatalogProducts('pricelist')
+  } = useCatalogProducts('pricelist', filterFavorite)
 
   return {
     catalogProducts,

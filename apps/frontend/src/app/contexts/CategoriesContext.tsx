@@ -1,4 +1,4 @@
-﻿import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+﻿import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
 import useSWRInfinite from 'swr/infinite'
 
@@ -214,7 +214,7 @@ export const useAllProducts = (page = 1, pageSize = CATALOG_PAGE_SIZE) => {
   }
 }
 
-export const useCatalogProducts = (priceSource?: 'actual' | 'pricelist') => {
+export const useCatalogProducts = (priceSource?: 'actual' | 'pricelist', favoriteOnly = false) => {
   const { selectedCategory, search } = useCategories()
   const { user } = useAuth()
   const normalizedSearch = search.trim()
@@ -229,15 +229,25 @@ export const useCatalogProducts = (priceSource?: 'actual' | 'pricelist') => {
 
   const baseQuery = useMemo(() => {
     const params = new URLSearchParams()
+
     if (identity) params.set('viewer', identity)
+
     if (query.search?.trim()) {
       params.set('search', query.search.trim())
     } else if (query.category) {
       params.set('category', query.category)
     }
-    if (priceSource) params.set('priceSource', priceSource)
+
+    if (priceSource) {
+      params.set('priceSource', priceSource)
+    }
+
+    if (favoriteOnly) {
+      params.set('favoriteOnly', 'true')
+    }
+
     return params.toString()
-  }, [identity, query.search, query.category, priceSource])
+  }, [identity, query.search, query.category, priceSource, favoriteOnly])
 
   const getKey = useCallback(
     (pageIndex: number, previousPageData: CatalogProductResponse | null) => {
@@ -267,6 +277,7 @@ export const useCatalogProducts = (priceSource?: 'actual' | 'pricelist') => {
     isLoading,
     isValidating,
     error,
+    mutate,
   } = useSWRInfinite<CatalogProductResponse>(getKey, swrFetcher, {
     revalidateFirstPage: false,
     revalidateOnFocus: false,
@@ -276,10 +287,25 @@ export const useCatalogProducts = (priceSource?: 'actual' | 'pricelist') => {
     dedupingInterval: 2_000,
   })
 
+  const previousFavoriteOnly = useRef(favoriteOnly)
+
+  useEffect(() => {
+    if (!identity || searchPending) return
+
+    if (previousFavoriteOnly.current === favoriteOnly) return
+
+    previousFavoriteOnly.current = favoriteOnly
+
+    // Produk Lainnya tidak perlu direvalidasi.
+    if (priceSource === 'pricelist') return
+
+    void mutate()
+  }, [favoriteOnly, identity, searchPending, priceSource, mutate])
   const firstPage = searchPending ? undefined : pages?.[0]
   const lastPage = searchPending ? undefined : pages?.[pages.length - 1]
 
   const isSuggestedResult =
+    !favoriteOnly &&
     Boolean(query.search) &&
     (firstPage?.data?.length ?? 0) === 0 &&
     (firstPage?.suggestions?.length ?? 0) > 0
@@ -310,9 +336,9 @@ export const useCatalogProducts = (priceSource?: 'actual' | 'pricelist') => {
     isSuggestedResult ||
     Boolean(
       lastPage &&
-        (lastPage.data.length === 0 ||
-          (totalPages > 0 && pages!.length >= totalPages) ||
-          (totalPages === 0 && lastPage.data.length < CATALOG_PAGE_SIZE)),
+      (lastPage.data.length === 0 ||
+        (totalPages > 0 && pages!.length >= totalPages) ||
+        (totalPages === 0 && lastPage.data.length < CATALOG_PAGE_SIZE)),
     )
 
   const loadMore = useCallback(() => {

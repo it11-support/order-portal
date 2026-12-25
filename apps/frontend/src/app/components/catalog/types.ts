@@ -51,6 +51,8 @@ export type CatalogProductsProps = CatalogSectionData & {
   cart: CartItem[]
   catalogRef: RefObject<HTMLElement | null>
   otherProducts?: CatalogSectionData
+  favoriteOnly: boolean
+  onFavoriteOnlyChange: (value: boolean) => void
 }
 
 export type InquiryActionBarProps = {

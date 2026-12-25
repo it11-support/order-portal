@@ -4,6 +4,7 @@ import { CatalogAccessError, loadCatalog } from '@/services/categories/catalog'
 import { resolveCatalogPrices, filterAndSortProducts } from '@/services/categories/pricing'
 import { loadPriceChanges } from '@/services/categories/price-changes'
 import { serializeCatalogProducts } from '@/services/categories/serialize'
+import { attachFavoriteStatus, filterFavoriteProducts, loadFavoriteProductIds } from '@/services'
 
 type CatalogQuery = {
   search: string
@@ -50,6 +51,20 @@ export const getProductsByCategory = async (
 ): Promise<void> => {
   const query = parseCatalogQuery(req)
 
+  const favoriteOnly = req.query.favoriteOnly === 'true'
+
+  const userId =
+    req.user?.role.name === 'customer'
+      ? req.user.id
+      : null
+
+  if (favoriteOnly && userId === null) {
+    res.status(403).json({
+      message: 'Favorite products are only available for customers.',
+    })
+    return
+  }
+
   if (
     query.priceSource &&
     query.priceSource !== 'actual' &&
@@ -62,7 +77,10 @@ export const getProductsByCategory = async (
   }
 
   try {
-    const catalog = await loadCatalog(req, query)
+    const [catalog, favoriteIds] = await Promise.all([
+      loadCatalog(req, query),
+      loadFavoriteProductIds(userId),
+    ])
 
     const { prices, filtered } =
       await prepareCatalogProducts(
@@ -70,14 +88,23 @@ export const getProductsByCategory = async (
         query.priceSource,
       )
 
-    const total = filtered.length
+    const filteredProducts = filterFavoriteProducts(
+      filtered,
+      favoriteIds,
+      favoriteOnly,
+    )
+
+    const total = filteredProducts.length
     const offset = (query.page - 1) * query.pageSize
 
     const products = query.shouldPaginate
-      ? filtered.slice(offset, offset + query.pageSize)
-      : filtered
+      ? filteredProducts.slice(
+        offset,
+        offset + query.pageSize,
+      )
+      : filteredProducts
 
-    const data = products.length
+    const serialized = products.length
       ? serializeCatalogProducts(
         products,
         prices,
@@ -88,7 +115,13 @@ export const getProductsByCategory = async (
       )
       : []
 
+    const data =
+      userId !== null
+        ? attachFavoriteStatus(serialized, favoriteIds)
+        : serialized
+
     const shouldSuggest =
+      !favoriteOnly &&
       total === 0 &&
       query.page === 1 &&
       query.search.length >= 3 &&
@@ -115,14 +148,23 @@ export const getProductsByCategory = async (
           suggested.filtered.slice(0, 5)
 
         if (suggestedProducts.length) {
-          suggestions = serializeCatalogProducts(
-            suggestedProducts,
-            suggested.prices,
-            await loadPriceChanges(
-              suggestedCatalog.priceCustomerId,
+          const serializedSuggestions =
+            serializeCatalogProducts(
               suggestedProducts,
-            ),
-          )
+              suggested.prices,
+              await loadPriceChanges(
+                suggestedCatalog.priceCustomerId,
+                suggestedProducts,
+              ),
+            )
+
+          suggestions =
+            userId !== null
+              ? attachFavoriteStatus(
+                serializedSuggestions,
+                favoriteIds,
+              )
+              : serializedSuggestions
         }
       }
     }

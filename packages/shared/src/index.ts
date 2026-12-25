@@ -121,6 +121,7 @@ export interface Product {
   updatedAt: Date | string
   vatGroup?: string
   vatRate?: string
+  isFavorite?: boolean
 }
 
 /** One item whose price rose after the customer last saw it. */

@@ -1,12 +1,15 @@
 import type { Product } from '@repo/shared'
 import { QtyControl } from '../qty-control/QtyControl'
 import { formatRupiah } from '@/lib/formatCurrency'
-import { useCart } from '@/app/contexts'
+import { useAuth, useCart } from '@/app/contexts'
 import { ShoppingCart } from 'lucide-react'
+import FavoriteButton from './FavoriteButton'
+import { useFavoriteProduct } from './hooks/useFavoriteProduct'
 
 type ProductRowProps = {
   product: Product
   onContactSales?: (product: Product) => void
+  showFavorite?: boolean
 }
 
 type ProductPriceInfo = Product & {
@@ -17,8 +20,11 @@ type ProductPriceInfo = Product & {
   priceIncreased?: boolean
 }
 
-const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
+const ProductRow = ({ product, onContactSales, showFavorite = true }: ProductRowProps) => {
   const { getQty } = useCart()
+  const { isCustomer } = useAuth()
+
+  const { toggleFavorite, isUpdating, error: favoriteError } = useFavoriteProduct()
 
   const qty = getQty(product.itemCode)
   const existing = qty > 0
@@ -64,7 +70,7 @@ const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
       : null
 
   return (
-    <div className="flex items-center gap-3 py-3">
+    <div className="flex items-stretch gap-3 py-3">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold leading-snug text-foreground">{product.itemName}</p>
 
@@ -113,8 +119,25 @@ const ProductRow = ({ product, onContactSales }: ProductRowProps) => {
           </div>
         )}
       </div>
+      <div className="flex shrink-0 flex-col items-end justify-between gap-2">
+        {isCustomer && showFavorite && (
+          <FavoriteButton
+            isFavorite={product.isFavorite ?? false}
+            isLoading={isUpdating}
+            onToggle={() => void toggleFavorite(product)}
+          />
+        )}
 
-      <QtyControl product={product} onContactSales={onContactSales} listMode />
+        <div className="flex flex-1 items-center">
+          <QtyControl product={product} onContactSales={onContactSales} listMode />
+        </div>
+
+        {favoriteError && (
+          <span role="alert" className="text-[10px] text-red-500">
+            {favoriteError}
+          </span>
+        )}
+      </div>
     </div>
   )
 }

@@ -37,6 +37,7 @@ model User {
   requestsCreated PortalRequest[] @relation("PortalRequestCreator")
   authVersion     Int             @default(0) @map("auth_version")
   sessions UserSession[]
+  favoriteProducts FavoriteProduct[]
 
   @@index([username])
   @@index([roleId])
@@ -374,11 +375,24 @@ model Product {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   customerPrices CustomerItemPrice[]
+  favorites FavoriteProduct[]
 
   @@index([productGroupCode])
   @@index([productCategory])
   @@index([isActive])
   @@map("products")
+}
+model FavoriteProduct {
+  userId    Int
+  productId BigInt
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([productId])
+  @@map("favorite_products")
 }
 
 model PortalRequest {

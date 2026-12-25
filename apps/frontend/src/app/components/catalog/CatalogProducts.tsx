@@ -1,4 +1,4 @@
-import { ChevronDown, PackageSearch, ShoppingBag } from 'lucide-react'
+import { ChevronDown, Heart, PackageSearch, ShoppingBag } from 'lucide-react'
 
 import { Loader, ProductList } from '@components'
 import type { CatalogProductsProps, CatalogSectionData } from './types'
@@ -7,6 +7,8 @@ type CatalogSectionProps = CatalogSectionData & {
   title: string
   description: string
   cart: CatalogProductsProps['cart']
+  favoriteOnly?: boolean
+  showFavorite?: boolean
 }
 
 const CatalogSection = ({
@@ -20,6 +22,8 @@ const CatalogSection = ({
   loadMore,
   cart,
   isSuggestedResult,
+  favoriteOnly = false,
+  showFavorite = true,
 }: CatalogSectionProps) => {
   return (
     <div className="space-y-5">
@@ -45,17 +49,25 @@ const CatalogSection = ({
         <Loader label="Memuat produk..." className="py-8" />
       ) : products.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-secondary/20 px-5 py-8 text-center">
-          <PackageSearch size={24} className="mx-auto mb-3 text-muted-foreground" />
+          {favoriteOnly ? (
+            <Heart size={24} className="mx-auto mb-3 text-muted-foreground" />
+          ) : (
+            <PackageSearch size={24} className="mx-auto mb-3 text-muted-foreground" />
+          )}
 
-          <h3 className="text-sm font-semibold">Tidak ada produk</h3>
+          <h3 className="text-sm font-semibold">
+            {favoriteOnly ? 'Tidak ada produk favorit' : 'Tidak ada produk'}
+          </h3>
 
           <p className="mt-1 text-xs text-muted-foreground">
-            Tidak ada produk tersedia pada kategori ini.
+            {favoriteOnly
+              ? 'Tidak ada produk favorit yang sesuai dengan filter ini.'
+              : 'Tidak ada produk tersedia pada kategori ini.'}
           </p>
         </div>
       ) : (
         <>
-          <ProductList products={products} cart={cart} />
+          <ProductList products={products} cart={cart} showFavorite={showFavorite} />
 
           {!reachingEnd && !isSuggestedResult && (
             <div className="flex items-center gap-4">
@@ -92,15 +104,51 @@ const CatalogProducts = ({
   catalogRef,
   isSuggestedResult,
   otherProducts,
+  favoriteOnly,
+  onFavoriteOnlyChange,
 }: CatalogProductsProps) => {
   return (
     <section ref={catalogRef} id="catalog-products" className="space-y-8 scroll-mt-6">
+      {isCustomer && (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={!favoriteOnly}
+            onClick={() => onFavoriteOnlyChange(false)}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
+              !favoriteOnly
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-white text-muted-foreground hover:bg-secondary'
+            }`}
+          >
+            <ShoppingBag size={15} />
+            Semua Produk
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={favoriteOnly}
+            onClick={() => onFavoriteOnlyChange(true)}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
+              favoriteOnly
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-white text-muted-foreground hover:bg-secondary'
+            }`}
+          >
+            <Heart size={15} fill={favoriteOnly ? 'currentColor' : 'none'} />
+            Favorit
+          </button>
+        </div>
+      )}
+
       <CatalogSection
-        title={isCustomer ? 'Riwayat Pembelian' : 'Produk'}
+        title={favoriteOnly ? 'Produk Favorit' : isCustomer ? 'Riwayat Pembelian' : 'Produk'}
         description={
-          isCustomer
-            ? 'Harga berdasarkan transaksi customer'
-            : 'Semua produk sesuai kategori atau pencarian'
+          favoriteOnly
+            ? 'Produk favorit Anda'
+            : isCustomer
+              ? 'Harga berdasarkan transaksi customer'
+              : 'Semua produk sesuai kategori atau pencarian'
         }
         products={products}
         loading={loading}
@@ -110,15 +158,18 @@ const CatalogProducts = ({
         loadMore={loadMore}
         cart={cart}
         isSuggestedResult={isSuggestedResult}
+        favoriteOnly={favoriteOnly}
       />
 
-      {isCustomer && otherProducts && (
-        <div className=" pt-2">
+      {isCustomer && !favoriteOnly && otherProducts && (
+        <div className="pt-2">
           <CatalogSection
             {...otherProducts}
             title="Produk Lainnya"
             description="Produk yang belum pernah dibeli"
             cart={cart}
+            favoriteOnly={favoriteOnly}
+            showFavorite={false}
           />
         </div>
       )}

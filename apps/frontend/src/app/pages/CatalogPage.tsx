@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Shell } from '@layouts'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth, useCategories } from '@contexts'
@@ -10,13 +11,14 @@ import CatalogProducts from '@components/catalog/CatalogProducts'
 import CartActionBar from '@components/catalog/CartActionBar'
 import { useCatalogDrafts } from '@components/catalog/hooks/useCatalogDrafts'
 import { useCatalogInquiry } from '@components/catalog/hooks/useCatalogInquiry'
-import { useEffect } from 'react'
 
 const CatalogPage = () => {
   const { user: currentUser, isAdmin, isSalesAdmin, isCustomer } = useAuth()
 
   const navigate = useNavigate()
   const isNonCustomer = isAdmin || isSalesAdmin
+
+  const [favoriteOnly, setFavoriteOnly] = useState(false)
 
   const { search, setSearch, error: categoriesError } = useCategories()
 
@@ -48,7 +50,8 @@ const CatalogPage = () => {
     catalogError,
     isSuggestedResult,
     otherProducts,
-  } = useCatalogInquiry(isNonCustomer)
+  } = useCatalogInquiry(isNonCustomer, isCustomer && favoriteOnly)
+
   const [searchParams, setSearchParams] = useSearchParams()
   const draftId = searchParams.get('draftId')
 
@@ -116,6 +119,8 @@ const CatalogPage = () => {
           catalogRef={catalogRef}
           isSuggestedResult={isSuggestedResult}
           otherProducts={otherProducts}
+          favoriteOnly={isCustomer && favoriteOnly}
+          onFavoriteOnlyChange={setFavoriteOnly}
         />
 
         {isCustomer && <ActiveCartList />}

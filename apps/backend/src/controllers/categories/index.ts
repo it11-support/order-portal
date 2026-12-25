@@ -6,3 +6,4 @@ export {
   reorderCategories,
 } from './crud'
 export { getProductsByCategory } from './products'
+export * from './favoriteController'

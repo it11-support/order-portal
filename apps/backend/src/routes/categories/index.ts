@@ -6,6 +6,8 @@ import {
   deleteCategory,
   reorderCategories,
   getProductsByCategory,
+  addFavorite,
+  removeFavorite,
 } from '@controllers'
 import { requireAuth, requireAdmin, requireAuthOrIntegration } from '@auth'
 
@@ -17,5 +19,9 @@ router.put('/:id', requireAuth, requireAdmin, updateCategory)
 router.delete('/:id', requireAuth, requireAdmin, deleteCategory)
 router.put('/reorder/batch', requireAuth, requireAdmin, reorderCategories)
 router.get('/products', requireAuthOrIntegration('products:read'), getProductsByCategory)
+router.put('/products/:productId/favorite', requireAuth, addFavorite)
+
+router.delete('/products/:productId/favorite', requireAuth, removeFavorite)
+
 
 export default router
