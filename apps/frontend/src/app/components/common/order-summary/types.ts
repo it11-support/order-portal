@@ -8,6 +8,8 @@ export type SummaryLine = {
     itemCode: string
     itemName: string
     salesUnit?: string | null
+    purchaseUnit?: string | null
+    purchasePackSize?: number | null
   }
   qty: number
   discountOverride?: number

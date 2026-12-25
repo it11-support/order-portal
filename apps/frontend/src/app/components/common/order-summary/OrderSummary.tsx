@@ -13,6 +13,8 @@ import {
 import { formatRupiah } from '@/lib/formatCurrency'
 import type { OrderSummaryProps } from './types'
 
+type UnitMode = 'sales' | 'purchase'
+
 const OrderSummary = ({
   lines,
   totals,
@@ -28,12 +30,13 @@ const OrderSummary = ({
 }: OrderSummaryProps) => {
   const [expanded, setExpanded] = useState(false)
   const [minimized, setMinimized] = useState(false)
+  const [unitModes, setUnitModes] = useState<Record<string, UnitMode>>({})
   const contentId = useId()
   const notesId = useId()
 
   const isEmpty = lines.length === 0
 
-  const { totalQty, grossSubtotal, discountAmount, vatAmount, total } = totals
+  const { grossSubtotal, discountAmount, vatAmount, total } = totals
 
   const clearLabel = isSavedDraft ? 'Hapus Draft' : 'Kosongkan'
 
@@ -79,9 +82,7 @@ const OrderSummary = ({
               {isSavedDraft ? 'Draft Aktif' : 'Order Baru'}
             </p>
 
-            <p className="text-xs text-muted-foreground">
-              {lines.length} produk · {totalQty} unit
-            </p>
+            <p className="text-xs text-muted-foreground">{lines.length} produk</p>
           </div>
         </div>
 
@@ -117,9 +118,7 @@ const OrderSummary = ({
                 {isSavedDraft ? 'Draft Aktif' : 'Order Baru'}
               </h3>
 
-              <p className="text-xs text-muted-foreground">
-                {lines.length} produk · {totalQty} unit
-              </p>
+              <p className="text-xs text-muted-foreground">{lines.length} produk</p>
 
               {!expanded && notes.trim() && (
                 <p className="mt-0.5 truncate text-[11px] text-slate-500">{notes}</p>
@@ -173,6 +172,47 @@ const OrderSummary = ({
               const hasOverride = line.discountOverride !== undefined
 
               const hasVat = vatRate > 0
+
+              const salesUnit = product.salesUnit || 'PCS'
+              const purchaseUnit = product.purchaseUnit
+              const purchasePackSize = Number(product.purchasePackSize ?? 1)
+
+              const canConvert =
+                Boolean(purchaseUnit) &&
+                purchaseUnit !== salesUnit &&
+                Number.isFinite(purchasePackSize) &&
+                purchasePackSize > 0
+
+              const canUsePurchaseUnit =
+                canConvert && qty > 0 && Number.isInteger(qty / purchasePackSize)
+
+              const preferredUnit =
+                unitModes[itemCode] ?? (canUsePurchaseUnit ? 'purchase' : 'sales')
+
+              const unitMode: UnitMode =
+                preferredUnit === 'purchase' && canUsePurchaseUnit ? 'purchase' : 'sales'
+
+              const factor = unitMode === 'purchase' ? purchasePackSize : 1
+              const displayQty = qty / factor
+
+              const handleUnitChange = async (nextUnit: UnitMode) => {
+                if (disabled || (nextUnit === 'purchase' && !canConvert)) return
+
+                if (nextUnit === 'purchase') {
+                  const purchaseQty = Math.max(1, Math.round(qty / purchasePackSize))
+                  const nextQty = purchaseQty * purchasePackSize
+
+                  if (nextQty !== qty) {
+                    await handleSetQty(itemCode, nextQty)
+                  }
+                }
+
+                setUnitModes((prev) => ({
+                  ...prev,
+                  [itemCode]: nextUnit,
+                }))
+              }
+
               return (
                 <div key={itemCode} className="px-4 py-3">
                   <div className="flex items-start gap-3">
@@ -224,34 +264,62 @@ const OrderSummary = ({
                   </div>
 
                   {/* Quantity and subtotal */}
-                  <div className="mt-3 flex items-center justify-between pl-8">
-                    <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white">
-                      <button
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => void handleSetQty(itemCode, qty - 1)}
-                        aria-label={`Kurangi ${product.itemName}`}
-                        className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-50"
-                      >
-                        <Minus size={14} />
-                      </button>
+                  <div className="mt-3 flex flex-wrap items-start justify-between gap-2 pl-8">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="inline-flex shrink-0 items-center overflow-hidden rounded-md border border-slate-300 bg-white">
+                          <button
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => void handleSetQty(itemCode, Math.max(0, qty - factor))}
+                            aria-label={`Kurangi ${product.itemName}`}
+                            className="flex h-7 w-6 cursor-pointer items-center justify-center text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:w-8"
+                          >
+                            <Minus size={13} />
+                          </button>
 
-                      <span className="flex h-8 min-w-9 items-center justify-center border-x border-slate-300 px-2 text-xs font-bold tabular-nums text-slate-900">
-                        {qty}
-                      </span>
+                          <span className="flex h-7 min-w-9 items-center justify-center border-x border-slate-300 px-1.5 text-xs font-bold tabular-nums text-slate-900 sm:h-8 sm:px-2">
+                            {displayQty.toLocaleString('id-ID', { maximumFractionDigits: 6 })}
+                          </span>
 
-                      <button
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => void handleSetQty(itemCode, qty + 1)}
-                        aria-label={`Tambah ${product.itemName}`}
-                        className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-50"
-                      >
-                        <Plus size={14} />
-                      </button>
+                          <button
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => void handleSetQty(itemCode, qty + factor)}
+                            aria-label={`Tambah ${product.itemName}`}
+                            className="flex h-7 w-6 cursor-pointer items-center justify-center text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:w-8"
+                          >
+                            <Plus size={13} />
+                          </button>
+                        </div>
+
+                        {canConvert ? (
+                          <select
+                            value={unitMode}
+                            disabled={disabled}
+                            aria-label={`Satuan ${product.itemName}`}
+                            onChange={(event) =>
+                              void handleUnitChange(event.target.value as UnitMode)
+                            }
+                            className="h-7 cursor-pointer rounded-md border border-slate-300 bg-white px-1.5 text-[11px] font-semibold text-slate-700 outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:px-2 sm:text-xs"
+                          >
+                            <option value="sales">{salesUnit}</option>
+                            <option value="purchase">{purchaseUnit}</option>
+                          </select>
+                        ) : (
+                          <span className="text-xs text-slate-500">{salesUnit}</span>
+                        )}
+                      </div>
+
+                      {unitMode === 'purchase' && (
+                        <p className="text-[10px] text-slate-500">
+                          Setara {qty.toLocaleString('id-ID', { maximumFractionDigits: 6 })}{' '}
+                          {salesUnit}
+                        </p>
+                      )}
                     </div>
 
-                    <div className="text-right">
+                    <div className="ml-auto shrink-0 text-right">
                       <span className="text-sm font-bold tabular-nums text-slate-900">
                         {formatRupiah(subtotal)}
                       </span>
@@ -271,11 +339,6 @@ const OrderSummary = ({
           {/* Pricing summary */}
           <div className="border-t border-border bg-slate-50 px-4 py-4">
             <div className="space-y-2 text-xs text-slate-600">
-              <div className="flex items-center justify-between">
-                <span>Total unit</span>
-                <span className="font-semibold tabular-nums">{totalQty}</span>
-              </div>
-
               <div className="flex items-center justify-between">
                 <span>Subtotal</span>
                 <span className="font-medium tabular-nums">{formatRupiah(grossSubtotal)}</span>
