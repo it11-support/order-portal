@@ -1,4 +1,4 @@
-import { ChevronDown, Heart, PackageSearch, ShoppingBag } from 'lucide-react'
+import { ChevronDown, PackageSearch, ShoppingBag, Star } from 'lucide-react'
 
 import { Loader, ProductList } from '@components'
 import type { CatalogProductsProps, CatalogSectionData } from './types'
@@ -50,9 +50,9 @@ const CatalogSection = ({
       ) : products.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-secondary/20 px-5 py-8 text-center">
           {favoriteOnly ? (
-            <Heart size={24} className="mx-auto mb-3 text-muted-foreground" />
+            <Star size={15} className="mx-auto mb-3 text-muted-foreground" />
           ) : (
-            <PackageSearch size={24} className="mx-auto mb-3 text-muted-foreground" />
+            <PackageSearch size={15} className="mx-auto mb-3 text-muted-foreground" />
           )}
 
           <h3 className="text-sm font-semibold">
@@ -135,7 +135,7 @@ const CatalogProducts = ({
                 : 'border-border bg-white text-muted-foreground hover:bg-secondary'
             }`}
           >
-            <Heart size={15} fill={favoriteOnly ? 'currentColor' : 'none'} />
+            <Star size={15} fill={favoriteOnly ? 'currentColor' : 'none'} />
             Favorit
           </button>
         </div>

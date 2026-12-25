@@ -1,4 +1,4 @@
-import { Heart } from 'lucide-react'
+import { Star } from 'lucide-react'
 
 type FavoriteButtonProps = {
   isFavorite?: boolean
@@ -31,11 +31,11 @@ const FavoriteButton = ({
         cursor-pointer disabled:cursor-wait disabled:opacity-50
         ${
           isFavorite
-            ? 'text-red-500 hover:bg-red-50'
-            : 'text-muted-foreground hover:bg-secondary hover:text-red-500'
+            ? 'text-amber-500 hover:bg-amber-50'
+            : 'text-muted-foreground hover:bg-secondary hover:text-amber-500'
         }`}
     >
-      <Heart size={18} strokeWidth={1.8} fill={isFavorite ? 'currentColor' : 'none'} />
+      <Star size={15} strokeWidth={1.8} fill={isFavorite ? 'currentColor' : 'none'} />
     </button>
   )
 }
