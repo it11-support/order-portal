@@ -27,13 +27,18 @@ const updateCatalogResponse = (
   response: CatalogResponse,
   productId: string,
   isFavorite: boolean,
+  favoriteOnly = false,
 ): CatalogResponse => {
   const updateProducts = (products: Product[]) =>
-    products.map((product) =>
-      String(product.id) === productId
-        ? { ...product, isFavorite }
-        : product,
-    )
+    products
+      .map((product) =>
+        String(product.id) === productId
+          ? { ...product, isFavorite }
+          : product,
+      )
+      .filter(
+        (product) => !favoriteOnly || product.isFavorite,
+      )
 
   return {
     ...response,
@@ -72,8 +77,15 @@ export const useFavoriteProduct = () => {
     isFavorite: boolean,
   ) => {
     await Promise.all(
-      keys.map((key) =>
-        mutate<CatalogResponse | CatalogResponse[]>(
+      keys.map((key) => {
+        const params = new URLSearchParams(
+          key.slice(key.indexOf('?') + 1),
+        )
+
+        const favoriteOnly =
+          params.get('favoriteOnly') === 'true'
+
+        return mutate<CatalogResponse | CatalogResponse[]>(
           key,
           (current) => {
             if (!current) return current
@@ -84,6 +96,7 @@ export const useFavoriteProduct = () => {
                   page,
                   productId,
                   isFavorite,
+                  favoriteOnly,
                 ),
               )
             }
@@ -92,11 +105,12 @@ export const useFavoriteProduct = () => {
               current,
               productId,
               isFavorite,
+              favoriteOnly,
             )
           },
           { revalidate: false },
-        ),
-      ),
+        )
+      }),
     )
   }
 
