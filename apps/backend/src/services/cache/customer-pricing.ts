@@ -19,10 +19,16 @@ export const getCachedCustomerPrices = async (
         select: {
           itemCode: true,
           price: true,
+          finalPrice: true,
           currency: true,
+          vatGroup: true,
+          vatRate: true,
           discountApplied: true,
-          lastInvoiceDate: true,
           discountSource: true,
+          lastInvoicePrice: true,
+          lastInvoiceFinalPrice: true,
+          lastInvoiceBasePrice: true,
+          lastInvoiceDate: true,
         },
       })
 
@@ -36,11 +42,17 @@ export const getCachedCustomerPrices = async (
         resolved.set(row.itemCode, {
           itemCode: row.itemCode,
           price,
+          finalPrice: toNumber(row.finalPrice),
           currency: row.currency ?? null,
+          vatGroup: row.vatGroup ?? null,
+          vatRate: toNumber(row.vatRate),
           source: 'actual',
           discountApplied: toNumber(row.discountApplied) ?? 0,
-          lastInvoiceDate: row.lastInvoiceDate?.toISOString() ?? null,
           discountSource: row.discountSource ?? null,
+          lastInvoicePrice: toNumber(row.lastInvoicePrice),
+          lastInvoiceFinalPrice: toNumber(row.lastInvoiceFinalPrice),
+          lastInvoiceBasePrice: toNumber(row.lastInvoiceBasePrice),
+          lastInvoiceDate: row.lastInvoiceDate?.toISOString() ?? null,
         })
       }
 

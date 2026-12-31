@@ -40,21 +40,10 @@ export const SalesProductRow = memo(
   }: SalesProductRowProps) => {
     const existing = qty > 0
 
-    const currentPrice = product.price
-    const discountPercent = Number(product.discountApplied ?? 0)
+    const currentPrice = Number(product.price ?? 0)
     const vatRate = Number(product.vatRate ?? 0)
-
-    const hasPrice =
-      typeof currentPrice === 'number' && Number.isFinite(currentPrice) && currentPrice > 0
-
-    const discounted = discountPercent > 0 && discountPercent < 100
-
-    const basePrice = hasPrice
-      ? discounted
-        ? currentPrice / (1 - discountPercent / 100)
-        : currentPrice
-      : null
-
+    const finalPrice = Number(product.finalPrice ?? currentPrice * (1 + vatRate / 100))
+    const hasPrice = Number.isFinite(finalPrice) && finalPrice > 0
     const lastInvoicePrice = product.lastInvoicePrice
 
     const showLastInvoicePrice =
@@ -85,28 +74,19 @@ export const SalesProductRow = memo(
 
         <div className="mt-2 flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            {basePrice !== null ? (
+            {hasPrice ? (
               <>
-                <p
-                  className={`text-sm font-bold tabular-nums text-slate-900 ${
-                    discounted ? 'line-through' : ''
-                  }`}
-                >
-                  {formatRupiah(basePrice)}
-                  {product.salesUnit ? ` / ${product.salesUnit}` : ''}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-slate-900">
+                    {formatRupiah(finalPrice)}
+                    {product.salesUnit ? ` / ${product.salesUnit}` : ''}
+                  </span>                 
+                </div>
 
-                {discounted && (
-                  <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-900">
-                      {formatRupiah(currentPrice)}
-                      {product.salesUnit ? ` / ${product.salesUnit}` : ''}
-                    </span>
-
-                    <span className="text-[11px] font-medium text-green-600">
-                      -{discountPercent}%
-                    </span>
-                  </div>
+                {vatRate > 0 && (
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">
+                    Termasuk PPN {vatRate}%
+                  </p>
                 )}
 
                 {showLastInvoicePrice && (
@@ -116,14 +96,10 @@ export const SalesProductRow = memo(
                   </p>
                 )}
 
-                {vatRate > 0 && (
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">
-                    Belum termasuk PPN {vatRate}%
-                  </p>
-                )}
                 {existing && (
                   <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
                     <ShoppingCart size={12} className="shrink-0" />
+
                     <span>
                       {qty.toLocaleString('id-ID')} {product.salesUnit || 'unit'} dalam keranjang
                     </span>

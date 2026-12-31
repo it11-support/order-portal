@@ -4,6 +4,7 @@ type DraftProduct = {
   price?: number | null
   currency?: string | null
   priceSource?: string | null
+  finalPrice?: number | null
   discountApplied?: number | null
 }
 
@@ -14,6 +15,9 @@ type DraftItem<T extends DraftProduct> = {
   currency?: string | null
   priceSource?: string | null
   discountOverride?: number | null
+  finalPrice?: number | null
+  lineTotal?: number | null
+  discountApplied?: number | null
 }
 
 export const mapDraftItemsToCart = <T extends DraftProduct>(
@@ -26,21 +30,37 @@ export const mapDraftItemsToCart = <T extends DraftProduct>(
   items.flatMap((item) => {
     if (item.product?.itemCode == null) return []
 
+    const qty = Math.max(1, item.qty ?? 1)
     const discountOverride = item.discountOverride ?? undefined
+
+    const finalPrice =
+      item.finalPrice ??
+      item.product.finalPrice ??
+      (item.lineTotal != null ? item.lineTotal / qty : null)
 
     return [
       {
         product: {
           ...item.product,
+
           itemCode: String(item.product.itemCode),
-          price:
-            discountOverride !== undefined
-              ? item.product.price ?? null
-              : item.price ?? item.product.price ?? null,
+
+          price: item.price ?? item.product.price ?? null,
+
+          finalPrice,
+
           currency: item.currency ?? item.product.currency ?? null,
-          priceSource: item.priceSource ?? item.product.priceSource ?? null,
+
+          priceSource:
+            item.priceSource ?? item.product.priceSource ?? null,
+
+          discountApplied:
+            item.discountApplied ??
+            item.product.discountApplied ??
+            null,
         },
-        qty: Math.max(1, item.qty ?? 1),
+
+        qty,
         discountOverride,
       },
     ]

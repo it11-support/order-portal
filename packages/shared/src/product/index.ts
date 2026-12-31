@@ -23,12 +23,14 @@ export interface Product {
   currentPrice?: number | null
   /** Effective net price for the viewing customer. Null when no price is set. */
   price?: number | null
+  finalPrice?: number | null
+  lastInvoiceFinalPrice?: number | null
+  vatGroup?: string | null
+  vatRate?: number | null
   currency?: string | null
   /** actual = this customer's last invoice price, pricelist = never bought it yet. */
   priceSource?: 'actual' | 'pricelist' | null
   createdAt: Date | string
   updatedAt: Date | string
-  vatGroup?: string
-  vatRate?: string
   isFavorite?: boolean
 }

@@ -10,22 +10,74 @@ export const serializeCatalogProducts = (
 ) => {
   return products.map((product) => {
     const resolved = prices.get(product.itemCode)
-    const change = changes.get(normalizeItemCode(product.itemCode))
+
+    const change = changes.get(
+      normalizeItemCode(product.itemCode),
+    )
+
     const catalogPrice = asFiniteNumber(resolved?.price)
+
+    const finalPrice = asFiniteNumber(
+      resolved?.finalPrice,
+    )
+
+    const lastInvoiceFinalPrice = asFiniteNumber(
+      resolved?.lastInvoiceFinalPrice,
+    )
+
     return {
       ...product,
-      price: catalogPrice === null ? null : round6(catalogPrice),
+
+      // Pricing
+      price:
+        catalogPrice === null
+          ? null
+          : round6(catalogPrice),
+
+      finalPrice,
       currency: resolved?.currency ?? null,
       priceSource: resolved?.source ?? null,
+
+      // VAT
+      vatGroup: resolved?.vatGroup ?? null,
+      vatRate: resolved?.vatRate ?? null,
+
+      // Invoice history
       lastInvoice: change?.lastInvoice ?? null,
-      lastInvoiceDate: change?.lastInvoiceDate ?? null,
-      lastInvoicePrice: change?.lastInvoicePrice ?? null,
-      lastInvoiceBasePrice: change?.lastInvoiceBasePrice ?? null,
+
+      lastInvoiceDate:
+        resolved?.lastInvoiceDate ??
+        change?.lastInvoiceDate ??
+        null,
+
+      lastInvoicePrice:
+        resolved?.lastInvoicePrice ??
+        change?.lastInvoicePrice ??
+        null,
+
+      lastInvoiceBasePrice:
+        resolved?.lastInvoiceBasePrice ??
+        change?.lastInvoiceBasePrice ??
+        null,
+
+      lastInvoiceFinalPrice,
+
+      // Discount
+      discountApplied:
+        resolved?.discountApplied ??
+        change?.discountApplied ??
+        null,
+
+      discountSource:
+        resolved?.discountSource ??
+        change?.discountSource ??
+        null,
+
+      // Legacy price changes
       currentPrice: change?.currentPrice ?? null,
-      discountApplied: change?.discountApplied ?? null,
-      discountSource: change?.discountSource ?? null,
       priceDifference: change?.priceDifference ?? null,
-      priceIncreasePercent: change?.priceIncreasePercent ?? null,
+      priceIncreasePercent:
+        change?.priceIncreasePercent ?? null,
       priceIncreased: change?.priceIncreased ?? false,
     }
   })

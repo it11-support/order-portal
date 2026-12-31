@@ -36,7 +36,7 @@ const OrderSummary = ({
 
   const isEmpty = lines.length === 0
 
-  const { grossSubtotal, discountAmount, vatAmount, total } = totals
+  const { total } = totals
 
   const clearLabel = isSavedDraft ? 'Hapus Draft' : 'Kosongkan'
 
@@ -165,13 +165,11 @@ const OrderSummary = ({
 
               const itemCode = product.itemCode
 
-              const { unitPrice, effectiveDiscount, subtotal, vatRate, vatAmount } = pricing
+              const { total: lineTotal } = pricing
 
-              const hasDiscount = effectiveDiscount !== 0
+              const finalUnitPrice = qty > 0 ? lineTotal / qty : 0
 
               const hasOverride = line.discountOverride !== undefined
-
-              const hasVat = vatRate > 0
 
               const salesUnit = product.salesUnit || 'PCS'
               const purchaseUnit = product.purchaseUnit
@@ -227,22 +225,8 @@ const OrderSummary = ({
 
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="text-[11px] font-medium text-slate-600">
-                          {formatRupiah(unitPrice)} / {product.salesUnit || 'unit'}
+                          {formatRupiah(finalUnitPrice)} / {product.salesUnit || 'unit'}
                         </span>
-
-                        {hasDiscount && (
-                          <span
-                            className={`text-[11px] font-medium ${
-                              effectiveDiscount > 0 ? 'text-emerald-600' : 'text-amber-600'
-                            }`}
-                          >
-                            {effectiveDiscount > 0 ? '-' : '+'}
-                            {Math.abs(effectiveDiscount).toLocaleString('id-ID', {
-                              maximumFractionDigits: 2,
-                            })}
-                            %
-                          </span>
-                        )}
 
                         {hasOverride && (
                           <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
@@ -321,14 +305,8 @@ const OrderSummary = ({
 
                     <div className="ml-auto shrink-0 text-right">
                       <span className="text-sm font-bold tabular-nums text-slate-900">
-                        {formatRupiah(subtotal)}
+                        {formatRupiah(pricing.total)}
                       </span>
-
-                      {hasVat && (
-                        <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
-                          + PPN {vatRate}% ({formatRupiah(vatAmount)})
-                        </p>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -337,37 +315,9 @@ const OrderSummary = ({
           </div>
 
           {/* Pricing summary */}
-          <div className="border-t border-border bg-slate-50 px-4 py-4">
-            <div className="space-y-2 text-xs text-slate-600">
-              <div className="flex items-center justify-between">
-                <span>Subtotal</span>
-                <span className="font-medium tabular-nums">{formatRupiah(grossSubtotal)}</span>
-              </div>
-
-              {Math.abs(discountAmount) > 0.000001 && (
-                <div className="flex items-center justify-between">
-                  <span>{discountAmount > 0 ? 'Diskon' : 'Markup'}</span>
-
-                  <span
-                    className={`font-medium tabular-nums ${
-                      discountAmount > 0 ? 'text-emerald-600' : 'text-amber-600'
-                    }`}
-                  >
-                    {discountAmount > 0 ? '-' : '+'}
-                    {formatRupiah(Math.abs(discountAmount))}
-                  </span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between">
-                <span>PPN</span>
-                <span className="font-medium tabular-nums">{formatRupiah(vatAmount)}</span>
-              </div>
-            </div>
-
+          <div className=" bg-slate-50 px-4 py-4">            
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
               <span className="text-sm font-bold text-slate-800">Total pesanan</span>
-
               <span className="text-lg font-extrabold tabular-nums tracking-tight text-slate-900">
                 {formatRupiah(total)}
               </span>

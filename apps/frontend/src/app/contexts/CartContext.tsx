@@ -11,13 +11,13 @@ type CartContextType = {
   cart: CartItem[]
   setCart: Dispatch<SetStateAction<CartItem[]>>
   getQty: (itemCode: string) => number
-  setQty: (product: Product, qty: number) => void
+  setQty: (product: Product, qty: number, refreshPrice?: boolean) => void
   increase: (product: Product) => void
   decrease: (product: Product) => void
   remove: (itemCode: string) => Promise<void>
   cartCount: number
   cartQty: number
-  onQtyChange: (product: Product, qty: number) => void
+  onQtyChange: (product: Product, qty: number, refreshPrice?: boolean) => void
 }
 
 const CartContext = createContext<CartContextType | null>(null)
@@ -36,6 +36,14 @@ const normalizeCart = (items: CartItem[]): CartItem[] => {
   return [...byItemCode.values()]
 }
 
+const getFinalPrice = (product: Product): number | null => {
+  if (product.finalPrice == null) return null
+
+  const price = Number(product.finalPrice)
+
+  return Number.isFinite(price) && price > 0 ? price : null
+}
+
 export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const { user, isCustomer } = useAuth()
   const { editingDraftId, setEditingDraftId } = useActiveDraft()
@@ -44,7 +52,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const identity = user ? `${user.role.name}:${user.id}` : ''
   const [items, setItems] = useState<CartItem[]>([])
   const [owner, setOwner] = useState(identity)
- 
+
   const cart = isCustomer && owner === identity ? items : []
 
   useEffect(() => {
@@ -61,7 +69,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const getQty = (itemCode: string) =>
     cart.find((item) => productKey(item.product.itemCode) === productKey(itemCode))?.qty ?? 0
 
-  const setQty = (product: Product, qty: number) => {
+  const setQty = (product: Product, qty: number, refreshPrice = false) => {
     if (!Number.isFinite(qty) || cancellingDraft.current) return
 
     const key = productKey(product.itemCode)
@@ -72,18 +80,51 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     }
 
     setCart((previous) => {
-      const exists = previous.some((item) => productKey(item.product.itemCode) === key)
+      const existing = previous.find((item) => productKey(item.product.itemCode) === key)
 
-      if (exists) {
-        return previous.map((item) =>
-          productKey(item.product.itemCode) === key ? { ...item, qty } : item,
-        )
+      const finalPrice = getFinalPrice(product)
+
+      if (existing) {
+        return previous.map((item) => {
+          if (productKey(item.product.itemCode) !== key) {
+            return item
+          }
+
+          if (refreshPrice && finalPrice !== null) {
+            return {
+              ...item,
+              product: {
+                ...item.product,
+                ...product,
+                finalPrice,
+              },
+              qty,
+              acceptedPrice: finalPrice,
+            }
+          }
+
+          return {
+            ...item,
+            qty,
+          }
+        })
       }
 
-      return [...previous, { product, qty, acceptedPrice: product.price ?? null }]
+      if (finalPrice === null) return previous
+
+      return [
+        ...previous,
+        {
+          product: {
+            ...product,
+            finalPrice,
+          },
+          qty,
+          acceptedPrice: finalPrice,
+        },
+      ]
     })
   }
-
   // Functional updates avoid stale quantities when users click +/- quickly.
   const adjustQty = (product: Product, delta: number) => {
     if (cancellingDraft.current) return
@@ -104,11 +145,30 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (existing) {
         return previous.map((item) =>
-          productKey(item.product.itemCode) === key ? { ...item, qty: nextQty } : item,
+          productKey(item.product.itemCode) === key
+            ? {
+                ...item,
+                qty: nextQty,
+              }
+            : item,
         )
       }
 
-      return [...previous, { product, qty: nextQty, acceptedPrice: product.price ?? null }]
+      const finalPrice = getFinalPrice(product)
+
+      if (finalPrice === null) return previous
+
+      return [
+        ...previous,
+        {
+          product: {
+            ...product,
+            finalPrice,
+          },
+          qty: nextQty,
+          acceptedPrice: finalPrice,
+        },
+      ]
     })
   }
 
@@ -132,7 +192,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
         })
 
         setEditingDraftId(null)
-        setCart([])       
+        setCart([])
 
         toast.success('Draft berhasil dihapus')
       } catch (error) {
@@ -147,7 +207,10 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
 
     setCart((previous) => previous.filter((item) => productKey(item.product.itemCode) !== key))
   }
-  const onQtyChange = (product: Product, qty: number) => setQty(product, qty)
+
+  const onQtyChange = (product: Product, qty: number, refreshPrice = false) => {
+    setQty(product, qty, refreshPrice)
+  }
 
   const cartCount = cart.length
   const cartQty = cart.reduce((sum, item) => sum + (item.qty ?? 0), 0)

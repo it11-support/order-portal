@@ -19,35 +19,66 @@ export const resolvePriceListNet = async (
     return resolved
   }
 
-  const priceList = useCache
-    ? await getCachedPriceList(customer.priceListNum)
-    : new Map(
-      (
-        await prisma.$queryRaw<
-          {
-            item_code: string
-            price: string
-            currency: string | null
-          }[]
-        >`
-            SELECT DISTINCT ON (ip.item_code)
-              ip.item_code,
-              ip.price::text AS price,
-              ip.currency
-            FROM item_prices ip
-            WHERE ip.list_num = ${customer.priceListNum}
-              AND ip.item_code = ANY(${itemCodes}::varchar[])
-              AND ip.price IS NOT NULL
-            ORDER BY ip.item_code, ip.updated_at DESC
-          `
-      ).map((row) => [
-        row.item_code,
+  const [priceList, vatRows] = await Promise.all([
+    useCache
+      ? getCachedPriceList(customer.priceListNum)
+      : prisma.$queryRaw<
         {
-          price: row.price,
-          currency: row.currency,
-        },
-      ]),
-    )
+          item_code: string
+          price: string
+          currency: string | null
+        }[]
+      >`
+          SELECT DISTINCT ON (ip.item_code)
+            ip.item_code,
+            ip.price::text AS price,
+            ip.currency
+          FROM item_prices ip
+          WHERE ip.list_num = ${customer.priceListNum}
+            AND ip.item_code = ANY(${itemCodes}::varchar[])
+            AND ip.price IS NOT NULL
+          ORDER BY ip.item_code, ip.updated_at DESC
+        `.then(
+        (rows) =>
+          new Map(
+            rows.map((row) => [
+              row.item_code,
+              {
+                price: row.price,
+                currency: row.currency,
+              },
+            ]),
+          ),
+      ),
+
+    prisma.$queryRaw<
+      {
+        item_code: string
+        vat_group: string | null
+        vat_rate: string | null
+      }[]
+    >`
+      SELECT
+        item_code,
+        vat_group,
+        vat_rate::text AS vat_rate
+      FROM products
+      WHERE item_code = ANY(${itemCodes}::varchar[])
+    `,
+  ])
+
+  const vatMap = new Map(
+    vatRows.map((row) => [
+      row.item_code,
+      {
+        vatGroup: row.vat_group ?? null,
+        vatRate:
+          row.vat_rate == null
+            ? null
+            : toNumber(row.vat_rate),
+      },
+    ]),
+  )
 
   const discount = toNumber(customer.discountLevel) ?? 0
   const factor = 1 - discount / 100
@@ -61,11 +92,41 @@ export const resolvePriceListNet = async (
 
     if (listPrice === null) continue
 
+    const price = round6(listPrice * factor)
+
+    if (!Number.isFinite(price) || price <= 0) {
+      continue
+    }
+
+    const vat = vatMap.get(itemCode)
+
+    const vatGroup = vat?.vatGroup ?? null
+    const vatRate = vat?.vatRate ?? null
+
+    const currency = row.currency ?? null
+
+    const grossPrice =
+      vatRate !== null && Number.isFinite(vatRate)
+        ? price * (1 + vatRate / 100)
+        : null
+
+    const finalPrice =
+      grossPrice === null
+        ? null
+        : ['IDR', 'RP'].includes(
+          currency?.toUpperCase() ?? '',
+        )
+          ? Math.round(grossPrice)
+          : round6(grossPrice)
+
     resolved.set(itemCode, {
       itemCode,
-      price: round6(listPrice * factor),
+      price,
+      finalPrice,
       basePrice: listPrice,
-      currency: row.currency ?? null,
+      currency,
+      vatGroup,
+      vatRate,
       source: 'pricelist',
       discountApplied: discount,
       discountSource: 'pricelist',
@@ -109,9 +170,16 @@ export const actualPrices = async (
     select: {
       itemCode: true,
       price: true,
+      finalPrice: true,
       currency: true,
+      vatGroup: true,
+      vatRate: true,
       discountApplied: true,
       discountSource: true,
+      lastInvoiceFinalPrice: true,
+      lastInvoicePrice: true,
+      lastInvoiceBasePrice: true,
+      lastInvoiceDate: true,
     },
   })
 
@@ -123,10 +191,19 @@ export const actualPrices = async (
     resolved.set(row.itemCode, {
       itemCode: row.itemCode,
       price,
+      finalPrice: toNumber(row.finalPrice),
       currency: row.currency ?? null,
+      vatGroup: row.vatGroup ?? null,
+      vatRate: toNumber(row.vatRate),
       source: 'actual',
       discountApplied: toNumber(row.discountApplied) ?? 0,
       discountSource: row.discountSource ?? null,
+      lastInvoiceFinalPrice: toNumber(
+        row.lastInvoiceFinalPrice,
+      ),
+      lastInvoicePrice: toNumber(row.lastInvoicePrice),
+      lastInvoiceBasePrice: toNumber(row.lastInvoiceBasePrice),
+      lastInvoiceDate: row.lastInvoiceDate?.toISOString() ?? null,
     })
   }
 

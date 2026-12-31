@@ -1,7 +1,8 @@
 export type PricingProduct = {
-  price?: number | string | null
-  discountApplied?: number | string | null
-  vatRate?: number | string | null
+  price?: number | null
+  finalPrice?: number | null
+  discountApplied?: number | null
+  vatRate?: number | null
 }
 
 export type PricingLine = {

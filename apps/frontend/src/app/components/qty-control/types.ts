@@ -23,8 +23,29 @@ export type QtyControlProps = {
   onDialogClose?: () => void
 }
 
-export type SapPayload = Record<string, unknown>
+export type SapPayload = Record<string, unknown> & {
+  price?: number | string | null
+  Price?: number | string | null
+  actualPrice?: number | string | null
+  ActualPrice?: number | string | null
 
+  base?: number | string | null
+  finalPrice?: number | string | null
+  discount?: number | string | null
+
+  vatGroup?: string | null
+  vatRate?: number | string | null
+  vatPercent?: number | string | null
+  vatAmount?: number | string | null
+
+  Available?: number | string | null
+  available?: number | string | null
+
+  currency?: string | null
+  source?: string | null
+
+  data?: SapPayload | null
+}
 export type QtyState = ReturnType<typeof useQtyControl>
 
 export type CreditWarningDialogProps = Pick<
@@ -54,6 +75,8 @@ export type QuantityDialogProps = Pick<
   | 'showQtyDialog'
   | 'closeDialog'
   | 'handleConfirmQty'
+
+  // Units
   | 'salesUnit'
   | 'purchaseUnit'
   | 'purchasePackSize'
@@ -68,11 +91,20 @@ export type QuantityDialogProps = Pick<
   | 'handleDialogUnitChange'
   | 'decreaseDialogQty'
   | 'increaseDialogQty'
+
+  // SAP
   | 'sapPrice'
   | 'sapChecking'
   | 'sapCheckError'
   | 'stockChecked'
   | 'priceChecked'
+
+  // Pricing
+  | 'basePrice'
+  | 'netPrice'
+  | 'finalPrice'
+  | 'vatRate'
+
   // Discount
   | 'canEditDiscount'
   | 'discountInputMode'
@@ -84,8 +116,6 @@ export type QuantityDialogProps = Pick<
   | 'showDiscountEditor'
   | 'draftDiscount'
   | 'effectiveDiscount'
-  | 'basePrice'
-  | 'finalPrice'
   | 'handleOpenDiscount'
   | 'handleCancelDiscount'
   | 'handleApplyDiscount'

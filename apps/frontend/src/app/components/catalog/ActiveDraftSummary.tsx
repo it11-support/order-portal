@@ -6,6 +6,7 @@ import { useCart } from '@contexts'
 
 type Props = {
   cart: Cart
+  total: number
   isSavedDraft: boolean
   onCancel: () => void
   onSave: () => void | Promise<void>
@@ -15,6 +16,7 @@ type Props = {
 
 const ActiveDraftSummary = ({
   cart,
+  total,
   onCancel,
   disabled = false,
   isSavedDraft,
@@ -27,9 +29,7 @@ const ActiveDraftSummary = ({
   const totalQty = cart.reduce((sum, item) => sum + (item.qty ?? 0), 0)
 
   const getPrice = (item: Cart[number]) =>
-    item.acceptedPrice ?? item.price ?? item.product.price ?? 0
-
-  const total = cart.reduce((sum, item) => sum + Number(getPrice(item)) * (item.qty ?? 0), 0)
+    Number(item.finalPrice ?? item.acceptedPrice ?? item.price ?? item.product.price ?? 0)
 
   const removeCartItem = (itemCode: string) => {
     if (disabled) return

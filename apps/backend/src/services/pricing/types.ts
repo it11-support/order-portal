@@ -35,6 +35,12 @@ export interface EffectivePrice {
   lastInvoiceDate?: string | null
   discountApplied?: number | null
   discountSource?: string | null
+  finalPrice?: number | null
+  vatGroup?: string | null
+  vatRate?: number | null
+  lastInvoiceFinalPrice?: number | null
+  lastInvoicePrice?: number | null
+  lastInvoiceBasePrice?: number | null
 }
 
 export interface InvoicePriceRow {

@@ -62,12 +62,12 @@ export const filterAndSortProducts = (
     const resolved = prices.get(product.itemCode)
 
     if (hasPriceCustomer) {
-      const price =
-        resolved?.price == null
+      const finalPrice =
+        resolved?.finalPrice == null
           ? NaN
-          : Number(resolved.price)
+          : Number(resolved.finalPrice)
 
-      if (!Number.isFinite(price) || price <= 0) {
+      if (!Number.isFinite(finalPrice) || finalPrice <= 0) {
         continue
       }
     }

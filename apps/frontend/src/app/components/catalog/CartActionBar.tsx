@@ -24,6 +24,7 @@ const CartActionBar = ({
     product: {
       ...item.product,
       price: item.acceptedPrice ?? item.price ?? item.product.price ?? 0,
+      finalPrice: item.product.finalPrice ?? undefined,
     },
     qty: item.qty ?? 1,
   }))
@@ -38,6 +39,8 @@ const CartActionBar = ({
       onNotesChange('')
     }
   }
+
+  console.log(getOrderPricing(summaryLines))
 
   const handleRemoveLine = async (itemCode: string) => {
     if (savingDraft) return

@@ -162,15 +162,6 @@ const AdminOrdersPage = () => {
                           {sap.docNum}
                         </span>
                       </div>
-
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-muted-foreground">DocEntry</span>
-
-                        <span className="font-mono text-muted-foreground">{sap.docEntry}</span>
-                      </div>
-
-                      {/* Nomor faktur ditambahkan setelah
-                          integrasi invoice tersedia */}
                     </div>
                   )}
                 </button>

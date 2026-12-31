@@ -12,15 +12,24 @@ export const getLinePricing = (
   const currentPrice = Number(product.price ?? 0)
   const existingDiscount = Number(product.discountApplied ?? 0)
   const vatRate = Number(product.vatRate ?? 0)
+  const vatFactor = 1 + vatRate / 100
+
+  const finalPrice = Number(
+    product.finalPrice ?? currentPrice * vatFactor
+  )
+
+  // Harga setelah diskon, sebelum PPN
+  const netPrice = finalPrice / vatFactor
 
   const hasExistingDiscount =
     Number.isFinite(existingDiscount) &&
     existingDiscount !== 0 &&
     existingDiscount < 100
 
+  // Harga sebelum diskon dan PPN
   const basePrice = hasExistingDiscount
-    ? currentPrice / (1 - existingDiscount / 100)
-    : currentPrice
+    ? netPrice / (1 - existingDiscount / 100)
+    : netPrice
 
   const effectiveDiscount =
     discountOverride ?? existingDiscount
@@ -28,13 +37,18 @@ export const getLinePricing = (
   const unitPrice =
     discountOverride !== undefined
       ? basePrice * (1 - effectiveDiscount / 100)
-      : currentPrice
+      : netPrice
 
   const grossSubtotal = basePrice * qty
   const subtotal = unitPrice * qty
   const discountAmount = grossSubtotal - subtotal
-  const vatAmount = subtotal * (vatRate / 100)
-  const total = subtotal + vatAmount
+
+  const total =
+    discountOverride !== undefined
+      ? subtotal * vatFactor
+      : finalPrice * qty
+
+  const vatAmount = total - subtotal
 
   return {
     basePrice,

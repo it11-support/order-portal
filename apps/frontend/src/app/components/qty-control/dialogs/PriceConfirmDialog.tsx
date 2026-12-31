@@ -33,13 +33,7 @@ const PriceConfirmDialog = (props: PriceConfirmDialogProps) => {
             {hasPrice ? 'Konfirmasi Harga' : 'Hubungi Sales'}
           </h3>
 
-          <p className="mt-1 text-sm font-medium">{product.itemName}</p>
-
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {product.itemCode}
-            {product.salesUnit ? ` · ${product.salesUnit}` : ''}
-          </p>
-
+          <p className="mt-1 text-sm font-medium">{product.itemName}</p>        
           {product.priceIncreased &&
             product.priceIncreasePercent != null &&
             product.priceIncreasePercent > 0 && (

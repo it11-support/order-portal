@@ -36,7 +36,7 @@ const QuantityDialog = (props: QuantityDialogProps) => {
     discountInput,
     effectiveDiscount,
     basePrice,
-    finalPrice,
+    finalPrice,   
     validDiscount,
     handleDiscountModeChange,
     handleDiscountInputChange,
@@ -56,25 +56,18 @@ const QuantityDialog = (props: QuantityDialogProps) => {
     sapChecking ||
     !stockChecked ||
     !priceChecked ||
-    sapPrice === null
+    sapPrice === null ||
+    finalPrice == null ||
+    !Number.isFinite(finalPrice) ||
+    finalPrice < 0
 
   const discountPercent = Number(product.discountApplied ?? 0)
 
-  const vatRate = Number(product.vatRate ?? 0)
-
-  const grossSubtotal = validConvertedQty && basePrice !== null ? convertedQty * basePrice : 0
-
-  const subtotal = validConvertedQty && finalPrice !== null ? convertedQty * finalPrice : 0
-
-  const discountAmount = grossSubtotal - subtotal
-
-  const vatAmount = subtotal * (vatRate / 100)
-
-  const total = subtotal + vatAmount
+  const total = validConvertedQty && finalPrice != null ? Math.round(convertedQty * finalPrice) : 0
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-10000 flex items-center justify-center bg-black/50 p-4"
       onClick={closeDialog}
     >
       <div
@@ -106,12 +99,12 @@ const QuantityDialog = (props: QuantityDialogProps) => {
         <div className="mt-1 text-sm text-muted-foreground">
           {sapChecking ? (
             'Memeriksa harga ...'
-          ) : basePrice !== null ? (
+          ) : finalPrice != null ? (
             <>
               <div className="mt-1 text-sm text-muted-foreground">
                 <div className="flex items-center justify-between gap-2">
                   <p>
-                    {formatRupiah(basePrice)}
+                    {formatRupiah(finalPrice)}
                     {product.salesUnit ? ` / ${product.salesUnit}` : ''}
                   </p>
 
@@ -133,12 +126,6 @@ const QuantityDialog = (props: QuantityDialogProps) => {
                     </button>
                   )}
                 </div>
-
-                {Number(product.vatRate ?? 0) > 0 && (
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Belum termasuk PPN {Number(product.vatRate)}%
-                  </p>
-                )}
               </div>
             </>
           ) : (
@@ -265,7 +252,7 @@ const QuantityDialog = (props: QuantityDialogProps) => {
                     : 'text-muted-foreground'
                 }`}
               >
-                Final Price
+                Harga Neto
               </button>
             </div>
 
@@ -325,7 +312,7 @@ const QuantityDialog = (props: QuantityDialogProps) => {
             </div>
 
             <div className="flex items-center justify-between border-t border-border pt-2">
-              <span className="text-xs text-muted-foreground">Final Price / {salesUnit}</span>
+              <span className="text-xs text-muted-foreground">Harga Final / {salesUnit}</span>
 
               <span className="text-sm font-bold">{formatRupiah(finalPrice ?? 0)}</span>
             </div>
@@ -351,37 +338,7 @@ const QuantityDialog = (props: QuantityDialogProps) => {
                 : 'Stok belum berhasil diperiksa.')}
         </div>
 
-        <div className="mt-5 space-y-2 border-t border-border pt-4">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Subtotal</span>
-
-            <span className="font-medium">{formatRupiah(grossSubtotal)}</span>
-          </div>
-
-          {effectiveDiscount !== 0 && (
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">
-                Diskon ({Number(effectiveDiscount.toFixed(4))}%)
-              </span>
-
-              <span
-                className={
-                  discountAmount > 0 ? 'font-medium text-emerald-600' : 'font-medium text-amber-600'
-                }
-              >
-                {discountAmount > 0 ? '-' : '+'}
-                {formatRupiah(Math.abs(discountAmount))}
-              </span>
-            </div>
-          )}
-
-          {vatRate > 0 && (
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">PPN ({vatRate}%)</span>
-              <span className="font-medium">{formatRupiah(vatAmount)}</span>
-            </div>
-          )}
-
+        <div className="mt-5 space-y-2 pt-4">
           <div className="flex items-center justify-between border-t border-border pt-3">
             <span className="text-sm font-semibold">Total</span>
             <span className="text-base font-bold">{formatRupiah(total)}</span>

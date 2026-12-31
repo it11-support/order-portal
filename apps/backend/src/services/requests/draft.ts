@@ -8,7 +8,7 @@ import { comparePriceIncreases } from '@/services/pricing/order-check'
 import { resolveEffectivePrices } from '@/services/pricing/resolver'
 import type { EffectivePrice } from '@/services/pricing/types'
 
-import type { PortalRequest, Product } from '@/generated/prisma/client'
+import { Prisma, type PortalRequest, type Product } from '@/generated/prisma/client'
 import type { PortalRequestUpdateInput } from '@/generated/prisma/models'
 
 import type {
@@ -51,7 +51,9 @@ const parsePreviousItems = (value: unknown): PreviousDraftItem[] => {
   return value.flatMap((item): PreviousDraftItem[] => {
     if (!isRecord(item)) return []
 
-    const product = isRecord(item.product) ? item.product : null
+    const product = isRecord(item.product)
+      ? item.product
+      : null
 
     const itemCode = parseItemCode(
       product?.itemCode ?? item.itemCode,
@@ -59,27 +61,44 @@ const parsePreviousItems = (value: unknown): PreviousDraftItem[] => {
 
     if (!itemCode) return []
 
+    const rawVatRate = item.vatRate ?? product?.vatRate
+
     return [
       {
         itemCode: normalizeItemCode(itemCode),
+
         price: parsePrice(item.price),
+
+        finalPrice: parsePrice(
+          item.finalPrice ?? product?.finalPrice,
+        ),
+
+        vatRate:
+          rawVatRate == null
+            ? null
+            : parsePrice(Number(rawVatRate)),
+
         currency:
           typeof item.currency === 'string'
             ? item.currency
             : null,
+
         priceSource:
           typeof item.priceSource === 'string'
             ? item.priceSource
             : null,
+
         discountApplied:
           typeof item.discountApplied === 'number' &&
             Number.isFinite(item.discountApplied)
             ? item.discountApplied
             : null,
+
         discountSource:
           typeof item.discountSource === 'string'
             ? item.discountSource
             : null,
+
         discountOverride: isValidDiscount(item.discountOverride)
           ? item.discountOverride
           : null,
@@ -252,14 +271,25 @@ export const prepareDraftItems = async (
       const { snapshot } = buildRequestSnapshot({
         products,
         items: normalized,
-        prices: currentPrices
+        prices: currentPrices,
       })
+
+      const nextItems: DraftItemSnapshot[] = snapshot.map((item) => ({
+        ...item,
+        product: {
+          ...item.product,
+          vatRate:
+            item.product.vatRate == null
+              ? null
+              : new Prisma.Decimal(item.product.vatRate),
+        },
+      }))
 
       data.items = toJsonValue(snapshot)
 
       return {
         ok: true,
-        items: snapshot,
+        items: nextItems,
       }
     } catch (error) {
       fail(
@@ -280,11 +310,22 @@ export const prepareDraftItems = async (
     const previous = oldByCode.get(item.itemCode)
     const current = currentPrices.get(product.itemCode)
 
-    const price = previous?.price ?? current?.price ?? null
-    const currency = previous?.currency ?? current?.currency ?? null
-    const priceSource = previous?.priceSource ?? current?.source ?? null
-
     const hasPreviousPrice = previous?.price != null
+
+    const price = previous?.price ?? current?.price ?? null
+
+    const currency =
+      previous?.currency ?? current?.currency ?? null
+
+    const priceSource =
+      previous?.priceSource ?? current?.source ?? null
+
+    const vatRate =
+      previous?.vatRate ??
+      current?.vatRate ??
+      (product.vatRate != null
+        ? Number(product.vatRate)
+        : null)
 
     const discountApplied = hasPreviousPrice
       ? previous.discountApplied ?? null
@@ -294,21 +335,58 @@ export const prepareDraftItems = async (
       ? previous.discountSource ?? null
       : current?.discountSource ?? null
 
+    const isRupiah = ['IDR', 'RP'].includes(
+      currency?.toUpperCase() ?? '',
+    )
+
+    const roundPrice = (value: number) =>
+      isRupiah ? Math.round(value) : round6(value)
+
+    // Pertahankan harga final sebelumnya.
+    const finalPrice = hasPreviousPrice
+      ? previous?.finalPrice ??
+      (price != null && vatRate != null
+        ? roundPrice(price * (1 + vatRate / 100))
+        : null)
+      : current?.finalPrice ??
+      (price != null && vatRate != null
+        ? roundPrice(price * (1 + vatRate / 100))
+        : null)
+
+    const lineTotal =
+      finalPrice != null
+        ? roundPrice(item.qty * finalPrice)
+        : null
+
     return {
-      product,
+      product: {
+        ...product,
+        vatRate:
+          vatRate != null
+            ? new Prisma.Decimal(vatRate)
+            : null,
+      },
+
       qty: item.qty,
-      ...(price !== null
+
+      ...(price != null
         ? {
           price,
+          finalPrice,
+          vatRate,
           currency,
           priceSource,
           discountApplied,
           discountSource,
-          lineTotal: round6(item.qty * price),
+          lineTotal,
         }
         : {}),
     }
   })
+
+  data.items = toJsonValue(nextItems)
+
+  return { ok: true, items: nextItems }
 
   data.items = toJsonValue(nextItems)
 

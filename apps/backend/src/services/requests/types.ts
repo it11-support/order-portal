@@ -12,6 +12,8 @@ export type DraftItemSnapshot = {
   product: Product
   qty: number
   price?: number
+  finalPrice?: number | null
+  vatRate?: number | null
   currency?: string | null
   priceSource?: string | null
   discountApplied?: number | null
@@ -29,6 +31,8 @@ export type PreviousDraftItem = {
   discountSource?: string | null
   priceSource?: string | null
   discountOverride?: number | null
+  finalPrice?: number | null
+  vatRate?: number | null
 }
 
 export type NormalizedItem = {
@@ -95,14 +99,22 @@ export type RequestItem = {
 export type LinePrice = Pick<
   EffectivePrice,
   | 'price'
+  | 'finalPrice'
+  | 'basePrice'
   | 'currency'
   | 'source'
+  | 'vatGroup'
+  | 'vatRate'
   | 'discountApplied'
   | 'discountSource'
 >
 
 export type RequestSnapshotItem = {
-  product: Product
+  product: Omit<Product, 'vatRate'> & {
+    vatRate?: number | null
+    vatGroup?: string | null
+    finalPrice?: number | null
+  }
   qty: number
   price?: number
   currency?: string | null
@@ -111,6 +123,9 @@ export type RequestSnapshotItem = {
   discountApplied?: number | null
   discountSource?: string | null
   discountOverride?: number | null
+  finalPrice?: number | null
+  vatGroup?: string | null
+  vatRate?: number | null
 }
 
 export type SnapshotOptions = {

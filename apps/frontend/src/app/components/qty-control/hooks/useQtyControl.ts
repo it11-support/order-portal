@@ -32,7 +32,7 @@ export const useQtyControl = ({
   openRequest = 0,
   onDialogClose,
 }: QtyControlProps) => {
-  const { user: currentUser, isCustomer } = useAuth() 
+  const { user: currentUser, isCustomer } = useAuth()
 
   const canEditDiscount =
     currentUser?.role?.name === 'admin' ||
@@ -68,7 +68,10 @@ export const useQtyControl = ({
   const onRemove = propsOnRemove ?? ctxRemove
 
   const isActualPrice = product.priceSource === 'actual'
-  const hasPrice = product.price != null && Number(product.price) > 0
+  const hasPrice =
+    product.finalPrice != null &&
+    Number.isFinite(Number(product.finalPrice)) &&
+    Number(product.finalPrice) > 0
 
   const customerCardCode = customer?.CardCode ?? null
 
@@ -166,58 +169,56 @@ export const useQtyControl = ({
 
   const parsedStock = rawStock == null || rawStock === '' ? NaN : Number(rawStock)
 
-  const rawPrice =
-    pricePayload.price ?? pricePayload.Price ?? pricePayload.actualPrice ?? pricePayload.ActualPrice
+  const parseNumber = (value: unknown): number | null => {
+    if (typeof value !== 'number' && typeof value !== 'string') return null
+    if (typeof value === 'string' && value.trim() === '') return null
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+  }
 
-  const parsedPrice = rawPrice == null || rawPrice === '' ? NaN : Number(rawPrice)
+  const parsedPrice = parseNumber(
+    pricePayload.price ?? pricePayload.Price ?? pricePayload.actualPrice ?? pricePayload.ActualPrice,
+  )
+  const parsedFinalPrice = parseNumber(pricePayload.finalPrice)
 
   const stockChecked = sapEnabled && Boolean(stockData) && Number.isFinite(parsedStock)
-
   const priceChecked =
-    sapEnabled && Boolean(priceData) && Number.isFinite(parsedPrice) && parsedPrice > 0
+    sapEnabled && Boolean(priceData) &&
+    parsedPrice !== null && parsedPrice > 0 &&
+    parsedFinalPrice !== null && parsedFinalPrice > 0
 
   const sapPrice = priceChecked ? parsedPrice : null
-
-  const discountPercent = Number(product.discountApplied ?? 0)
-
-  const discounted =
-    Number.isFinite(discountPercent) &&
-    discountPercent !== 0 &&
-    discountPercent < 100
-
-  const basePrice =
-    sapPrice !== null && discountPercent !== 100
-      ? discounted
-        ? sapPrice / (1 - discountPercent / 100)
-        : sapPrice
+  const sapFinalPrice = priceChecked ? parsedFinalPrice : null
+  const discountPercent = parseNumber(pricePayload.discount ?? product.discountApplied) ?? 0
+  const vatRate = parseNumber(pricePayload.vatRate ?? pricePayload.vatPercent)
+  const vatGroup = pricePayload.vatGroup ?? product.vatGroup ?? null
+  const currency = pricePayload.currency ?? product.currency ?? null
+  const isRupiah = ['IDR', 'RP'].includes(currency?.toUpperCase() ?? '')
+  const basePrice = parseNumber(pricePayload.base) ?? (
+    sapPrice !== null && discountPercent < 100
+      ? sapPrice / (1 - discountPercent / 100)
       : null
-
-  const activeDiscount = showDiscountEditor
-    ? draftDiscount
-    : discountOverride
-
-  const effectiveDiscount =
-    (canEditDiscount ? activeDiscount : undefined) ??
-    discountPercent
-
-  const finalPrice =
-    basePrice !== null
-      ? basePrice * (1 - effectiveDiscount / 100)
+  )
+  const activeDiscount = showDiscountEditor ? draftDiscount : discountOverride
+  const effectiveDiscount = (canEditDiscount ? activeDiscount : undefined) ?? discountPercent
+  const hasManualDiscount = canEditDiscount && activeDiscount !== undefined
+  const netPrice = hasManualDiscount
+    ? basePrice !== null && basePrice > 0
+      ? Number((basePrice * (1 - effectiveDiscount / 100)).toFixed(6))
       : null
-
-  const validDiscount =
-    !canEditDiscount ||
-    (
-      discountInput.trim() === '' &&
-      activeDiscount === undefined
-    ) ||
-    (
-      activeDiscount !== undefined &&
-      Number.isFinite(activeDiscount) &&
-      activeDiscount <= 100 &&
-      basePrice !== null &&
-      basePrice > 0
-    )
+    : sapPrice
+  const grossPreview = netPrice !== null && vatRate !== null && vatRate >= 0
+    ? netPrice * (1 + vatRate / 100)
+    : null
+  const finalPrice = hasManualDiscount
+    ? grossPreview === null ? null : isRupiah ? Math.round(grossPreview) : Number(grossPreview.toFixed(6))
+    : sapFinalPrice
+  const validDiscount = !canEditDiscount || (
+    activeDiscount === undefined
+      ? discountInput.trim() === ''
+      : Number.isFinite(activeDiscount) && activeDiscount <= 100 &&
+      basePrice !== null && basePrice > 0 && vatRate !== null && vatRate >= 0
+  )
   const sapChecking = sapEnabled && (stockLoading || priceLoading)
 
   const sapCheckError = !showQtyDialog
@@ -386,40 +387,37 @@ export const useQtyControl = ({
       return
     }
 
-    if (finalPrice !== null) {
+    if (netPrice !== null) {
       setDiscountInput(
-        String(Number(finalPrice.toFixed(2)))
+        String(Number(netPrice.toFixed(2)))
       )
     }
   }
 
   const handleConfirmQty = () => {
     if (
-      showDiscountEditor ||
-      !validConvertedQty ||
-      !validDiscount ||
-      disabled ||
-      sapChecking ||
-      !stockChecked ||
-      !priceChecked ||
-      sapPrice === null
-    ) {
-      return
+      showDiscountEditor || !validConvertedQty || !validDiscount || disabled ||
+      sapChecking || !stockChecked || !priceChecked ||
+      netPrice === null || !Number.isFinite(netPrice) || netPrice < 0 ||
+      finalPrice === null || !Number.isFinite(finalPrice) || finalPrice < 0
+    ) return
+
+    const pricedProduct: Product = {
+      ...product,
+      price: netPrice,
+      finalPrice,
+      vatRate,
+      vatGroup,
+      currency,
+      discountApplied: effectiveDiscount,
     }
 
-    const pricedProduct = {
-      ...product,
-      price: sapPrice,
-    } as Product
-
     if (propsOnAdd) {
-      propsOnAdd(
-        pricedProduct,
-        convertedQty,
-        canEditDiscount ? discountOverride : undefined,
-      )
+      propsOnAdd(pricedProduct, convertedQty, canEditDiscount ? discountOverride : undefined)
+    } else if (propsOnQtyChange) {
+      propsOnQtyChange(product.itemCode, convertedQty)
     } else {
-      onQtyChange(product.itemCode, convertedQty)
+      ctxOnQtyChange(pricedProduct, convertedQty, true)
     }
 
     closeDialog()
@@ -586,6 +584,9 @@ export const useQtyControl = ({
     isActualPrice,
     hasPrice,
     sapPrice,
+    sapFinalPrice,
+    netPrice,
+    vatRate,
 
     // Discount
     canEditDiscount,

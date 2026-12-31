@@ -14,37 +14,21 @@ type OrderItemsListProps = {
 
 const getOrderItemPricing = (item: OrderItem) => {
   const qty = Number(item.qty ?? 0)
-
-  const discount = Number(item.discountApplied ?? 0)
-
   const vatRate = Number(item.product.vatRate ?? 0)
+  const vatFactor = 1 + vatRate / 100
 
-  // Harga net berdasarkan snapshot order.
-  const netPrice = item.price ?? null
+  const finalPrice = item.price ?? null
 
-  const subtotal = item.lineTotal ?? (netPrice != null ? netPrice * qty : null)
+  const total = item.lineTotal ?? (finalPrice != null ? finalPrice * qty : null)
 
-  // Rekonstruksi harga sebelum diskon.
-  const discountFactor = 1 - discount / 100
+  const subtotal = total != null ? total / vatFactor : null
 
-  const price = netPrice != null && discountFactor > 0 ? netPrice / discountFactor : null
-
-  const grossSubtotal = price != null ? price * qty : null
-
-  const discountAmount = grossSubtotal != null && subtotal != null ? grossSubtotal - subtotal : null
-
-  const vatAmount = subtotal != null ? subtotal * (vatRate / 100) : null
-
-  const total = subtotal != null && vatAmount != null ? subtotal + vatAmount : null
+  const vatAmount = total != null && subtotal != null ? total - subtotal : null
 
   return {
     qty,
-    price,
-    netPrice,
-    discount,
+    finalPrice,
     vatRate,
-    grossSubtotal,
-    discountAmount,
     subtotal,
     vatAmount,
     total,
@@ -70,27 +54,9 @@ const OrderItemsList = ({
 
   const lines = items.map(getOrderItemPricing)
 
-  const hasPricing =
-    lines.length > 0 &&
-    lines.every(
-      (line) =>
-        line.grossSubtotal != null &&
-        line.subtotal != null &&
-        line.vatAmount != null &&
-        line.total != null,
-    )
+  const hasPricing = lines.length > 0 && lines.every((line) => line.total != null)
 
-  const grossSubtotal = lines.reduce((sum, line) => sum + (line.grossSubtotal ?? 0), 0)
-
-  const subtotal = lines.reduce((sum, line) => sum + (line.subtotal ?? 0), 0)
-
-  const discountAmount = grossSubtotal - subtotal
-
-  const vatTotal = lines.reduce((sum, line) => sum + (line.vatAmount ?? 0), 0)
-
-  const total = subtotal + vatTotal
-
-  const hasDiscount = Math.abs(discountAmount) > 0.01
+  const total = lines.reduce((sum, line) => sum + (line.total ?? 0), 0)
 
   return (
     <section className="space-y-3">
@@ -103,8 +69,6 @@ const OrderItemsList = ({
           const icon = getCategoryIcon(item.product.productCategory)
 
           const pricing = getOrderItemPricing(item)
-
-          const hasItemDiscount = pricing.discount !== 0
 
           const unit = item.product.salesUnit
 
@@ -128,71 +92,17 @@ const OrderItemsList = ({
               </div>
 
               {/* Pricing */}
-              {pricing.netPrice != null && (
-                <div className="space-y-1.5 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <span className="text-muted-foreground">
-                      {pricing.qty} {unit} × {formatRupiah(pricing.price)}
-                    </span>
-
-                    <span className="font-medium tabular-nums">
-                      {formatRupiah(hasItemDiscount ? pricing.grossSubtotal : pricing.subtotal)}
-                    </span>
+              {pricing.finalPrice != null && (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">
+                      {pricing.qty} {unit} × {formatRupiah(pricing.finalPrice)}
+                    </p>                   
                   </div>
 
-                  {/* Discount / markup */}
-                  {hasItemDiscount && (
-                    <>
-                      <div
-                        className={`flex justify-between ${
-                          pricing.discount > 0 ? 'text-emerald-700' : 'text-amber-700'
-                        }`}
-                      >
-                        <span className="font-medium">
-                          {pricing.discount > 0 ? 'Diskon' : 'Markup'} {Math.abs(pricing.discount)}%
-                        </span>
-
-                        {pricing.discountAmount != null && (
-                          <span className="tabular-nums">
-                            {pricing.discountAmount >= 0 ? '−' : '+'}
-                            {formatRupiah(Math.abs(pricing.discountAmount))}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Harga net / {unit}</span>
-
-                        <span className="font-medium tabular-nums">
-                          {formatRupiah(pricing.netPrice)}
-                        </span>
-                      </div>
-
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Subtotal net</span>
-
-                        <span className="font-medium tabular-nums">
-                          {formatRupiah(pricing.subtotal)}
-                        </span>
-                      </div>
-                    </>
-                  )}
-
-                  {/* PPN */}
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">PPN {pricing.vatRate}%</span>
-
-                    <span className="tabular-nums">{formatRupiah(pricing.vatAmount)}</span>
-                  </div>
-
-                  {/* Total item */}
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-[11px] font-medium">Total item</span>
-
-                    <span className="text-sm font-bold tabular-nums">
-                      {formatRupiah(pricing.total)}
-                    </span>
-                  </div>
+                  <span className="text-sm font-bold tabular-nums">
+                    {formatRupiah(pricing.total)}
+                  </span>
                 </div>
               )}
             </div>
@@ -204,47 +114,9 @@ const OrderItemsList = ({
 
       {/* Order summary */}
       {hasPricing && (
-        <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-xs">
-          {hasDiscount && (
-            <>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Subtotal kotor</span>
-
-                <span className="tabular-nums">{formatRupiah(grossSubtotal)}</span>
-              </div>
-
-              <div
-                className={`flex justify-between ${
-                  discountAmount > 0 ? 'text-emerald-700' : 'text-amber-700'
-                }`}
-              >
-                <span>{discountAmount > 0 ? 'Total diskon' : 'Total markup'}</span>
-
-                <span className="tabular-nums">
-                  {discountAmount > 0 ? '−' : '+'}
-                  {formatRupiah(Math.abs(discountAmount))}
-                </span>
-              </div>
-            </>
-          )}
-
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">
-              {hasDiscount ? 'Subtotal net' : 'Subtotal'}
-            </span>
-
-            <span className="font-medium tabular-nums">{formatRupiah(subtotal)}</span>
-          </div>
-
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Total PPN</span>
-
-            <span className="font-medium tabular-nums">{formatRupiah(vatTotal)}</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+        <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-xs">    
+          <div className="flex items-center justify-between gap-3  pt-3">
             <span className="text-sm font-bold">Total</span>
-
             <span className="text-base font-bold tabular-nums text-emerald-700">
               {formatRupiah(total)}
             </span>
