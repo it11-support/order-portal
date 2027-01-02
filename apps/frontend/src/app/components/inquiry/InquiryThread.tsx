@@ -1,28 +1,10 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
-import {
-  MessageSquare,
-  Send,
-  Loader2,
-  RefreshCw,
-  Tag,
-  X,
-  Plus,
-  Lock,
-} from 'lucide-react'
+import { MessageSquare, Send, Loader2, RefreshCw, Tag, X, Plus, Lock } from 'lucide-react'
 
 import { useAuth } from '@/app/contexts/authHook'
 
-import type {
-  Inquiry,
-  InquiryMessage,
-  CreateInquiryMessageItemInput,
-} from '@repo/shared'
+import type { Inquiry, InquiryMessage, CreateInquiryMessageItemInput } from '@repo/shared'
 
 import { InquiryMessageBubble } from './InquiryMessageBubble'
 import { useInquiryMessages } from './hooks'
@@ -50,10 +32,7 @@ const getDateKey = (value: string) => {
 const formatDateLabel = (value: string) => {
   const date = new Date(value)
 
-  if (
-    getDateKey(value) ===
-    getDateKey(new Date().toISOString())
-  ) {
+  if (getDateKey(value) === getDateKey(new Date().toISOString())) {
     return 'Hari ini'
   }
 
@@ -65,55 +44,31 @@ const formatDateLabel = (value: string) => {
   }).format(date)
 }
 
-export const InquiryThread = ({
-  inquiry,
-}: InquiryThreadProps) => {
+export const InquiryThread = ({ inquiry }: InquiryThreadProps) => {
   const { user, isCustomer } = useAuth()
 
-  const {
-    messages,
-    sendMessage,
-    isSending,
-    isLoading,
-    isValidating,
-    error,
-    refresh,
-  } = useInquiryMessages(inquiry.id)
+  const { messages, sendMessage, isSending, isLoading, isValidating, error, refresh } =
+    useInquiryMessages(inquiry.id)
 
   const [message, setMessage] = useState('')
   const [submitError, setSubmitError] = useState('')
-  const [showPriceEditor, setShowPriceEditor] =
-    useState(false)
+  const [showPriceEditor, setShowPriceEditor] = useState(false)
 
-  const [draftItems, setDraftItems] = useState<
-    DraftMessageItem[]
-  >([])
+  const [draftItems, setDraftItems] = useState<DraftMessageItem[]>([])
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const shouldScrollRef = useRef(true)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  const isActive =
-    inquiry.status === 'pending' ||
-    inquiry.status === 'responded'
+  const isActive = inquiry.status === 'pending' || inquiry.status === 'responded'
 
-  const priceActionLabel = isCustomer
-    ? 'Ajukan Harga'
-    : 'Penawaran Harga'
+  const priceActionLabel = isCustomer ? 'Ajukan Harga' : 'Penawaran Harga'
 
-  const priceFieldLabel = isCustomer
-    ? 'Harga diminta'
-    : 'Harga penawaran'
+  const priceFieldLabel = isCustomer ? 'Harga diminta' : 'Harga penawaran'
 
   const inquiryItemMap = useMemo(
-    () =>
-      new Map(
-        inquiry.items.map((item) => [
-          item.id,
-          item,
-        ]),
-      ),
+    () => new Map(inquiry.items.map((item) => [item.id, item])),
     [inquiry.items],
   )
 
@@ -128,24 +83,16 @@ export const InquiryThread = ({
     const hasInitialMessage = messages.some(
       (item) =>
         item.userId === String(inquiry.userId) &&
-        new Date(item.createdAt).getTime() ===
-          new Date(inquiry.createdAt).getTime() &&
+        new Date(item.createdAt).getTime() === new Date(inquiry.createdAt).getTime() &&
         item.message === inquiry.notes,
     )
 
-    if (
-      !isLoading &&
-      !error &&
-      inquiry.notes?.trim() &&
-      !hasInitialMessage
-    ) {
+    if (!isLoading && !error && inquiry.notes?.trim() && !hasInitialMessage) {
       result.push({
         id: `initial-${inquiry.id}`,
         inquiryId: inquiry.id,
         userId: String(inquiry.userId),
-        userName:
-          inquiry.userName ||
-          inquiry.customerName,
+        userName: inquiry.userName || inquiry.customerName,
         userRole: 'customer',
         message: inquiry.notes,
         createdAt: inquiry.createdAt,
@@ -159,16 +106,10 @@ export const InquiryThread = ({
         item.userId === String(inquiry.respondedBy) &&
         item.message === inquiry.salesNotes &&
         inquiry.respondedAt != null &&
-        new Date(item.createdAt).getTime() ===
-          new Date(inquiry.respondedAt).getTime(),
+        new Date(item.createdAt).getTime() === new Date(inquiry.respondedAt).getTime(),
     )
 
-    if (
-      !isLoading &&
-      !error &&
-      inquiry.salesNotes?.trim() &&
-      !hasLegacyResponse
-    ) {
+    if (!isLoading && !error && inquiry.salesNotes?.trim() && !hasLegacyResponse) {
       result.push({
         id: `response-${inquiry.id}`,
         inquiryId: inquiry.id,
@@ -176,20 +117,14 @@ export const InquiryThread = ({
         userName: inquiry.salesPersonName,
         userRole: 'sales_admin',
         message: inquiry.salesNotes,
-        createdAt:
-          inquiry.respondedAt ||
-          inquiry.updatedAt,
+        createdAt: inquiry.respondedAt || inquiry.updatedAt,
         items: [],
       })
     }
 
     result.push(...messages)
 
-    return result.sort(
-      (a, b) =>
-        new Date(a.createdAt).getTime() -
-        new Date(b.createdAt).getTime(),
-    )
+    return result.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
   }, [inquiry, messages, isLoading, error])
 
   // ========================================
@@ -201,16 +136,12 @@ export const InquiryThread = ({
 
     if (!element) return
 
-    const distance =
-      element.scrollHeight -
-      element.scrollTop -
-      element.clientHeight
+    const distance = element.scrollHeight - element.scrollTop - element.clientHeight
 
     shouldScrollRef.current = distance < 120
   }
 
-  const lastMessageId =
-    threadMessages[threadMessages.length - 1]?.id
+  const lastMessageId = threadMessages[threadMessages.length - 1]?.id
 
   useEffect(() => {
     if (shouldScrollRef.current) {
@@ -226,27 +157,16 @@ export const InquiryThread = ({
   // ========================================
 
   const availableItems = inquiry.items.filter(
-    (item) =>
-      !draftItems.some(
-        (draft) =>
-          draft.inquiryItemId === item.id,
-      ),
+    (item) => !draftItems.some((draft) => draft.inquiryItemId === item.id),
   )
 
-  const addDraftItem = (
-    inquiryItemId: string,
-  ) => {
+  const addDraftItem = (inquiryItemId: string) => {
     if (!inquiryItemMap.has(inquiryItemId)) {
       return
     }
 
     setDraftItems((current) => {
-      if (
-        current.some(
-          (item) =>
-            item.inquiryItemId === inquiryItemId,
-        )
-      ) {
+      if (current.some((item) => item.inquiryItemId === inquiryItemId)) {
         return current
       }
 
@@ -261,11 +181,7 @@ export const InquiryThread = ({
     })
   }
 
-  const updateDraftItem = (
-    inquiryItemId: string,
-    field: 'price' | 'quantity',
-    value: string,
-  ) => {
+  const updateDraftItem = (inquiryItemId: string, field: 'price' | 'quantity', value: string) => {
     setDraftItems((current) =>
       current.map((item) =>
         item.inquiryItemId === inquiryItemId
@@ -280,25 +196,15 @@ export const InquiryThread = ({
     setSubmitError('')
   }
 
-  const removeDraftItem = (
-    inquiryItemId: string,
-  ) => {
-    setDraftItems((current) =>
-      current.filter(
-        (item) =>
-          item.inquiryItemId !== inquiryItemId,
-      ),
-    )
+  const removeDraftItem = (inquiryItemId: string) => {
+    setDraftItems((current) => current.filter((item) => item.inquiryItemId !== inquiryItemId))
   }
 
   const handleOpenPriceEditor = () => {
     setShowPriceEditor(true)
 
     // Jika hanya satu produk, pilih otomatis.
-    if (
-      inquiry.items.length === 1 &&
-      draftItems.length === 0
-    ) {
+    if (inquiry.items.length === 1 && draftItems.length === 0) {
       addDraftItem(inquiry.items[0].id)
     }
   }
@@ -319,97 +225,61 @@ export const InquiryThread = ({
     setSubmitError('')
 
     try {
-      const items: CreateInquiryMessageItemInput[] =
-        draftItems.map((draft) => {
-          const product = inquiryItemMap.get(
-            draft.inquiryItemId,
-          )
+      const items: CreateInquiryMessageItemInput[] = draftItems.map((draft) => {
+        const product = inquiryItemMap.get(draft.inquiryItemId)
 
-          if (!product) {
-            throw new Error(
-              'Produk inquiry tidak ditemukan',
-            )
-          }
+        if (!product) {
+          throw new Error('Produk inquiry tidak ditemukan')
+        }
 
-          const price = draft.price.trim()
-            ? Number(draft.price)
-            : null
+        const price = draft.price.trim() ? Number(draft.price) : null
 
-          const quantity = draft.quantity.trim()
-            ? Number(draft.quantity)
-            : null
+        const quantity = draft.quantity.trim() ? Number(draft.quantity) : null
 
-          if (
-            price != null &&
-            (
-              !Number.isFinite(price) ||
-              price < 0 ||
-              price >= 1e13
-            )
-          ) {
-            throw new Error(
-              `Harga ${product.itemName} tidak valid`,
-            )
-          }
+        if (price != null && (!Number.isFinite(price) || price < 0 || price >= 1e13)) {
+          throw new Error(`Harga ${product.itemName} tidak valid`)
+        }
 
-          if (
-            quantity != null &&
-            (
-              !Number.isFinite(quantity) ||
-              quantity < 0.000001 ||
-              quantity >= 1e13
-            )
-          ) {
-            throw new Error(
-              `Quantity ${product.itemName} tidak valid`,
-            )
-          }
+        if (
+          quantity != null &&
+          (!Number.isFinite(quantity) || quantity < 0.000001 || quantity >= 1e13)
+        ) {
+          throw new Error(`Quantity ${product.itemName} tidak valid`)
+        }
 
-          if (price == null && quantity == null) {
-            throw new Error(
-              `Isi harga atau quantity untuk ${product.itemName}`,
-            )
-          }
+        if (price == null && quantity == null) {
+          throw new Error(`Isi harga atau quantity untuk ${product.itemName}`)
+        }
 
-          return {
-            inquiryItemId: draft.inquiryItemId,
+        return {
+          inquiryItemId: draft.inquiryItemId,
 
-            ...(price != null
-              ? isCustomer
-                ? { requestedPrice: price }
-                : { offeredPrice: price }
-              : {}),
+          ...(price != null
+            ? isCustomer
+              ? { requestedPrice: price }
+              : { offeredPrice: price }
+            : {}),
 
-            ...(quantity != null
-              ? { quantity }
-              : {}),
-          }
-        })
+          ...(quantity != null ? { quantity } : {}),
+        }
+      })
 
       // Jika hanya mengirim harga tanpa teks,
       // gunakan pesan default.
       const value =
         message.trim() ||
-        (
-          items.length > 0
-            ? items.some(
-                (item) =>
-                  item.requestedPrice != null ||
-                  item.offeredPrice != null,
-              )
-              ? isCustomer
-                ? 'Mengajukan harga berikut.'
-                : 'Memberikan penawaran harga berikut.'
-              : 'Mengajukan quantity berikut.'
-            : ''
-        )
+        (items.length > 0
+          ? items.some((item) => item.requestedPrice != null || item.offeredPrice != null)
+            ? isCustomer
+              ? 'Mengajukan harga berikut.'
+              : 'Memberikan penawaran harga berikut.'
+            : 'Mengajukan quantity berikut.'
+          : '')
 
       if (!value) return
 
       if (value.length > 2000) {
-        throw new Error(
-          'Pesan maksimal 2000 karakter',
-        )
+        throw new Error('Pesan maksimal 2000 karakter')
       }
 
       shouldScrollRef.current = true
@@ -434,25 +304,15 @@ export const InquiryThread = ({
         message?: string
       }
 
-      setSubmitError(
-        err.response?.data?.message ||
-          err.message ||
-          'Gagal mengirim pesan',
-      )
+      setSubmitError(err.response?.data?.message || err.message || 'Gagal mengirim pesan')
     }
   }
 
   const canSend =
     isActive &&
     !isSending &&
-    (
-      Boolean(message.trim()) ||
-      draftItems.some(
-        (item) =>
-          Boolean(item.price.trim()) ||
-          Boolean(item.quantity.trim()),
-      )
-    )
+    (Boolean(message.trim()) ||
+      draftItems.some((item) => Boolean(item.price.trim()) || Boolean(item.quantity.trim())))
 
   // ========================================
   // RENDER
@@ -464,20 +324,13 @@ export const InquiryThread = ({
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary">
-            <MessageSquare
-              size={18}
-              className="text-muted-foreground"
-            />
+            <MessageSquare size={18} className="text-muted-foreground" />
           </div>
 
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold">
-              Percakapan
-            </h3>
+            <h3 className="text-sm font-semibold">Percakapan</h3>
 
-            <p className="text-xs text-muted-foreground">
-              {threadMessages.length} pesan
-            </p>
+            <p className="text-xs text-muted-foreground">{threadMessages.length} pesan</p>
           </div>
         </div>
 
@@ -488,12 +341,7 @@ export const InquiryThread = ({
           aria-label="Refresh percakapan"
           className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary disabled:opacity-50"
         >
-          <RefreshCw
-            size={16}
-            className={
-              isValidating ? 'animate-spin' : ''
-            }
-          />
+          <RefreshCw size={16} className={isValidating ? 'animate-spin' : ''} />
         </button>
       </div>
 
@@ -501,20 +349,15 @@ export const InquiryThread = ({
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="h-[360px] overflow-y-auto bg-secondary/30 p-3 sm:h-[440px] sm:p-4"
+        className="h-90 overflow-y-auto bg-secondary/30 p-3 sm:h-110 sm:p-4"
       >
         {isLoading ? (
           <div className="flex h-full items-center justify-center">
-            <Loader2
-              size={24}
-              className="animate-spin text-muted-foreground"
-            />
+            <Loader2 size={24} className="animate-spin text-muted-foreground" />
           </div>
         ) : error ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-            <p className="text-sm text-muted-foreground">
-              Gagal memuat percakapan
-            </p>
+            <p className="text-sm text-muted-foreground">Gagal memuat percakapan</p>
 
             <button
               type="button"
@@ -526,49 +369,31 @@ export const InquiryThread = ({
           </div>
         ) : threadMessages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-            <MessageSquare
-              size={28}
-              className="text-muted-foreground"
-            />
+            <MessageSquare size={28} className="text-muted-foreground" />
 
-            <p className="text-sm text-muted-foreground">
-              Belum ada percakapan
-            </p>
+            <p className="text-sm text-muted-foreground">Belum ada percakapan</p>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
             {threadMessages.map((item, index) => {
-              const previous =
-                threadMessages[index - 1]
+              const previous = threadMessages[index - 1]
 
               const showDate =
-                !previous ||
-                getDateKey(previous.createdAt) !==
-                  getDateKey(item.createdAt)
+                !previous || getDateKey(previous.createdAt) !== getDateKey(item.createdAt)
 
-              const isOwn =
-                user?.id != null &&
-                String(user.id) === item.userId
+              const isOwn = user?.id != null && String(user.id) === item.userId
 
               return (
-                <div
-                  key={item.id}
-                  className="flex flex-col gap-3"
-                >
+                <div key={item.id} className="flex flex-col gap-3">
                   {showDate && (
                     <div className="flex justify-center">
                       <span className="rounded-full border border-border bg-white px-3 py-1 text-[11px] text-muted-foreground">
-                        {formatDateLabel(
-                          item.createdAt,
-                        )}
+                        {formatDateLabel(item.createdAt)}
                       </span>
                     </div>
                   )}
 
-                  <InquiryMessageBubble
-                    message={item}
-                    isOwn={isOwn}
-                  />
+                  <InquiryMessageBubble message={item} isOwn={isOwn} />
                 </div>
               )
             })}
@@ -586,14 +411,9 @@ export const InquiryThread = ({
             <div className="border-b border-border bg-secondary/30 p-3 sm:p-4">
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Tag
-                    size={15}
-                    className="text-primary"
-                  />
+                  <Tag size={15} className="text-primary" />
 
-                  <span className="text-sm font-semibold">
-                    {priceActionLabel}
-                  </span>
+                  <span className="text-sm font-semibold">{priceActionLabel}</span>
                 </div>
 
                 <button
@@ -607,11 +427,9 @@ export const InquiryThread = ({
                 </button>
               </div>
 
-              <div className="flex max-h-[300px] flex-col gap-3 overflow-y-auto">
+              <div className="flex max-h-75 flex-col gap-3 overflow-y-auto">
                 {draftItems.map((draft) => {
-                  const product = inquiryItemMap.get(
-                    draft.inquiryItemId,
-                  )
+                  const product = inquiryItemMap.get(draft.inquiryItemId)
 
                   if (!product) return null
 
@@ -623,25 +441,20 @@ export const InquiryThread = ({
                       {/* Product info */}
                       <div className="mb-3 flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="break-words text-xs font-semibold">
+                          <p className="wrap-break-word text-xs font-semibold">
                             {product.itemName}
                           </p>
 
                           <p className="mt-1 text-[11px] text-muted-foreground">
                             {product.itemCode}
 
-                            {product.unit &&
-                              ` · ${product.unit}`}
+                            {product.unit && ` · ${product.unit}`}
                           </p>
                         </div>
 
                         <button
                           type="button"
-                          onClick={() =>
-                            removeDraftItem(
-                              draft.inquiryItemId,
-                            )
-                          }
+                          onClick={() => removeDraftItem(draft.inquiryItemId)}
                           disabled={isSending}
                           aria-label="Hapus produk"
                           className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-red-50 hover:text-red-600"
@@ -654,42 +467,28 @@ export const InquiryThread = ({
                       <div className="mb-3 space-y-1 rounded-md bg-secondary/50 p-2 text-xs">
                         {product.currentPrice != null && (
                           <div className="flex justify-between gap-2">
-                            <span className="text-muted-foreground">
-                              Harga awal
-                            </span>
+                            <span className="text-muted-foreground">Harga awal</span>
 
-                            <span>
-                              {formatRupiah(
-                                product.currentPrice,
-                              )}
-                            </span>
+                            <span>{formatRupiah(product.currentPrice)}</span>
                           </div>
                         )}
 
                         {product.requestedPrice != null && (
                           <div className="flex justify-between gap-2">
-                            <span className="text-muted-foreground">
-                              Permintaan terakhir
-                            </span>
+                            <span className="text-muted-foreground">Permintaan terakhir</span>
 
                             <span className="font-medium text-amber-700">
-                              {formatRupiah(
-                                product.requestedPrice,
-                              )}
+                              {formatRupiah(product.requestedPrice)}
                             </span>
                           </div>
                         )}
 
                         {product.offeredPrice != null && (
                           <div className="flex justify-between gap-2">
-                            <span className="text-muted-foreground">
-                              Penawaran terakhir
-                            </span>
+                            <span className="text-muted-foreground">Penawaran terakhir</span>
 
                             <span className="font-medium text-emerald-700">
-                              {formatRupiah(
-                                product.offeredPrice,
-                              )}
+                              {formatRupiah(product.offeredPrice)}
                             </span>
                           </div>
                         )}
@@ -703,9 +502,7 @@ export const InquiryThread = ({
                           </span>
 
                           <div className="flex items-center rounded-lg border border-border focus-within:border-primary">
-                            <span className="pl-2 text-xs text-muted-foreground">
-                              Rp
-                            </span>
+                            <span className="pl-2 text-xs text-muted-foreground">Rp</span>
 
                             <input
                               type="number"
@@ -716,11 +513,7 @@ export const InquiryThread = ({
                               disabled={isSending}
                               placeholder="Harga"
                               onChange={(event) =>
-                                updateDraftItem(
-                                  draft.inquiryItemId,
-                                  'price',
-                                  event.target.value,
-                                )
+                                updateDraftItem(draft.inquiryItemId, 'price', event.target.value)
                               }
                               className="w-full min-w-0 bg-transparent px-2 py-2 text-sm outline-none"
                             />
@@ -741,18 +534,10 @@ export const InquiryThread = ({
                               value={draft.quantity}
                               disabled={isSending}
                               placeholder={
-                                product.quantity != null
-                                  ? String(
-                                      product.quantity,
-                                    )
-                                  : 'Qty'
+                                product.quantity != null ? String(product.quantity) : 'Qty'
                               }
                               onChange={(event) =>
-                                updateDraftItem(
-                                  draft.inquiryItemId,
-                                  'quantity',
-                                  event.target.value,
-                                )
+                                updateDraftItem(draft.inquiryItemId, 'quantity', event.target.value)
                               }
                               className="w-full min-w-0 bg-transparent px-2 py-2 text-sm outline-none"
                             />
@@ -767,16 +552,11 @@ export const InquiryThread = ({
                       </div>
 
                       {draft.price.trim() &&
-                        Number.isFinite(
-                          Number(draft.price),
-                        ) &&
+                        Number.isFinite(Number(draft.price)) &&
                         Number(draft.price) >= 0 && (
                           <p className="mt-2 text-xs font-semibold text-primary">
-                            {formatRupiah(
-                              Number(draft.price),
-                            )}
-                            {product.unit &&
-                              ` / ${product.unit}`}
+                            {formatRupiah(Number(draft.price))}
+                            {product.unit && ` / ${product.unit}`}
                           </p>
                         )}
                     </div>
@@ -786,32 +566,22 @@ export const InquiryThread = ({
                 {/* Add another product */}
                 {availableItems.length > 0 && (
                   <div className="flex items-center gap-2 rounded-lg border border-dashed border-border bg-white px-3 py-2">
-                    <Plus
-                      size={16}
-                      className="shrink-0 text-muted-foreground"
-                    />
+                    <Plus size={16} className="shrink-0 text-muted-foreground" />
 
                     <select
                       value=""
                       disabled={isSending}
                       onChange={(event) => {
                         if (event.target.value) {
-                          addDraftItem(
-                            event.target.value,
-                          )
+                          addDraftItem(event.target.value)
                         }
                       }}
                       className="w-full min-w-0 bg-transparent text-xs outline-none"
                     >
-                      <option value="">
-                        Pilih produk
-                      </option>
+                      <option value="">Pilih produk</option>
 
                       {availableItems.map((item) => (
-                        <option
-                          key={item.id}
-                          value={item.id}
-                        >
+                        <option key={item.id} value={item.id}>
                           {item.itemName}
                         </option>
                       ))}
@@ -843,11 +613,7 @@ export const InquiryThread = ({
                   setSubmitError('')
                 }}
                 onKeyDown={(event) => {
-                  if (
-                    event.key === 'Enter' &&
-                    !event.shiftKey &&
-                    !event.nativeEvent.isComposing
-                  ) {
+                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                     event.preventDefault()
 
                     if (canSend) {
@@ -897,38 +663,23 @@ export const InquiryThread = ({
                   onClick={() => void handleSend()}
                   className="flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {isSending ? (
-                    <Loader2
-                      size={15}
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <Send size={15} />
-                  )}
+                  {isSending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
 
-                  <span className="hidden sm:inline">
-                    Kirim
-                  </span>
+                  <span className="hidden sm:inline">Kirim</span>
                 </button>
               </div>
             </div>
 
             <p className="mt-2 hidden text-[10px] text-muted-foreground sm:block">
-              Enter untuk mengirim · Shift + Enter
-              untuk baris baru
+              Enter untuk mengirim · Shift + Enter untuk baris baru
             </p>
           </div>
         </div>
       ) : (
         <div className="flex items-center justify-center gap-2 border-t border-border bg-secondary/50 px-4 py-4">
-          <Lock
-            size={14}
-            className="text-muted-foreground"
-          />
+          <Lock size={14} className="text-muted-foreground" />
 
-          <p className="text-xs text-muted-foreground">
-            Percakapan ini sudah tidak aktif
-          </p>
+          <p className="text-xs text-muted-foreground">Percakapan ini sudah tidak aktif</p>
         </div>
       )}
     </section>

@@ -9,7 +9,7 @@ const MetricCard = ({ label, value, description, valueClassName = '' }: Props) =
   <div className="min-w-0 rounded-lg bg-slate-50 p-2.5">
     <p className="text-xs text-muted-foreground">{label}</p>
 
-    <p className={`mt-1 break-words text-base font-semibold tabular-nums ${valueClassName}`}>
+    <p className={`mt-1 wrap-break-word text-base font-semibold tabular-nums ${valueClassName}`}>
       {value}
     </p>
 

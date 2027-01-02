@@ -38,7 +38,7 @@ const MessageItemCard = ({ item }: { item: InquiryMessageItem }) => {
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="break-words text-xs font-semibold leading-relaxed">{item.itemName}</p>
+          <p className="wrap-break-word text-xs font-semibold leading-relaxed">{item.itemName}</p>
 
           <p className="mt-0.5 text-[11px] text-muted-foreground">
             {item.itemCode}
@@ -124,11 +124,11 @@ export const InquiryMessageBubble = ({ message, isOwn }: InquiryMessageBubblePro
             isOwn
               ? 'rounded-tr-sm bg-primary text-primary-foreground'
               : 'rounded-tl-sm border border-border bg-secondary text-foreground'
-          } ${items.length > 0 ? 'w-[290px] max-w-full sm:w-[320px]' : ''}`}
+          } ${items.length > 0 ? 'w-72.5 max-w-full sm:w-[320px]' : ''}`}
         >
           {/* Message text */}
           {message.message && (
-            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+            <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
               {message.message}
             </p>
           )}
