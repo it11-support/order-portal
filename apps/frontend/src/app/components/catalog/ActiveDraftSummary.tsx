@@ -1,18 +1,10 @@
 import { useState } from 'react'
 import { ChevronDown, ClipboardList, Minus, Plus, Save, Send, Trash2 } from 'lucide-react'
 import { formatRupiah } from '@/lib/formatCurrency'
-import type { Cart } from './types'
 import { useCart } from '@contexts'
+import { ActiveDraftSummaryProps, Cart } from '@repo/shared'
 
-type Props = {
-  cart: Cart
-  total: number
-  isSavedDraft: boolean
-  onCancel: () => void
-  onSave: () => void | Promise<void>
-  onSubmit: () => void | Promise<void>
-  disabled?: boolean
-}
+
 
 const ActiveDraftSummary = ({
   cart,
@@ -22,7 +14,7 @@ const ActiveDraftSummary = ({
   isSavedDraft,
   onSave,
   onSubmit,
-}: Props) => {
+}: ActiveDraftSummaryProps) => {
   const [expanded, setExpanded] = useState(false)
   const { remove, setQty } = useCart()
 

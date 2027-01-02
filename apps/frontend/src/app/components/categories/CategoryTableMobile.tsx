@@ -1,11 +1,8 @@
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react'
 import { Loader } from '../common'
 import CategoryIcon from './CategoryIcon'
-import { useCategories } from './hooks'
+import { CategoryTableMobileProps } from './types'
 
-type CategoryTableMobileProps = {
-  cat: ReturnType<typeof useCategories>
-}
 const CategoryTableMobile = (props: CategoryTableMobileProps) => {
   const { categoriesLoading, categories, saving, moveCategory, openEdit, handleDelete } = props.cat
   return (

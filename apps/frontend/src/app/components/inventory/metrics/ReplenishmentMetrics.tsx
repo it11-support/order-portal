@@ -1,14 +1,10 @@
 import { AlertTriangle } from 'lucide-react'
-import type { InventoryStockoutItem } from '@repo/shared'
-import { RISK_CONFIG } from '../riskConfig'
 import { formatQty, formatDays, formatPercent, clampPercent } from '../utils'
 import MetricCard from './MetricCard'
+import { RISK_CONFIG } from '../constants'
+import { ReplenishmentMetricsProps } from '../types'
 
-type Props = {
-  item: InventoryStockoutItem
-}
-
-const ReplenishmentMetrics = ({ item }: Props) => {
+const ReplenishmentMetrics = ({ item }: ReplenishmentMetricsProps) => {
   const risk = RISK_CONFIG[item.stock_risk]
 
   const incomingCoverage = item.sales_velocity > 0 ? item.incoming / item.sales_velocity : null

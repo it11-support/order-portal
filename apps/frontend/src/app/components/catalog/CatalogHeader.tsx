@@ -1,6 +1,6 @@
 import { Search, X } from 'lucide-react'
 import { CategoryIcon } from '@components'
-import { CatalogHeaderProps } from './types'
+import { CatalogHeaderProps } from '@repo/shared'
 
 const CatalogHeader = ({ name, cardCode, search, onSearch, onClearSearch }: CatalogHeaderProps) => {
   return (

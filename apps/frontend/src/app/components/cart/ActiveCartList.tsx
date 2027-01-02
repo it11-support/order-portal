@@ -2,8 +2,7 @@ import { memo } from 'react'
 import { Trash2 } from 'lucide-react'
 import { useCart } from '@contexts'
 import QuantityInput from '../QuantityInput'
-
-const money = (n: number) => `Rp ${n.toLocaleString('id-ID', { maximumFractionDigits: 0 })}`
+import { formatRupiah } from '@lib'
 
 const ActiveCartList = () => {
   const { cart, setCart } = useCart()
@@ -52,7 +51,7 @@ const ActiveCartList = () => {
                   <td className="py-3 pr-2 align-middle">
                     <div className="font-semibold">{line.product.itemName}</div>
                     <div className="mt-1 text-muted-foreground">
-                      {hasPrice ? money(price) : 'Harga belum tersedia'}
+                      {hasPrice ? formatRupiah(price) : 'Harga belum tersedia'}
                     </div>
                   </td>
                   <td className="px-2 text-center align-middle">
@@ -71,7 +70,7 @@ const ActiveCartList = () => {
                     />
                   </td>
                   <td className="px-2 text-right align-middle whitespace-nowrap">
-                    {hasPrice ? money(price * (line.qty ?? 0)) : '—'}
+                    {hasPrice ? formatRupiah(price * (line.qty ?? 0)) : '—'}
                   </td>
                   <td className="align-middle text-right">
                     <button
@@ -98,7 +97,7 @@ const ActiveCartList = () => {
       </div>
       <div className="flex justify-between border-t border-border pt-3 text-sm font-semibold">
         <span>Perkiraan Total</span>
-        <span>{complete ? money(total) : 'Ada harga belum tersedia'}</span>
+        <span>{complete ? formatRupiah(total) : 'Ada harga belum tersedia'}</span>
       </div>
       <p className="text-xs leading-relaxed text-muted-foreground">
         Perkiraan berdasarkan harga riwayat pembelian. Nilai akhir dapat berubah karena diskon,

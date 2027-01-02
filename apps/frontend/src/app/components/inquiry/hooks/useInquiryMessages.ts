@@ -8,13 +8,10 @@ import type {
   InquiryMessage,
   InquiryMessagesResponse,
   CreateInquiryMessageInput,
+  InquiryUpdatedDetail,
 } from '@repo/shared'
-
-import {
-  INQUIRY_UPDATED_EVENT,
-  emitInquiryUpdated,
-  type InquiryUpdatedDetail,
-} from './inquiryEvents'
+import { INQUIRY_UPDATED_EVENT } from '../constants'
+import { emitInquiryUpdated } from './inquiryEvents'
 
 export const useInquiryMessages = (
   inquiryId?: string,

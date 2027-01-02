@@ -6,18 +6,11 @@ import type {
   Inquiry,
   CreateInquiryInput,
   RespondInquiryInput,
+  InquiryMutationResponse,
+  RespondArgs,
 } from '@repo/shared'
 import { emitInquiryUpdated } from './inquiryEvents'
 
-type InquiryMutationResponse = {
-  message: string
-  data: Inquiry
-}
-
-type RespondArgs = {
-  id: string
-  payload: RespondInquiryInput
-}
 
 export const useInquiryActions = () => {
   const { mutate } = useSWRConfig()

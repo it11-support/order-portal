@@ -1,11 +1,6 @@
 import { CategoryIcon } from '@components'
-import type { useAuth } from '@contexts'
 
-type CurrentUser = ReturnType<typeof useAuth>['user']
-
-type CustomerWelcomeProps = {
-  currentUser: CurrentUser
-}
+import { CustomerWelcomeProps } from './types'
 
 const CustomerWelcome = ({ currentUser }: CustomerWelcomeProps) => {
   const customer = currentUser?.customer

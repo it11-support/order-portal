@@ -1,3 +1,5 @@
+import { Product } from "../product"
+
 export type InquiryStatus =
   | 'pending'
   | 'responded'
@@ -164,4 +166,70 @@ export type CreateInquiryMessageItemInput = {
   requestedPrice?: number | null
   offeredPrice?: number | null
   quantity?: number | null
+}
+export interface InquiryCardProps {
+  inquiry: Inquiry
+  isCustomer: boolean
+  onClick: () => void
+}
+
+export interface InquiryDetailInfoProps {
+  inquiry: Inquiry
+}
+
+export type InquiryDraftItem = {
+  product: Product
+  quantity: string
+  requestedPrice: string
+}
+
+export type InquiryDialogContentProps = {
+  open: boolean
+  onClose: () => void
+  products?: Product[]
+  onSuccess?: (_inquiry: Inquiry) => void
+}
+
+export type InquiryItemCardProps = {
+  item: InquiryItem
+}
+
+export type InquiryMessageBubbleProps = {
+  message: InquiryMessage
+  isOwn: boolean
+}
+
+export type InquiryResponseFormProps = {
+  inquiry: Inquiry
+  isSubmitting: boolean
+  onSubmit: (_payload: RespondInquiryInput) => Promise<void>
+}
+
+
+export type InquiryStatusBadgeProps = {
+  status: InquiryStatus
+}
+
+export type InquiryThreadProps = {
+  inquiry: Inquiry
+}
+
+export type DraftMessageItem = {
+  inquiryItemId: string
+  price: string
+  quantity: string
+}
+
+export type InquiryUpdatedDetail = {
+  inquiryId?: string
+}
+
+export type InquiryMutationResponse = {
+  message: string
+  data: Inquiry
+}
+
+export type RespondArgs = {
+  id: string
+  payload: RespondInquiryInput
 }

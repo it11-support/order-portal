@@ -1,38 +1,10 @@
 import { TrendingUp, TrendingDown, Minus, ChevronDown } from 'lucide-react'
-import type { InventoryStockoutItem } from '@repo/shared'
 import StockoutItemDetail from './StockoutItemDetail'
 import { formatNumber } from './utils'
+import { StockoutItemProps } from './types'
+import { RISK_BADGES } from './constants'
 
-type Props = {
-  item: InventoryStockoutItem
-  expanded: boolean
-  onToggle: () => void
-}
-
-const RISK_BADGES: Record<string, { label: string; className: string }> = {
-  OUT_OF_STOCK: {
-    label: 'Out of Stock',
-    className: 'bg-red-100 text-red-700',
-  },
-  CRITICAL: {
-    label: 'Critical',
-    className: 'bg-red-50 text-red-600',
-  },
-  WARNING: {
-    label: 'Warning',
-    className: 'bg-amber-50 text-amber-700',
-  },
-  HEALTHY: {
-    label: 'Healthy',
-    className: 'bg-emerald-50 text-emerald-700',
-  },
-  NO_MOVEMENT: {
-    label: 'No Movement',
-    className: 'bg-slate-100 text-slate-600',
-  },
-}
-
-const StockoutItem = ({ item, expanded, onToggle }: Props) => {
+const StockoutItem = ({ item, expanded, onToggle }: StockoutItemProps) => {
   const badge = RISK_BADGES[item.stock_risk.toUpperCase()] ?? {
     label: 'Unknown',
     className: 'bg-slate-100 text-slate-600',

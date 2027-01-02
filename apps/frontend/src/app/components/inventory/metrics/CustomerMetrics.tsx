@@ -1,12 +1,8 @@
-import type { InventoryStockoutItem } from '@repo/shared'
 import { formatNumber, formatMetric, formatPercent, formatQty, clampPercent } from '../utils'
 import MetricCard from './MetricCard'
+import { CustomerMetricsProps } from '../types'
 
-type Props = {
-  item: InventoryStockoutItem
-}
-
-const CustomerMetrics = ({ item }: Props) => {
+const CustomerMetrics = ({ item }: CustomerMetricsProps) => {
   const indicators = [
     {
       label: 'Repeat Customer Ratio',

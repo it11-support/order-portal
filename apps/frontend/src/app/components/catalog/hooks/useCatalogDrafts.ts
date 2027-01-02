@@ -4,11 +4,7 @@ import { api } from '@lib'
 import { useActiveDraft } from '@hooks'
 import { useCart, useOrders } from '@contexts'
 import { mapDraftItemsToCart } from '@/app/utils'
-
-type CartLine = {
-  product: { itemCode: string }
-  qty?: number
-}
+import { CartLine } from '@repo/shared'
 
 const orderItems = (lines: CartLine[]) =>
   lines

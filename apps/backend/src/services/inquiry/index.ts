@@ -1,17 +1,18 @@
 import { prisma } from '@/utils'
 import type { AuthenticatedRequest } from '@auth'
 
-import type {
-  Inquiry,
-  InquiryStatus,
-  InquiryListQuery,
-  InquiryListResponse,
-  CreateInquiryInput,
-  RespondInquiryInput,
-  InquiryMessage,
-  InquiryMessagesResponse,
-  CreateInquiryMessageInput,
-  InquiryMessageItem,
+import {
+  type Inquiry,
+  type InquiryStatus,
+  type InquiryListQuery,
+  type InquiryListResponse,
+  type CreateInquiryInput,
+  type RespondInquiryInput,
+  type InquiryMessage,
+  type InquiryMessagesResponse,
+  type CreateInquiryMessageInput,
+  type InquiryMessageItem,
+  formatDatePrefix,
 } from '@repo/shared'
 
 import type { Prisma } from '@/generated/prisma/client'
@@ -326,18 +327,8 @@ const findAccessibleInquiry = async (
 const generateInquiryNumber = async (
   tx: Transaction,
 ): Promise<string> => {
-  const date = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Makassar',
-    year: '2-digit',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date())
 
-  const year = date.find((p) => p.type === 'year')?.value
-  const month = date.find((p) => p.type === 'month')?.value
-  const day = date.find((p) => p.type === 'day')?.value
-
-  const prefix = `INQ-${year}${month}${day}-`
+  const prefix = `INQ-${formatDatePrefix(new Date())}-`
 
   // Prevent duplicate inquiry numbers
   // during concurrent requests.

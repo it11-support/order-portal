@@ -1,15 +1,11 @@
-import type { InventoryStockoutItem } from '@repo/shared'
-
-type Props = {
-  item: InventoryStockoutItem
-}
+import { InventoryStockLevelChartProps } from './types'
 
 const format = (value: number) =>
   value.toLocaleString('id-ID', {
     maximumFractionDigits: 2,
   })
 
-const InventoryStockLevelChart = ({ item }: Props) => {
+const InventoryStockLevelChart = ({ item }: InventoryStockLevelChartProps) => {
   const available = item.available_stock
   const incoming = Math.max(0, item.incoming ?? 0)
   const velocity = Math.max(0, item.sales_velocity ?? 0)
@@ -37,7 +33,6 @@ const InventoryStockLevelChart = ({ item }: Props) => {
       color: 'bg-violet-500',
     },
   ]
-
 
   const highest = Math.max(...bars.map((bar) => bar.value), 1)
 

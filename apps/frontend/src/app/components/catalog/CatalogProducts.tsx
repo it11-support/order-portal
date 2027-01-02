@@ -1,15 +1,7 @@
 import { ChevronDown, PackageSearch, ShoppingBag, Star } from 'lucide-react'
 
 import { Loader, ProductList } from '@components'
-import type { CatalogProductsProps, CatalogSectionData } from './types'
-
-type CatalogSectionProps = CatalogSectionData & {
-  title: string
-  description: string
-  cart: CatalogProductsProps['cart']
-  favoriteOnly?: boolean
-  showFavorite?: boolean
-}
+import { CatalogProductsProps, CatalogSectionProps } from '@repo/shared'
 
 const CatalogSection = ({
   title,

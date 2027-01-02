@@ -1,11 +1,7 @@
-type Props = {
-  label: string
-  value: string | number
-  description?: string
-  valueClassName?: string
-}
+import { MetricCardProps } from "../types"
 
-const MetricCard = ({ label, value, description, valueClassName = '' }: Props) => (
+
+const MetricCard = ({ label, value, description, valueClassName = '' }: MetricCardProps) => (
   <div className="min-w-0 rounded-lg bg-slate-50 p-2.5">
     <p className="text-xs text-muted-foreground">{label}</p>
 

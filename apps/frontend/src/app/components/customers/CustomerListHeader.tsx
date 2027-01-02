@@ -1,9 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { useCustomerList } from './hooks'
-
-type CustomerListHeaderProps = {
-  customerList: ReturnType<typeof useCustomerList>
-}
+import { CustomerListHeaderProps } from './types'
 
 const CustomerListHeader = ({ customerList }: CustomerListHeaderProps) => {
   const { search, setSearch, handleClearSearch } = customerList

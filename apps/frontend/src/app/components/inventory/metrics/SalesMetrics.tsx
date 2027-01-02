@@ -1,12 +1,8 @@
-import type { InventoryStockoutItem } from '@repo/shared'
 import { formatNumber } from '../utils'
 import MetricCard from './MetricCard'
+import { SalesMetricsProps } from '../types'
 
-type Props = {
-  item: InventoryStockoutItem
-}
-
-const SalesMetrics = ({ item }: Props) => {
+const SalesMetrics = ({ item }: SalesMetricsProps) => {
   const averages = [
     {
       label: '7D',

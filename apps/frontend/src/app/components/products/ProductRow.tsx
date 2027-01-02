@@ -1,4 +1,4 @@
-import type { Product } from '@repo/shared'
+import { formatDisplayDate, type Product } from '@repo/shared'
 import { QtyControl } from '../qty-control/QtyControl'
 import { formatRupiah } from '@/lib/formatCurrency'
 import { useAuth, useCart } from '@/app/contexts'
@@ -39,17 +39,7 @@ const ProductRow = ({ product, onContactSales, showFavorite = true }: ProductRow
     lastInvoicePrice > 0 &&
     Math.round(lastInvoicePrice) !== Math.round(currentPrice)
 
-  const lastInvoiceDate = priceInfo.lastInvoiceDate ? new Date(priceInfo.lastInvoiceDate) : null
-
-  const formattedLastInvoiceDate =
-    lastInvoiceDate && !Number.isNaN(lastInvoiceDate.getTime())
-      ? new Intl.DateTimeFormat('id-ID', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-          timeZone: 'Asia/Makassar',
-        }).format(lastInvoiceDate)
-      : null
+  const formattedLastInvoiceDate = formatDisplayDate(priceInfo.lastInvoiceDate)
 
   return (
     <div className="flex items-stretch gap-3 py-3">

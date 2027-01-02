@@ -1,15 +1,10 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react'
-import type { InventoryStockoutItem } from '@repo/shared'
 import StockoutItem from './StockoutItem'
+import { StockoutForecastProps } from './types'
+import { INITIAL_LIMIT } from './constants'
 
-type Props = {
-  items: InventoryStockoutItem[]
-}
-
-const INITIAL_LIMIT = 5
-
-const StockoutForecast = ({ items }: Props) => {
+const StockoutForecast = ({ items }: StockoutForecastProps) => {
   const [expanded, setExpanded] = useState(false)
   const [selectedItemCode, setSelectedItemCode] = useState<string | null>(null)
 
@@ -23,9 +18,7 @@ const StockoutForecast = ({ items }: Props) => {
     <div className="rounded-xl border border-border bg-white">
       {/* Header */}
       <div className="border-b border-border p-4">
-        <h3 className="text-sm font-semibold">
-          Inventory Risk
-        </h3>
+        <h3 className="text-sm font-semibold">Inventory Risk</h3>
 
         <p className="mt-1 text-xs text-muted-foreground">
           {items.length} produk dengan cakupan stok rendah
@@ -48,13 +41,10 @@ const StockoutForecast = ({ items }: Props) => {
         <div className="flex flex-col items-center gap-2 px-4 py-10">
           <ShieldCheck size={32} className="text-green-500" />
 
-          <p className="text-sm font-medium">
-            Tidak ada produk dengan cakupan stok rendah
-          </p>
+          <p className="text-sm font-medium">Tidak ada produk dengan cakupan stok rendah</p>
 
           <p className="text-center text-xs text-muted-foreground">
-            Tidak ada produk prioritas yang memenuhi kriteria
-            cakupan stok rendah.
+            Tidak ada produk prioritas yang memenuhi kriteria cakupan stok rendah.
           </p>
         </div>
       )}

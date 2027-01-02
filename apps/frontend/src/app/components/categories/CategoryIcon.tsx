@@ -1,15 +1,8 @@
 import React from 'react'
 import { Icon } from '@iconify/react'
+import { FALLBACK_ICON } from './constants'
+import { CategoryIconProps } from './types'
 
-const FALLBACK_ICON = 'mdi:help-circle'
-
-interface CategoryIconProps {
-  name?: string
-  size?: number
-  width?: number
-  height?: number
-  className?: string
-}
 
 const CategoryIcon: React.FC<CategoryIconProps> = ({ name, size, width, height, className }) => {
   const iconSize = width || height || size || 16

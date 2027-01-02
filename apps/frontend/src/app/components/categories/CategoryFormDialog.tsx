@@ -11,12 +11,9 @@ import { Button } from '@/app/components/ui/button'
 import { Input } from '@/app/components/ui/input'
 import { Label } from '@/app/components/ui/label'
 import { Switch } from '@/app/components/ui/switch'
-import { useCategories } from './hooks'
 import IconPicker from './IconPicker'
+import { CategoryFormDialogProps } from './types'
 
-type CategoryFormDialogProps = {
-  cat: ReturnType<typeof useCategories>
-}
 const CategoryFormDialog = (props: CategoryFormDialogProps) => {
   const { dialogOpen, setDialogOpen, editing, form, updateForm, handleSave, saving } = props.cat
   return (

@@ -7,17 +7,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import type { InventoryStockoutItem } from '@repo/shared'
-import { RISK_CONFIG } from './riskConfig'
+
 import { formatNumber } from './utils'
+import { PROJECTION_DAYS, RISK_CONFIG } from './constants'
+import { StockProjectionChartProps } from './types'
 
-type Props = {
-  item: InventoryStockoutItem
-}
-
-const PROJECTION_DAYS = 7
-
-const StockProjectionChart = ({ item }: Props) => {
+const StockProjectionChart = ({ item }: StockProjectionChartProps) => {
   const risk = RISK_CONFIG[item.stock_risk]
 
   const data = Array.from({ length: PROJECTION_DAYS + 1 }, (_, day) => ({

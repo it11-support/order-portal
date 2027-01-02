@@ -14,3 +14,13 @@ export interface CartItem {
   priceSource?: 'actual' | 'pricelist' | null
   discountOverride?: number
 }
+
+export type CartDraftSectionProps = {
+  onOpenDraft: (_id: string) => void
+  activeDraftId?: string | null
+}
+
+export type CartLine = {
+  product: { itemCode: string }
+  qty?: number
+}

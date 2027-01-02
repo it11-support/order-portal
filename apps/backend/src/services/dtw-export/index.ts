@@ -1,4 +1,5 @@
 import { prisma } from '@/utils'
+import { formatCompactDate } from '@repo/shared'
 import { randomUUID } from 'node:crypto'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -153,11 +154,11 @@ export const exportDtwOrder = async (order: DtwOrder): Promise<string> => {
     throw new Error(`SAP CardCode not found for customer ${order.customerId}`)
   }
 
-  const docDate = formatDate(order.createdAt)
+  const docDate = formatCompactDate(order.createdAt)
   const dueDate = new Date(order.createdAt)
   dueDate.setDate(dueDate.getDate() + 1)
 
-  const docDueDate = formatDate(dueDate)
+  const docDueDate = formatCompactDate(dueDate)
 
   const comments = order.notes?.trim() ?? ''
 
@@ -256,12 +257,4 @@ export const exportDtwOrder = async (order: DtwOrder): Promise<string> => {
 
     throw error
   }
-}
-
-const formatDate = (date: Date): string => {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-
-  return `${year}${month}${day}`
 }

@@ -1,12 +1,8 @@
 import { formatRupiah } from '@/lib/formatCurrency'
-import type { InquiryItem } from '@repo/shared'
+import type { InquiryItemCardProps } from '@repo/shared'
 import { Package } from 'lucide-react'
 
-type Props = {
-  item: InquiryItem
-}
-
-export const InquiryItemCard = ({ item }: Props) => {
+export const InquiryItemCard = ({ item }: InquiryItemCardProps) => {
   return (
     <div className="rounded-xl border border-border bg-white p-3.5">
       <div className="flex items-start gap-3">

@@ -1,10 +1,6 @@
 import { Switch } from '../ui'
 import CustomerCredentials from './CustomerCredentials'
-import type { useCustomerList } from './hooks/useCustomerList'
-
-type CustomerTableProps = {
-  customerList: ReturnType<typeof useCustomerList>
-}
+import { CustomerTableProps } from './types'
 
 const CustomerTable = ({ customerList }: CustomerTableProps) => {
   const { canSetCustomerLogin, busyId, customers, setLoginEnabled, handleReset } = customerList

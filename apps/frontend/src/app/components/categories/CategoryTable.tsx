@@ -10,12 +10,9 @@ import {
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import { useCategories } from './hooks'
 import SortableCategoryRow from './SortableCategoryRow'
+import { CategoryTableProps } from './types'
 
-type CategoryTableProps = {
-  cat: ReturnType<typeof useCategories>
-}
 const CategoryTable = (props: CategoryTableProps) => {
   const { saveOrder, categories, categoriesLoading, tableRef, saving, openEdit, handleDelete } =
     props.cat

@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { ShoppingCart } from 'lucide-react'
-import type { Product } from '@repo/shared'
+import { formatDisplayDate, type Product } from '@repo/shared'
 import { QtyControl } from '@components'
 import { formatRupiah } from '@/lib/formatCurrency'
 
@@ -12,20 +12,6 @@ type SalesProductRowProps = {
   onQtyChange: (itemCode: string, qty: number) => void
   onRemove: (itemCode: string) => void
   onDialogClose: () => void
-}
-
-const formatLastPurchaseDate = (date?: Date | string | null) => {
-  if (!date) return null
-
-  const parsedDate = new Date(date)
-  if (Number.isNaN(parsedDate.getTime())) return null
-
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Asia/Makassar',
-  }).format(parsedDate)
 }
 
 export const SalesProductRow = memo(
@@ -66,7 +52,7 @@ export const SalesProductRow = memo(
 
             {product.lastInvoiceDate && (
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Terakhir dibeli: {formatLastPurchaseDate(product.lastInvoiceDate)}
+                Terakhir dibeli: {formatDisplayDate(product.lastInvoiceDate)}
               </p>
             )}
           </div>

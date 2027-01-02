@@ -4,45 +4,17 @@ import { MessageSquare, Send, Loader2, RefreshCw, Tag, X, Plus, Lock } from 'luc
 
 import { useAuth } from '@/app/contexts/authHook'
 
-import type { Inquiry, InquiryMessage, CreateInquiryMessageItemInput } from '@repo/shared'
+import type {
+  InquiryMessage,
+  CreateInquiryMessageItemInput,
+  InquiryThreadProps,
+  DraftMessageItem,
+} from '@repo/shared'
 
 import { InquiryMessageBubble } from './InquiryMessageBubble'
 import { useInquiryMessages } from './hooks'
 import { formatRupiah } from '@/lib/formatCurrency'
-
-type InquiryThreadProps = {
-  inquiry: Inquiry
-}
-
-type DraftMessageItem = {
-  inquiryItemId: string
-  price: string
-  quantity: string
-}
-
-const getDateKey = (value: string) => {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Makassar',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(value))
-}
-
-const formatDateLabel = (value: string) => {
-  const date = new Date(value)
-
-  if (getDateKey(value) === getDateKey(new Date().toISOString())) {
-    return 'Hari ini'
-  }
-
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Asia/Makassar',
-  }).format(date)
-}
+import { formatDateLabel, getDateKey } from './functions'
 
 export const InquiryThread = ({ inquiry }: InquiryThreadProps) => {
   const { user, isCustomer } = useAuth()

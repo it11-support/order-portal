@@ -1,16 +1,6 @@
-import type { InventoryStockoutItem } from '@repo/shared'
 import InventoryStockLevelChart from './InventoryStockLevelChart'
 import { formatNumber } from './utils'
-
-type Props = {
-  item: InventoryStockoutItem
-}
-
-type MetricProps = {
-  label: string
-  value: number | string | null | undefined
-  unit?: string
-}
+import { MetricProps, StockoutItemDetailProps } from './types'
 
 const Metric = ({ label, value, unit }: MetricProps) => (
   <div className="min-w-0">
@@ -26,7 +16,7 @@ const Metric = ({ label, value, unit }: MetricProps) => (
   </div>
 )
 
-const StockoutItemDetail = ({ item }: Props) => {
+const StockoutItemDetail = ({ item }: StockoutItemDetailProps) => {
   const unit = item.inventory_unit
 
   const lastOrder =

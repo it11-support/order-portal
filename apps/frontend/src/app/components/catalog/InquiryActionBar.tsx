@@ -1,5 +1,5 @@
+import { InquiryActionBarProps } from '@repo/shared'
 import { Send } from 'lucide-react'
-import { InquiryActionBarProps } from './types'
 
 const InquiryActionBar = ({ count, sending, onSubmit }: InquiryActionBarProps) => {
   if (count === 0) return null

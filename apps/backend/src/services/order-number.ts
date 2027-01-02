@@ -1,5 +1,5 @@
 import { prisma } from '@/utils'
-import type { OrderChannel } from '@repo/shared'
+import { formatDatePrefix, type OrderChannel } from '@repo/shared'
 
 const PREFIXES: Record<OrderChannel, string> = {
   portal: 'ORD-',
@@ -7,13 +7,7 @@ const PREFIXES: Record<OrderChannel, string> = {
 }
 
 const getDatePrefix = (channel: OrderChannel): string => {
-  const now = new Date()
-
-  const year = String(now.getFullYear()).slice(2)
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-
-  return `${PREFIXES[channel]}${year}${month}${day}-`
+  return `${PREFIXES[channel]}${formatDatePrefix(new Date())}-`
 }
 
 export const generateOrderNumber = async (

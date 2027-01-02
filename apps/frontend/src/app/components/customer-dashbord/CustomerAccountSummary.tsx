@@ -1,26 +1,8 @@
+import { getRows } from './functions'
 import { CustomerAccountSummaryProps } from './types'
 
 const CustomerAccountSummary = ({ currentUser }: CustomerAccountSummaryProps) => {
-  const customer = currentUser?.customer
-
-  const rows = [
-    {
-      label: 'Nama',
-      value: customer?.CardName ?? currentUser?.name,
-    },
-    {
-      label: 'Kode Pelanggan',
-      value: customer?.CardCode ?? '-',
-    },
-    {
-      label: 'Kota',
-      value: customer?.City ?? '-',
-    },
-    {
-      label: 'Payment Term',
-      value: customer?.PaymentTerm ?? '-',
-    },
-  ]
+  const rows = getRows(currentUser)
 
   return (
     <div>

@@ -1,12 +1,8 @@
-import type { Inquiry } from '@repo/shared'
+import type { InquiryDetailInfoProps } from '@repo/shared'
 import { fmtDate } from '@lib'
 import { InquiryStatusBadge } from './InquiryStatusBadge'
 
-type Props = {
-  inquiry: Inquiry
-}
-
-export const InquiryDetailInfo = ({ inquiry }: Props) => {
+export const InquiryDetailInfo = ({ inquiry }: InquiryDetailInfoProps) => {
   return (
     <div className="rounded-xl border border-border bg-white p-4">
       <div className="flex items-start justify-between gap-3">

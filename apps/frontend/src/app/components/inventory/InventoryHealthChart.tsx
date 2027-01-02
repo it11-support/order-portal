@@ -1,34 +1,7 @@
-import type { InventoryHealthSummary } from '@repo/shared'
-import { RISK_CONFIG } from './riskConfig'
+import { SEGMENTS } from './constants'
+import { InventoryHealthChartProps } from './types'
 
-type Props = {
-  summary: InventoryHealthSummary
-}
-
-const SEGMENTS = [
-  {
-    key: 'healthy',
-    ...RISK_CONFIG.HEALTHY,
-  },
-  {
-    key: 'warning',
-    ...RISK_CONFIG.WARNING,
-  },
-  {
-    key: 'critical',
-    ...RISK_CONFIG.CRITICAL,
-  },
-  {
-    key: 'out_of_stock',
-    ...RISK_CONFIG.OUT_OF_STOCK,
-  },
-  {
-    key: 'no_movement',
-    ...RISK_CONFIG.NO_MOVEMENT,
-  },
-] as const
-
-const InventoryHealthChart = ({ summary }: Props) => {
+const InventoryHealthChart = ({ summary }: InventoryHealthChartProps) => {
   const total = summary.total
 
   const percentage = (value: number) => (total > 0 ? (value / total) * 100 : 0)

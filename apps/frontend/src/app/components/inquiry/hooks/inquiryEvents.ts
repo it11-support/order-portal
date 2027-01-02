@@ -1,8 +1,5 @@
-export const INQUIRY_UPDATED_EVENT = 'inquiry:updated'
-
-export type InquiryUpdatedDetail = {
-  inquiryId?: string
-}
+import { InquiryUpdatedDetail } from "@repo/shared"
+import { INQUIRY_UPDATED_EVENT } from "../constants"
 
 export const emitInquiryUpdated = (inquiryId?: string) => {
   window.dispatchEvent(

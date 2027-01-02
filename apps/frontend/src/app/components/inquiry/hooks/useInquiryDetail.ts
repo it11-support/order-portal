@@ -1,12 +1,8 @@
 import { useEffect } from 'react'
 import useSWR from 'swr'
 import { swrFetcher } from '@lib'
-import type { Inquiry } from '@repo/shared'
-
-import {
-  INQUIRY_UPDATED_EVENT,
-  type InquiryUpdatedDetail,
-} from './inquiryEvents'
+import type { Inquiry, InquiryUpdatedDetail } from '@repo/shared'
+import { INQUIRY_UPDATED_EVENT } from '../constants'
 
 export const useInquiryDetail = (id?: string) => {
   const key = id

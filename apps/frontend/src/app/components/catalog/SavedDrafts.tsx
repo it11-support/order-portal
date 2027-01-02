@@ -1,5 +1,5 @@
+import { SavedDraftsProps } from '@repo/shared'
 import { ChevronRight, FileText } from 'lucide-react'
-import { SavedDraftsProps } from './types'
 
 const SavedDrafts = ({
   drafts,

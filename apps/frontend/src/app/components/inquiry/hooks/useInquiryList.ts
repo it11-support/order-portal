@@ -10,7 +10,7 @@ import type {
 } from '@repo/shared'
 
 import { DEFAULT_LIMIT } from '@repo/shared'
-import { INQUIRY_UPDATED_EVENT } from './inquiryEvents'
+import { INQUIRY_UPDATED_EVENT } from '../constants'
 
 export const useInquiryList = () => {
   const [search, setSearch] = useState('')

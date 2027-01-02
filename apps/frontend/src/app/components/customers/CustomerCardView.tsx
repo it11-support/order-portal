@@ -1,22 +1,12 @@
 import { Loader } from '../common'
 import { Switch } from '../ui'
 import CustomerCredentials from './CustomerCredentials'
-import { useCustomerList } from './hooks/useCustomerList'
-
-type CustomerCardViewProps = {
-  customerList: ReturnType<typeof useCustomerList>
-}
+import { CustomerCardViewProps } from './types'
 
 const CustomerCardView = (props: CustomerCardViewProps) => {
   const { customerList } = props
-  const {
-    canSetCustomerLogin,
-    busyId,
-    customers,
-    isLoading,
-    setLoginEnabled,
-    handleReset,
-  } = customerList
+  const { canSetCustomerLogin, busyId, customers, isLoading, setLoginEnabled, handleReset } =
+    customerList
 
   return (
     <div className="md:hidden space-y-3">
@@ -104,8 +94,6 @@ const CustomerCardView = (props: CustomerCardViewProps) => {
               )}
             </div>
           ))}
-
-          
         </>
       )}
     </div>

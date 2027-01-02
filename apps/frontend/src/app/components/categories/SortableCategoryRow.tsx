@@ -1,15 +1,9 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { SortableCategoryRowProps } from './types'
 
-type Props = {
-  id: number
-  children: ReactNode
-  disabled?: boolean
-}
-
-const SortableCategoryRow = ({ id, children, disabled = false }: Props) => {
+const SortableCategoryRow = ({ id, children, disabled = false }: SortableCategoryRowProps) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
     disabled,

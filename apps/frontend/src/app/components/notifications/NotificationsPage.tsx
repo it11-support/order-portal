@@ -4,18 +4,8 @@ import { Shell } from '@layouts'
 import { useNotifications, useAuth } from '@contexts'
 import { useNavigate } from 'react-router-dom'
 import { notificationTarget } from '@repo/shared'
+import { fmtDate } from '@/lib'
 
-const fmtDate = (value: string) => {
-  const date = new Date(value)
-
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
-}
 
 const NotificationsPage = () => {
   const navigate = useNavigate()

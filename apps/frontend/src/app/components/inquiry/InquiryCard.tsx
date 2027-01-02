@@ -1,17 +1,11 @@
 import { ChevronRight, MessageSquare, Package, UserRound } from 'lucide-react'
 
-import type { Inquiry } from '@repo/shared'
-import {  fmtDate } from '@lib'
+import type { InquiryCardProps } from '@repo/shared'
+import { fmtDate } from '@lib'
 import { InquiryStatusBadge } from './InquiryStatusBadge'
 import { formatRupiah } from '@/lib/formatCurrency'
 
-type Props = {
-  inquiry: Inquiry
-  isCustomer: boolean
-  onClick: () => void
-}
-
-export const InquiryCard = ({ inquiry, isCustomer, onClick }: Props) => {
+export const InquiryCard = ({ inquiry, isCustomer, onClick }: InquiryCardProps) => {
   const firstItem = inquiry.items[0]
   const remainingItems = inquiry.items.length - 1
 

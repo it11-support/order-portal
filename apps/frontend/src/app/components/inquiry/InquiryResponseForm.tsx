@@ -1,16 +1,14 @@
 import { useState } from 'react'
 import { Send, Loader2, MessageSquare } from 'lucide-react'
 
-import type { Inquiry, RespondInquiryInput } from '@repo/shared'
+import type { InquiryResponseFormProps } from '@repo/shared'
 import { formatRupiah } from '@/lib/formatCurrency'
 
-type Props = {
-  inquiry: Inquiry
-  isSubmitting: boolean
-  onSubmit: (payload: RespondInquiryInput) => Promise<void>
-}
-
-export const InquiryResponseForm = ({ inquiry, isSubmitting, onSubmit }: Props) => {
+export const InquiryResponseForm = ({
+  inquiry,
+  isSubmitting,
+  onSubmit,
+}: InquiryResponseFormProps) => {
   const [salesNotes, setSalesNotes] = useState('')
   const [error, setError] = useState('')
 

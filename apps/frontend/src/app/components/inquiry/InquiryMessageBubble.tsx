@@ -1,32 +1,9 @@
 import { Package, Tag } from 'lucide-react'
 
-import type { InquiryMessage, InquiryMessageItem } from '@repo/shared'
+import type { InquiryMessageBubbleProps, InquiryMessageItem } from '@repo/shared'
 import { formatRupiah } from '@/lib/formatCurrency'
-
-type InquiryMessageBubbleProps = {
-  message: InquiryMessage
-  isOwn: boolean
-}
-
-const roleLabels: Record<string, string> = {
-  customer: 'Customer',
-  sales_admin: 'Sales',
-  admin: 'Admin',
-}
-
-const formatTime = (value: string) => {
-  return new Intl.DateTimeFormat('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Makassar',
-  }).format(new Date(value))
-}
-
-const formatQuantity = (value: number) => {
-  return new Intl.NumberFormat('id-ID', {
-    maximumFractionDigits: 6,
-  }).format(value)
-}
+import { roleLabels } from './constants'
+import { formatQuantity, getDateKey } from './functions'
 
 const MessageItemCard = ({ item }: { item: InquiryMessageItem }) => {
   return (
@@ -148,7 +125,7 @@ export const InquiryMessageBubble = ({ message, isOwn }: InquiryMessageBubblePro
               isOwn ? 'text-primary-foreground/70' : 'text-muted-foreground'
             }`}
           >
-            {formatTime(message.createdAt)}
+            {getDateKey(message.createdAt)}
           </div>
         </div>
       </div>

@@ -1,29 +1,7 @@
-import type { InquiryStatus } from '@repo/shared'
+import type { InquiryStatusBadgeProps } from '@repo/shared'
+import { STATUS_CONFIG } from './constants'
 
-const STATUS_CONFIG: Record<InquiryStatus, { label: string; className: string }> = {
-  pending: {
-    label: 'Menunggu Respons',
-    className: 'bg-amber-50 text-amber-700',
-  },
-  responded: {
-    label: 'Direspons',
-    className: 'bg-blue-50 text-blue-700',
-  },
-  closed: {
-    label: 'Selesai',
-    className: 'bg-emerald-50 text-emerald-700',
-  },
-  cancelled: {
-    label: 'Dibatalkan',
-    className: 'bg-red-50 text-red-600',
-  },
-}
-
-type Props = {
-  status: InquiryStatus
-}
-
-export const InquiryStatusBadge = ({ status }: Props) => {
+export const InquiryStatusBadge = ({ status }: InquiryStatusBadgeProps) => {
   const config = STATUS_CONFIG[status]
 
   return (

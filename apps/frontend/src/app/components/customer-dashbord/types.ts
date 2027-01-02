@@ -42,3 +42,8 @@ export type CurrentUser = ReturnType<typeof useAuth>['user']
 export type CustomerAccountSummaryProps = {
   currentUser: CurrentUser
 }
+
+export type CustomerWelcomeProps = {
+  currentUser: CurrentUser
+}
+

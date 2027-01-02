@@ -4,13 +4,9 @@ import { useOrders } from '@contexts'
 import { api } from '@lib'
 import { toast } from 'sonner'
 import ConfirmDialog from '../common/ConfirmDialog'
+import { CartDraftSectionProps } from '@repo/shared'
 
-type Props = {
-  onOpenDraft: (id: string) => void
-  activeDraftId?: string | null
-}
-
-const CartDraftSection = ({ onOpenDraft, activeDraftId }: Props) => {
+const CartDraftSection = ({ onOpenDraft, activeDraftId }: CartDraftSectionProps) => {
   const { orders, refreshOrders } = useOrders()
 
   const [busyId, setBusyId] = useState<string | null>(null)

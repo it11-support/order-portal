@@ -1,13 +1,9 @@
 import { Check, Copy, Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
+import { CustomerCredentialsProps } from './types'
 
-const CustomerCredentials = ({
-  username,
-  password,
-}: {
-  username: string
-  password?: string | null
-}) => {
+const CustomerCredentials = (props: CustomerCredentialsProps) => {
+  const { username, password } = props
   const [visible, setVisible] = useState(false)
   const [copied, setCopied] = useState(false)
   const [usernameCopied, setUsernameCopied] = useState(false)

@@ -10,14 +10,8 @@ import useSWR from 'swr'
 import { toast } from 'sonner'
 import { api, swrFetcher } from '@lib'
 import type { ApiResponse, Category } from '@repo/shared'
+import { EMPTY_FORM } from '../constants'
 
-const EMPTY_FORM = {
-  code: '',
-  name: '',
-  icon: '',
-  sortOrder: 0,
-  isActive: true,
-}
 
 type CategoryForm = typeof EMPTY_FORM
 type Direction = 'up' | 'down'

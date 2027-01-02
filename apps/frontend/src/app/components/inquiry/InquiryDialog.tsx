@@ -1,73 +1,23 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  X,
-  Send,
-  Loader2,
-  MessageSquare,
-  Info,
-  Trash2,
-} from 'lucide-react'
+import { X, Send, Loader2, MessageSquare, Info, Trash2 } from 'lucide-react'
 
-
-
-import type { Product, Inquiry } from '@repo/shared'
+import type { Inquiry, InquiryDraftItem, InquiryDialogContentProps } from '@repo/shared'
 import { useInquiryActions } from './hooks'
 import { formatRupiah } from '@/lib/formatCurrency'
-
-type Props = {
-  open: boolean
-  onClose: () => void
-  products?: Product[]
-  onSuccess?: (inquiry: Inquiry) => void
-}
-
-type DraftItem = {
-  product: Product
-  quantity: string
-  requestedPrice: string
-}
-
-const getErrorMessage = (error: unknown): string => {
-  if (
-    typeof error === 'object' &&
-    error !== null &&
-    'response' in error
-  ) {
-    const response = error.response
-
-    if (
-      typeof response === 'object' &&
-      response !== null &&
-      'data' in response
-    ) {
-      const data = response.data
-
-      if (
-        typeof data === 'object' &&
-        data !== null &&
-        'message' in data &&
-        typeof data.message === 'string'
-      ) {
-        return data.message
-      }
-    }
-  }
-
-  return 'Gagal mengirim inquiry. Silakan coba lagi.'
-}
+import { getErrorMessage } from './functions'
 
 const InquiryDialogContent = ({
   onClose,
   products = [],
   onSuccess,
-}: Omit<Props, 'open'>) => {
+}: Omit<InquiryDialogContentProps, 'open'>) => {
   const { createInquiry, isCreating } = useInquiryActions()
 
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
 
-  const [items, setItems] = useState<DraftItem[]>(() =>
+  const [items, setItems] = useState<InquiryDraftItem[]>(() =>
     products.map((product) => ({
       product,
       quantity: '',
@@ -75,26 +25,14 @@ const InquiryDialogContent = ({
     })),
   )
 
-  const updateItem = (
-    itemCode: string,
-    field: 'quantity' | 'requestedPrice',
-    value: string,
-  ) => {
+  const updateItem = (itemCode: string, field: 'quantity' | 'requestedPrice', value: string) => {
     setItems((prev) =>
-      prev.map((item) =>
-        item.product.itemCode === itemCode
-          ? { ...item, [field]: value }
-          : item,
-      ),
+      prev.map((item) => (item.product.itemCode === itemCode ? { ...item, [field]: value } : item)),
     )
   }
 
   const removeItem = (itemCode: string) => {
-    setItems((prev) =>
-      prev.filter(
-        (item) => item.product.itemCode !== itemCode,
-      ),
-    )
+    setItems((prev) => prev.filter((item) => item.product.itemCode !== itemCode))
   }
 
   const handleClose = () => {
@@ -103,9 +41,7 @@ const InquiryDialogContent = ({
     onClose()
   }
 
-  const handleSubmit = async (
-    event: React.FormEvent<HTMLFormElement>,
-  ) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     if (isCreating) return
@@ -126,15 +62,11 @@ const InquiryDialogContent = ({
         items: items.map((item) => ({
           itemCode: item.product.itemCode,
 
-          quantity: item.quantity
-            ? Number(item.quantity)
-            : null,
+          quantity: item.quantity ? Number(item.quantity) : null,
 
           unit: item.product.salesUnit || null,
 
-          requestedPrice: item.requestedPrice
-            ? Number(item.requestedPrice)
-            : null,
+          requestedPrice: item.requestedPrice ? Number(item.requestedPrice) : null,
         })),
       })
     } catch (err) {
@@ -177,10 +109,7 @@ const InquiryDialogContent = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <h2
-              id="inquiry-dialog-title"
-              className="font-semibold text-foreground"
-            >
+            <h2 id="inquiry-dialog-title" className="font-semibold text-foreground">
               Kirim Inquiry
             </h2>
 
@@ -205,20 +134,15 @@ const InquiryDialogContent = ({
           {items.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold">
-                  Produk
-                </span>
+                <span className="text-sm font-semibold">Produk</span>
 
-                <span className="text-xs text-muted-foreground">
-                  {items.length} produk
-                </span>
+                <span className="text-xs text-muted-foreground">{items.length} produk</span>
               </div>
 
               {items.map((item) => {
                 const { product } = item
 
-                const currentPrice =
-                  product.finalPrice ?? product.price
+                const currentPrice = product.finalPrice ?? product.price
 
                 return (
                   <div
@@ -227,33 +151,26 @@ const InquiryDialogContent = ({
                   >
                     <div className="flex items-start gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs text-muted-foreground">
-                          {product.itemCode}
-                        </p>
+                        <p className="text-xs text-muted-foreground">{product.itemCode}</p>
 
-                        <p className="mt-1 text-sm font-semibold">
-                          {product.itemName}
-                        </p>
+                        <p className="mt-1 text-sm font-semibold">{product.itemName}</p>
 
-                        {currentPrice != null &&
-                          currentPrice > 0 && (
-                            <p className="mt-1 text-sm font-semibold text-foreground">
-                              {formatRupiah(currentPrice)}
+                        {currentPrice != null && currentPrice > 0 && (
+                          <p className="mt-1 text-sm font-semibold text-foreground">
+                            {formatRupiah(currentPrice)}
 
-                              <span className="ml-1 text-xs font-normal text-muted-foreground">
-                                / {product.salesUnit || 'unit'}
-                              </span>
-                            </p>
-                          )}
+                            <span className="ml-1 text-xs font-normal text-muted-foreground">
+                              / {product.salesUnit || 'unit'}
+                            </span>
+                          </p>
+                        )}
                       </div>
 
                       <button
                         type="button"
                         aria-label={`Hapus ${product.itemName}`}
                         disabled={isCreating}
-                        onClick={() =>
-                          removeItem(product.itemCode)
-                        }
+                        onClick={() => removeItem(product.itemCode)}
                         className="rounded-lg p-2 text-muted-foreground hover:bg-red-50 hover:text-red-600"
                       >
                         <Trash2 size={16} />
@@ -263,9 +180,7 @@ const InquiryDialogContent = ({
                     <div className="grid grid-cols-2 gap-3">
                       {/* Quantity */}
                       <label className="space-y-1.5">
-                        <span className="text-xs font-medium">
-                          Jumlah
-                        </span>
+                        <span className="text-xs font-medium">Jumlah</span>
 
                         <div className="flex items-center rounded-lg border border-border">
                           <input
@@ -276,11 +191,7 @@ const InquiryDialogContent = ({
                             disabled={isCreating}
                             placeholder="Opsional"
                             onChange={(event) =>
-                              updateItem(
-                                product.itemCode,
-                                'quantity',
-                                event.target.value,
-                              )
+                              updateItem(product.itemCode, 'quantity', event.target.value)
                             }
                             className="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm outline-none"
                           />
@@ -293,14 +204,10 @@ const InquiryDialogContent = ({
 
                       {/* Requested price */}
                       <label className="space-y-1.5">
-                        <span className="text-xs font-medium">
-                          Harga diminta
-                        </span>
+                        <span className="text-xs font-medium">Harga diminta</span>
 
                         <div className="flex items-center rounded-lg border border-border">
-                          <span className="pl-3 text-sm text-muted-foreground">
-                            Rp
-                          </span>
+                          <span className="pl-3 text-sm text-muted-foreground">Rp</span>
 
                           <input
                             type="number"
@@ -310,11 +217,7 @@ const InquiryDialogContent = ({
                             disabled={isCreating}
                             placeholder="Opsional"
                             onChange={(event) =>
-                              updateItem(
-                                product.itemCode,
-                                'requestedPrice',
-                                event.target.value,
-                              )
+                              updateItem(product.itemCode, 'requestedPrice', event.target.value)
                             }
                             className="w-full min-w-0 bg-transparent px-2 py-2.5 text-sm outline-none"
                           />
@@ -329,10 +232,7 @@ const InquiryDialogContent = ({
 
           {/* Notes */}
           <div className="space-y-1.5">
-            <label
-              htmlFor="inquiry-notes"
-              className="text-sm font-medium"
-            >
+            <label htmlFor="inquiry-notes" className="text-sm font-medium">
               Catatan
               <span className="ml-1 text-red-500">*</span>
             </label>
@@ -357,30 +257,21 @@ const InquiryDialogContent = ({
               "
             />
 
-            <p className="text-right text-[11px] text-muted-foreground">
-              {notes.length}/2000
-            </p>
+            <p className="text-right text-[11px] text-muted-foreground">{notes.length}/2000</p>
           </div>
 
           {/* Information */}
           <div className="flex items-start gap-2 rounded-xl bg-secondary p-3">
-            <Info
-              size={16}
-              className="mt-0.5 shrink-0 text-muted-foreground"
-            />
+            <Info size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
 
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Inquiry akan diteruskan kepada sales Anda.
-              Anda akan menerima notifikasi setelah sales
+              Inquiry akan diteruskan kepada sales Anda. Anda akan menerima notifikasi setelah sales
               memberikan respons.
             </p>
           </div>
 
           {error && (
-            <div
-              role="alert"
-              className="rounded-lg bg-red-50 p-3 text-xs text-red-600"
-            >
+            <div role="alert" className="rounded-lg bg-red-50 p-3 text-xs text-red-600">
               {error}
             </div>
           )}
@@ -412,11 +303,7 @@ const InquiryDialogContent = ({
               disabled:opacity-50
             "
           >
-            {isCreating ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Send size={16} />
-            )}
+            {isCreating ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
 
             {isCreating ? 'Mengirim...' : 'Kirim Inquiry'}
           </button>
@@ -427,10 +314,7 @@ const InquiryDialogContent = ({
   )
 }
 
-export const InquiryDialog = ({
-  open,
-  ...props
-}: Props) => {
+export const InquiryDialog = ({ open, ...props }: InquiryDialogContentProps) => {
   if (!open) return null
 
   return <InquiryDialogContent {...props} />

@@ -9,18 +9,9 @@ import {
 
 import { useAuth, useCart, useOrders } from '@contexts'
 import { Alert, DashboardStat, QuickAction } from '../types'
+import { formatDateMedium } from '@repo/shared'
 
-const formatDate = (value: Date | string | null | undefined): string | null => {
-  if (!value) return null
 
-  const date = new Date(value)
-
-  if (Number.isNaN(date.getTime())) return null
-
-  return new Intl.DateTimeFormat('id-ID', {
-    dateStyle: 'medium',
-  }).format(date)
-}
 
 export const useCustomerDashboard = () => {
   const { user: currentUser } = useAuth()
@@ -32,8 +23,8 @@ export const useCustomerDashboard = () => {
 
   const isFrozen = customer?.frozenFor?.trim().toUpperCase() === 'Y'
 
-  const frozenFrom = formatDate(customer?.frozenFrom)
-  const frozenTo = formatDate(customer?.frozenTo)
+  const frozenFrom = formatDateMedium(customer?.frozenFrom)
+  const frozenTo = formatDateMedium(customer?.frozenTo)
 
   const frozenWindow =
     frozenFrom && frozenTo

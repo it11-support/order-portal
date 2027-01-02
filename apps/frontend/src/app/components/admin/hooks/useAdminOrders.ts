@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useSWRInfinite from 'swr/infinite'
 import { swrFetcher } from '@lib'
-import type { OrderStatus } from '@repo/shared'
+import { formatLocalDate, type OrderStatus } from '@repo/shared'
 import type { AdminOrder, OrdersResponse } from '../types'
 import { PAGE_SIZE, STATUSES } from '../constants'
 
@@ -15,13 +15,6 @@ export const useAdminOrders = () => {
   const [dateFrom, setDateFrom] = useState<Date | null>(null)
   const [dateTo, setDateTo] = useState<Date | null>(null)
 
-  const formatDate = (date: Date) => {
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-
-    return `${year}-${month}-${day}`
-  }
 
   const getKey = (
     pageIndex: number,
@@ -41,11 +34,11 @@ export const useAdminOrders = () => {
     }
 
     if (dateFrom) {
-      params.set('dateFrom', formatDate(dateFrom))
+      params.set('dateFrom', formatLocalDate(dateFrom))
     }
 
     if (dateTo) {
-      params.set('dateTo', formatDate(dateTo))
+      params.set('dateTo', formatLocalDate(dateTo))
     }
 
     return `/requests?${params.toString()}`
