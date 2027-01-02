@@ -34,11 +34,11 @@
     "@types/cors": "^2.8.19",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "eslint-config-prettier": "^10.2.0",
+    "eslint-config-prettier": "^10.3.0",
     "prettier": "^3.10.3",
     "prisma": "^7.10.1",
     "rollup-plugin-visualizer": "^7.3.0",
-    "turbo": "^2.11.17",
+    "turbo": "^2.11.19",
     "typescript": "^5.9.3"
   },
   "dependencies": {
@@ -54,6 +54,6 @@
     "react-router-dom": "^7.18.8",
     "sonner": "2.0.8",
     "swr": "^2.5.1",
-    "typescript-eslint": "^8.77.0"
+    "typescript-eslint": "^8.79.0"
   }
 }
