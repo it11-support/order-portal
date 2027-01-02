@@ -11,7 +11,7 @@ export type Notification = {
   title: string
   message: string
   type: string
-  relatedId: string | null  
+  relatedId: string | null
   kind: string | null
   read: boolean
   dismissed: boolean
@@ -20,6 +20,12 @@ export type Notification = {
 
 type NotificationResponse = {
   data: Notification[]
+}
+
+type UnreadCountResponse = {
+  data: {
+    count: number
+  }
 }
 
 type NotificationsContextType = {
@@ -43,8 +49,23 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
     revalidateOnReconnect: false,
   })
 
+  const unreadKey = identity
+    ? `/notifications/unread-count?viewer=${encodeURIComponent(identity)}`
+    : null
+
+  const { data: unreadData, mutate: mutateUnreadCount } = useSWR<UnreadCountResponse>(
+    unreadKey,
+    swrFetcher,
+    {
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
+    },
+  )
+
   const notifications = data?.data ?? []
-  const unreadCount = notifications.filter((n) => !n.read && !n.dismissed).length
+
+  const unreadCount =
+    unreadData?.data.count ?? notifications.filter((n) => !n.read && !n.dismissed).length
   const loading = isLoading || isValidating
 
   useEffect(() => {
@@ -54,10 +75,10 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
   }, [identity, mutate])
 
   const refresh = useCallback(async () => {
-    if (identity) {
-      await mutate()
-    }
-  }, [identity, mutate])
+    if (!identity) return
+
+    await Promise.all([mutate(), mutateUnreadCount()])
+  }, [identity, mutate, mutateUnreadCount])
 
   const { connected } = useWebSocket()
 
@@ -71,34 +92,12 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
     void refresh()
   })
 
-  useWSEvent('notification.read', ({ data }) => {
-    void mutate(
-      (current) =>
-        current
-          ? {
-              ...current,
-              data: current.data.map((notification) =>
-                notification.id === data.notificationId
-                  ? { ...notification, read: true }
-                  : notification,
-              ),
-            }
-          : current,
-      { revalidate: false },
-    )
+  useWSEvent('notification.read', () => {
+    void refresh()
   })
 
-  useWSEvent('notification.dismissed', ({ data }) => {
-    void mutate(
-      (current) =>
-        current
-          ? {
-              ...current,
-              data: current.data.filter((notification) => notification.id !== data.notificationId),
-            }
-          : current,
-      { revalidate: false },
-    )
+  useWSEvent('notification.dismissed', () => {
+    void refresh()
   })
 
   useWSEvent('notification.read_all', () => {
@@ -111,27 +110,31 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
   const markRead = useCallback(
     async (id: string) => {
       try {
-        const res = await api.patch<{ data: Notification }>(`/notifications/${id}/read`)
-        await mutate(
-          (current) =>
-            current
-              ? {
-                  ...current,
-                  data: current.data.map((notification) =>
-                    notification.id === id ? res.data.data : notification,
-                  ),
-                }
-              : current,
-          { revalidate: false },
-        )
+        await api.patch(`/notifications/${id}/read`)
+
+        await Promise.all([
+          mutate(
+            (current) =>
+              current
+                ? {
+                    ...current,
+                    data: current.data.map((notification) =>
+                      String(notification.id) === String(id)
+                        ? { ...notification, read: true }
+                        : notification,
+                    ),
+                  }
+                : current,
+            { revalidate: false },
+          ),
+
+          mutateUnreadCount(),
+        ])
       } catch {
-        // Resync from the server. Safe to refetch: order detail pages guard
-        // against re-calling this for the same id, so a persistently failing
-        // endpoint resyncs once rather than spinning.
-        await mutate()
+        await refresh()
       }
     },
-    [mutate],
+    [mutate, mutateUnreadCount, refresh],
   )
 
   const dismiss = useCallback(
@@ -139,47 +142,55 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
       try {
         await api.patch(`/notifications/${id}/dismiss`)
 
-        await mutate(
-          (current) =>
-            current
-              ? {
-                  ...current,
-                  data: current.data.filter(
-                    (notification) => String(notification.id) !== String(id),
-                  ),
-                }
-              : current,
-          { revalidate: false },
-        )
+        await Promise.all([
+          mutate(
+            (current) =>
+              current
+                ? {
+                    ...current,
+                    data: current.data.filter(
+                      (notification) => String(notification.id) !== String(id),
+                    ),
+                  }
+                : current,
+            { revalidate: false },
+          ),
+
+          mutateUnreadCount(),
+        ])
       } catch (error) {
-        await mutate()
+        await refresh()
         throw error
       }
     },
-    [mutate],
+    [mutate, mutateUnreadCount, refresh],
   )
 
   const markAllRead = useCallback(async () => {
     try {
       await api.patch('/notifications/read-all')
 
-      await mutate(
-        (current) =>
-          current
-            ? {
-                ...current,
-                data: current.data.map((notification) => ({
-                  ...notification,
-                  read: true,
-                })),
-              }
-            : current,
-        { revalidate: false },
-      )
+      await Promise.all([
+        mutate(
+          (current) =>
+            current
+              ? {
+                  ...current,
+                  data: current.data.map((notification) => ({
+                    ...notification,
+                    read: true,
+                  })),
+                }
+              : current,
+          { revalidate: false },
+        ),
+
+        mutateUnreadCount(),
+      ])
     } catch {
-      await mutate()
+      await refresh()
     }
-  }, [mutate])
+  }, [mutate, mutateUnreadCount, refresh])
 
   return (
     <NotificationsContext.Provider
