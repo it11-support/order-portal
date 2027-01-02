@@ -1,10 +1,11 @@
-import { X } from 'lucide-react'
+import { MessageSquare, X } from 'lucide-react'
 import { formatRupiah } from '@/lib/formatCurrency'
 import { PriceConfirmDialogProps } from '../types'
 import { createPortal } from 'react-dom'
 
 const PriceConfirmDialog = (props: PriceConfirmDialogProps) => {
-  const { showPriceConfirm, closeDialog, product, hasPrice, handleAcceptPrice } = props
+  const { showPriceConfirm, closeDialog, product, hasPrice, handleAcceptPrice, handleOpenInquiry } =
+    props
   if (!showPriceConfirm) return null
 
   return createPortal(
@@ -33,7 +34,7 @@ const PriceConfirmDialog = (props: PriceConfirmDialogProps) => {
             {hasPrice ? 'Konfirmasi Harga' : 'Hubungi Sales'}
           </h3>
 
-          <p className="mt-1 text-sm font-medium">{product.itemName}</p>        
+          <p className="mt-1 text-sm font-medium">{product.itemName}</p>
           {product.priceIncreased &&
             product.priceIncreasePercent != null &&
             product.priceIncreasePercent > 0 && (
@@ -48,21 +49,31 @@ const PriceConfirmDialog = (props: PriceConfirmDialogProps) => {
             <div className="mt-4 rounded-xl bg-secondary/50 p-4">
               <div className="text-xs text-muted-foreground">Harga saat ini</div>
 
-              <div className="mt-1 text-lg font-bold">{formatRupiah(product.price)}</div>
+              <div className="mt-1 text-lg font-bold">{formatRupiah(product.finalPrice)}</div>
 
               <div className="mt-1 text-xs text-muted-foreground">
-                {' '}
                 Anda dapat menggunakan harga price list di atas atau menghubungi sales untuk
                 mendapatkan penawaran harga khusus
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handleAcceptPrice}
-              className="mt-4 w-full rounded-xl bg-accent py-2.5 font-semibold text-accent-foreground transition-transform active:scale-[0.99]"
-            >
-              Setuju & Tambah ke Keranjang
-            </button>
+            <div className="mt-4 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={handleAcceptPrice}
+                className="w-full rounded-xl bg-accent py-2.5 text-sm font-semibold text-accent-foreground transition-transform active:scale-[0.99]"
+              >
+                Setuju & Tambah ke Keranjang
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenInquiry}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary active:scale-[0.99]"
+              >
+                <MessageSquare size={16} />
+                Kirim Inquiry ke Sales
+              </button>
+            </div>
           </>
         ) : (
           <div className="mt-4 rounded-xl bg-secondary/50 p-4">

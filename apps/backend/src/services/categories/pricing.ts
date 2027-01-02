@@ -18,13 +18,15 @@ const pricePriority = (source?: string): number => {
 
 export const resolveCatalogPrices = (
   customerId: bigint | null,
-  products: CatalogProduct[],
+  products: Pick<CatalogProduct, 'itemCode'>[],
 ): Promise<CatalogPrices> => {
   if (customerId === null || products.length === 0) {
     return Promise.resolve(new Map())
   }
 
-  const itemCodes = unique(products.map((product) => product.itemCode)).sort()
+  const itemCodes = unique(
+    products.map((product) => product.itemCode),
+  ).sort()
 
   const key = JSON.stringify([
     String(customerId),

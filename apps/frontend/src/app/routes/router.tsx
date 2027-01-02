@@ -28,6 +28,7 @@ const NotificationsPage = lazy(() => import('@components/notifications/Notificat
 
 const NotFoundPage = lazy(() => import('@pages/NotFoundPage'))
 const ProfilePage = lazy(() => import('@pages/ProfilePage'))
+const InquiryDetailPage = lazy(() => import('@pages/InquiryDetailPage'))
 
 export const router = createBrowserRouter([
   {
@@ -81,6 +82,10 @@ export const router = createBrowserRouter([
       {
         path: 'inquiries',
         element: <InquiriesPage />,
+      },
+      {
+        path: 'inquiries/:inquiryId',
+        element: <InquiryDetailPage />,
       },
       {
         path: 'orders/:orderId',

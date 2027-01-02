@@ -8,6 +8,7 @@ import QuantityDialog from './dialogs/QuantityDialog'
 
 import AddToCartButton from './controls/AddToCartButton'
 import QuantityControls from './controls/QuantityControls'
+import { InquiryDialog } from '../inquiry/InquiryDialog'
 
 const QtyControlComponent = (props: QtyControlProps) => {
   const state = useQtyControl(props)
@@ -22,6 +23,9 @@ const QtyControlComponent = (props: QtyControlProps) => {
     closeDialog,
     handleAcceptPrice,
     hasPrice,
+    handleOpenInquiry,
+    showInquiry,
+    handleCloseInquiry,
   } = state
 
   const showAddButton = listMode || (qty === 0 && !editing && !disabled)
@@ -34,7 +38,9 @@ const QtyControlComponent = (props: QtyControlProps) => {
         product={product}
         hasPrice={hasPrice}
         handleAcceptPrice={handleAcceptPrice}
+        handleOpenInquiry={handleOpenInquiry}
       />
+      <InquiryDialog open={showInquiry} products={[product]} onClose={handleCloseInquiry} />
 
       <QuantityDialog {...state} />
 

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, useCallback } f
 import { io, Socket } from 'socket.io-client'
 import { useAuth } from './authHook'
 import { api } from '@lib'
+import { emitInquiryUpdated } from '../components/inquiry/hooks'
 
 export type WSEvent = {
   type: string
@@ -46,6 +47,8 @@ const WebSocketProvider = ({ children }: { children: React.ReactNode }) => {
 
     newSocket.on('connect', () => {
       setConnected(true)
+
+      emitInquiryUpdated()
     })
 
     newSocket.on('disconnect', (reason) => {
@@ -59,7 +62,16 @@ const WebSocketProvider = ({ children }: { children: React.ReactNode }) => {
     })
 
     newSocket.on('notification', (event: WSEvent) => {
+      if (event.type === 'inquiry.updated') {
+        const inquiryId = event.data.inquiryId
+
+        if (typeof inquiryId === 'string') {
+          emitInquiryUpdated(inquiryId)
+        }
+      }
+
       handlersRef.current.get(event.type)?.forEach((handler) => handler(event))
+
       handlersRef.current.get('*')?.forEach((handler) => handler(event))
     })
 

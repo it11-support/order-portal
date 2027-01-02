@@ -65,6 +65,7 @@ export type PriceConfirmDialogProps = Pick<
   | 'hasPrice'
   | 'closeDialog'
   | 'handleAcceptPrice'
+  | 'handleOpenInquiry'
 >
 
 export type QuantityDialogProps = Pick<

@@ -29,14 +29,14 @@ model User {
   role              Role     @relation(fields: [roleId], references: [id])
   customerId        BigInt?  @unique @map("customer_id")
 
-  customer        Customers?      @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  notifications   Notification[]
-  followUpNotes   FollowUpNote[]
-  salesPerson     SalesPerson?    @relation(fields: [slpCode], references: [slpCode])
-  slpCode         Int?            @map("slp_code") @db.SmallInt
-  requestsCreated PortalRequest[] @relation("PortalRequestCreator")
-  authVersion     Int             @default(0) @map("auth_version")
-  sessions UserSession[]
+  customer         Customers?        @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  notifications    Notification[]
+  followUpNotes    FollowUpNote[]
+  salesPerson      SalesPerson?      @relation(fields: [slpCode], references: [slpCode])
+  slpCode          Int?              @map("slp_code") @db.SmallInt
+  requestsCreated  PortalRequest[]   @relation("PortalRequestCreator")
+  authVersion      Int               @default(0) @map("auth_version")
+  sessions         UserSession[]
   favoriteProducts FavoriteProduct[]
 
   @@index([username])
@@ -55,7 +55,7 @@ model UserSession {
   expiresAt   DateTime  @map("expires_at")
   revokedAt   DateTime? @map("revoked_at")
 
-  user        User      @relation(fields: [userId],references: [id],onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([userId, revokedAt, expiresAt])
@@ -107,6 +107,8 @@ model Customers {
   requests     PortalRequest[]
   itemPrices   CustomerItemPrice[]
   priceChanges PriceChangeLog[]
+
+  inquiries inquiries[]
 
   @@index([SlpCode])
   @@index([priceListNum])
@@ -189,8 +191,8 @@ model CustomerItemPrice {
   finalPrice            Decimal? @map("final_price") @db.Decimal(19, 6)
   lastInvoiceFinalPrice Decimal? @map("last_invoice_final_price") @db.Decimal(19, 6)
 
-  customer             Customers @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  item                 Product   @relation(fields: [itemCode], references: [itemCode], onDelete: Cascade, onUpdate: Cascade)
+  customer Customers @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  item     Product   @relation(fields: [itemCode], references: [itemCode], onDelete: Cascade, onUpdate: Cascade)
 
   @@id([customerId, itemCode])
   @@index([itemCode])
@@ -381,13 +383,14 @@ model Product {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   customerPrices CustomerItemPrice[]
-  favorites FavoriteProduct[]
+  favorites      FavoriteProduct[]
 
   @@index([productGroupCode])
   @@index([productCategory])
   @@index([isActive])
   @@map("products")
 }
+
 model FavoriteProduct {
   userId    Int
   productId BigInt
@@ -440,7 +443,7 @@ model PortalRequest {
 
   customer      Customers      @relation(fields: [customerId], references: [id])
   followUpNotes FollowUpNote[]
-  invoices Json @default("[]") @db.JsonB
+  invoices      Json           @default("[]") @db.JsonB
 
   @@index([customerId, kind, status])
   @@index([status, kind])
@@ -504,12 +507,12 @@ model SalesInvoice {
   dwhUpdatedAt      DateTime? @map("dwh_updated_at") @db.Timestamp(0)
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
-  priceAfterDisc Decimal? @map("price_after_disc") @db.Decimal(19, 6)
-  priceAfterVat  Decimal? @map("price_after_vat") @db.Decimal(19, 6)
+  priceAfterDisc    Decimal?  @map("price_after_disc") @db.Decimal(19, 6)
+  priceAfterVat     Decimal?  @map("price_after_vat") @db.Decimal(19, 6)
 
-  vatGroup       String?  @map("vat_group") @db.VarChar(255)
-  vatRate        Decimal? @map("vat_rate") @db.Decimal(19, 6)
-  vatAmount      Decimal? @map("vat_amount") @db.Decimal(19, 6)
+  vatGroup  String?  @map("vat_group") @db.VarChar(255)
+  vatRate   Decimal? @map("vat_rate") @db.Decimal(19, 6)
+  vatAmount Decimal? @map("vat_amount") @db.Decimal(19, 6)
 
   @@unique([companyId, docEntry, lineNum])
   @@index([cardCode, itemCode])
@@ -681,6 +684,93 @@ model ReplenishmentSyncRun {
 
   @@index([warehouseCode, startedAt(sort: Desc)], map: "replenishment_sync_runs_warehouse_started_idx")
   @@map("replenishment_sync_runs")
+}
+
+model inquiries {
+  id             BigInt @id @default(autoincrement())
+  inquiry_number String @unique @db.VarChar(30)
+
+  user_id         BigInt
+  customer_id     BigInt
+  sales_person_id BigInt?
+
+  notes       String  @db.Text
+  sales_notes String? @db.Text
+
+  status String @default("pending") @db.VarChar(20)
+
+  responded_by BigInt?
+  responded_at DateTime? @db.Timestamp(6)
+  closed_at    DateTime? @db.Timestamp(6)
+
+  created_at DateTime @default(now()) @db.Timestamp(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamp(6)
+
+  items inquiry_items[]
+
+  customer Customers          @relation(fields: [customer_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "inquiries_customer_fk")
+  messages inquiry_messages[]
+
+  @@index([user_id, created_at(sort: Desc)], map: "idx_inquiries_user")
+  @@index([customer_id, created_at(sort: Desc)], map: "idx_inquiries_customer")
+  @@index([sales_person_id, status, created_at(sort: Desc)], map: "idx_inquiries_sales")
+  @@index([status, created_at(sort: Desc)], map: "idx_inquiries_status")
+}
+
+model inquiry_items {
+  id         BigInt @id @default(autoincrement())
+  inquiry_id BigInt
+
+  item_code String @db.VarChar(50)
+  item_name String @db.VarChar(255)
+
+  quantity Decimal? @db.Decimal(19, 6)
+  unit     String?  @db.VarChar(30)
+
+  current_price   Decimal? @db.Decimal(19, 6)
+  requested_price Decimal? @db.Decimal(19, 6)
+  offered_price   Decimal? @db.Decimal(19, 6)
+
+  notes String? @db.Text
+
+  created_at DateTime @default(now()) @db.Timestamp(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamp(6)
+
+  inquiry       inquiries               @relation(fields: [inquiry_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  message_items inquiry_message_items[]
+
+  @@index([inquiry_id], map: "idx_inquiry_items_inquiry")
+  @@index([item_code], map: "idx_inquiry_items_item_code")
+}
+
+model inquiry_messages {
+  id         BigInt   @id @default(autoincrement())
+  inquiry_id BigInt
+  user_id    BigInt
+  message    String   @db.Text
+  created_at DateTime @default(now()) @db.Timestamp(3)
+
+  inquiry inquiries               @relation(fields: [inquiry_id], references: [id], onDelete: Cascade)
+  items   inquiry_message_items[]
+
+  @@index([inquiry_id, created_at])
+  @@index([user_id])
+}
+
+model inquiry_message_items {
+  id              BigInt   @id @default(autoincrement())
+  message_id      BigInt
+  inquiry_item_id BigInt
+  requested_price Decimal? @db.Decimal(19, 6)
+  offered_price   Decimal? @db.Decimal(19, 6)
+  quantity        Decimal? @db.Decimal(19, 6)
+
+  message inquiry_messages @relation(fields: [message_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  inquiry_item inquiry_items @relation(fields: [inquiry_item_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([message_id, inquiry_item_id])
+  @@index([inquiry_item_id])
 }
 
 model ReplenishmentResult {

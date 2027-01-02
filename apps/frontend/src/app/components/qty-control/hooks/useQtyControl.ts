@@ -104,6 +104,17 @@ export const useQtyControl = ({
   const [discountOverride, setDiscountOverride] =
     useState<number | undefined>(undefined)
 
+  const [showInquiry, setShowInquiry] = useState(false)
+
+  const handleOpenInquiry = () => {
+    setShowPriceConfirm(false)
+    setShowInquiry(true)
+  }
+
+  const handleCloseInquiry = () => {
+    setShowInquiry(false)
+  }
+
   const dialogUnitRef = useRef<HTMLSelectElement>(null)
   const handledOpenRequest = useRef(0)
 
@@ -610,5 +621,8 @@ export const useQtyControl = ({
     sapCheckError,
     stockChecked,
     priceChecked,
+    showInquiry,
+    handleOpenInquiry,
+    handleCloseInquiry,
   }
 }

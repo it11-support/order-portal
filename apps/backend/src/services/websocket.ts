@@ -3,6 +3,7 @@ import { Server, Socket } from 'socket.io'
 import { verifyAccessToken } from '@/utils/jwt'
 import { prisma } from '@/utils'
 import { staffRecipientsFor } from './audience'
+import { InquiryAction } from '@repo/shared'
 
 export interface WSEventPayload {
   type: string
@@ -381,6 +382,7 @@ class WebSocketService {
     message: string
     type: string
     relatedId: string | null
+    kind?: string | null
     read: boolean
     dismissed: boolean
     createdAt: Date
@@ -391,8 +393,40 @@ class WebSocketService {
       timestamp: new Date().toISOString(),
       userId: notification.userId,
     }
-    void this.emitToUser(notification.userId, 'notification', payload)
+
+    void this.emitToUser(
+      notification.userId,
+      'notification',
+      payload,
+    )
   }
+
+  emitInquiryUpdated(
+    userIds: number[],
+    inquiryId: string,
+    action: InquiryAction,
+  ) {
+    const timestamp = new Date().toISOString()
+
+    for (const userId of new Set(userIds)) {
+      const payload: WSEventPayload = {
+        type: 'inquiry.updated',
+        data: {
+          inquiryId,
+          action,
+        },
+        timestamp,
+        userId,
+      }
+
+      void this.emitToUser(
+        userId,
+        'notification',
+        payload,
+      )
+    }
+  }
+
 
   emitNotificationRead(notificationId: string, userId: number) {
     const payload: WSEventPayload = {

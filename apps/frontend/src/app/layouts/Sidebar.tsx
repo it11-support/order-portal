@@ -8,6 +8,7 @@ import {
   ShoppingCart,
   User,
   Users,
+  MailCheck,
 } from 'lucide-react'
 import { useAuth, useCart } from '@contexts'
 import { NavLink, useLocation } from 'react-router-dom'
@@ -59,6 +60,12 @@ const Sidebar = () => {
       icon: <ClipboardList size={18} />,
       path: '/orders',
     },
+    {
+      id: 'inquiries',
+      label: 'Inquiry Saya',
+      icon: <MailCheck size={18} />,
+      path: '/inquiries',
+    },
   ]
   const adminNav: NavItem[] = [
     {
@@ -69,9 +76,15 @@ const Sidebar = () => {
     },
     {
       id: 'admin-orders',
-      label: 'Pesanan',
+      label: 'Order',
       icon: <ClipboardList size={18} />,
       path: '/admin/orders',
+    },
+    {
+      id: 'admin-inquiry',
+      label: 'Inquiry',
+      icon: <MailCheck size={18} />,
+      path: '/inquiries',
     },
     {
       id: 'admin-sales-order',

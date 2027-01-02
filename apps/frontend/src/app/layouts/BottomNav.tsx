@@ -1,12 +1,12 @@
 import {
   ClipboardList,
   LayoutDashboard,
-  Search,
   ShoppingCart,
   Users,
   PlusSquare,
   type LucideIcon,
   Package,
+  MailCheck,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useAuth, useCart } from '@contexts'
@@ -34,11 +34,6 @@ const BottomNav = () => {
       path: '/katalog',
     },
     {
-      label: 'Cari',
-      icon: Search,
-      path: '/search',
-    },
-    {
       label: 'Keranjang',
       icon: ShoppingCart,
       path: '/cart',
@@ -48,6 +43,11 @@ const BottomNav = () => {
       label: 'Order',
       icon: ClipboardList,
       path: '/orders',
+    },
+    {
+      label: 'Inquiry',
+      icon: MailCheck,
+      path: '/inquiries',
     },
   ]
 
@@ -63,6 +63,11 @@ const BottomNav = () => {
       path: '/admin/sales-order',
     },
     { label: 'Order', icon: ClipboardList, path: '/admin/orders' },
+      {
+      label: 'Inquiry',
+      icon: MailCheck,
+      path: '/inquiries',
+    },
     ...(isAdmin
       ? [
           {

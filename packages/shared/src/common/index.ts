@@ -28,19 +28,29 @@ export interface SalesPersonOption {
  */
 export const notificationTarget = (
   type: string,
-  relatedId: string | null,
-  kind: string | null,
+  relatedId: string | number | null | undefined,
+  kind: string | null | undefined,
   isCustomer: boolean,
 ): string | null => {
-  if (!relatedId) return null
-  // Price changes point at a product, not a request, so there is nothing to open.
-  if (type === 'price_increase') return null
+  if (relatedId == null || relatedId === '') {
+    return null
+  }
 
-  const list = 'orders'
-  // A customer has no /admin view, so every request-scoped notification lands
-  // in their own detail page instead.
-  const base = isCustomer ? '' : '/admin'
-  return `${base}/${list}/${relatedId}`
+  const id = encodeURIComponent(String(relatedId))
+
+  // Inquiry — semua role menggunakan route yang sama
+  if (
+    kind === 'inquiry' ||
+    type === 'inquiry_created' ||
+    type === 'inquiry_responded'
+  ) {
+    return `/inquiries/${id}`
+  }
+
+  // Pertahankan logic order existing di bawah ini
+  return isCustomer
+    ? `/orders/${id}`
+    : `/admin/orders/${id}`
 }
 
 export type OrderChannel = 'portal' | 'saleshub'
